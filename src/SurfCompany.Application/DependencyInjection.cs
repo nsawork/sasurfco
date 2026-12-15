@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using SurfCompany.Application.Profiles;
 using SurfCompany.Application.Spots;
 
 namespace SurfCompany.Application;
@@ -11,6 +12,7 @@ public static class DependencyInjection
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
         services.AddSpotsModule();
+        services.AddProfilesModule();
         return services;
     }
 }

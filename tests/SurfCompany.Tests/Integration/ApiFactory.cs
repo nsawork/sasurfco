@@ -1,26 +1,65 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using SurfCompany.Application.Common.Interfaces;
 using SurfCompany.Infrastructure.Persistence;
+using SurfCompany.Tests.Integration.Fakes;
 
 namespace SurfCompany.Tests.Integration;
 
 /// <summary>
-/// Sobe a API inteira em memória, apontando para um banco só de testes.
-/// O banco é recriado pelas migrations no início e apagado no fim.
-/// No CI, a variável SURFCOMPANY_TEST_DB troca o LocalDB por outro SQL Server.
+/// Sobe a API inteira em memória, com um banco exclusivo desta fábrica (nome aleatório),
+/// criado pelas migrations no início e apagado no fim.
+/// E-mail, armazenamento de imagens e relógio são trocados por versões controladas pelo teste.
+/// No CI, a variável SURFCOMPANY_TEST_DB aponta para outro SQL Server.
 /// </summary>
-public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
+public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
-    private static readonly string ConnectionString =
-        Environment.GetEnvironmentVariable("SURFCOMPANY_TEST_DB")
-        ?? @"Server=(localdb)\MSSQLLocalDB;Database=SurfCompany_Tests;Trusted_Connection=True;TrustServerCertificate=True";
+    // Chave usada só nos testes; a real fica em user-secrets / variável de ambiente.
+    private const string TestSigningKey = "chave-de-teste-surfcompany-com-mais-de-32-caracteres";
+
+    private readonly string _connectionString;
+
+    public FakeEmailSender Emails { get; } = new();
+    public FakeImageStorage Images { get; } = new();
+    public MutableTimeProvider Clock { get; } = new();
+
+    protected virtual int AuthPermitPerMinute => 1000;
+
+    public ApiFactory()
+    {
+        var baseConnection = Environment.GetEnvironmentVariable("SURFCOMPANY_TEST_DB")
+            ?? @"Server=(localdb)\MSSQLLocalDB;Database=SurfCompany_Tests;Trusted_Connection=True;TrustServerCertificate=True";
+        _connectionString = new SqlConnectionStringBuilder(baseConnection)
+        {
+            InitialCatalog = $"SurfCompany_Tests_{Guid.NewGuid():N}"
+        }.ConnectionString;
+
+        // HTTPS para o cookie "Secure" funcionar; cookies controlados manualmente em cada teste.
+        ClientOptions.BaseAddress = new Uri("https://localhost");
+        ClientOptions.HandleCookies = false;
+    }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Development");
-        builder.UseSetting("ConnectionStrings:Default", ConnectionString);
+        builder.UseSetting("ConnectionStrings:Default", _connectionString);
+        builder.UseSetting("Jwt:SigningKey", TestSigningKey);
+        builder.UseSetting("RateLimiting:AuthPermitPerMinute", AuthPermitPerMinute.ToString());
+
+        builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<IEmailSender>();
+            services.AddSingleton<IEmailSender>(Emails);
+            services.RemoveAll<IImageStorage>();
+            services.AddSingleton<IImageStorage>(Images);
+            services.RemoveAll<TimeProvider>();
+            services.AddSingleton<TimeProvider>(Clock);
+        });
     }
 
     public async Task InitializeAsync()

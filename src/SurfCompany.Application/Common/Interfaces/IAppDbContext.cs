@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SurfCompany.Domain.Spots;
+using SurfCompany.Domain.Users;
 
 namespace SurfCompany.Application.Common.Interfaces;
 
@@ -10,6 +11,8 @@ namespace SurfCompany.Application.Common.Interfaces;
 public interface IAppDbContext
 {
     DbSet<SurfSpot> SurfSpots { get; }
+    DbSet<UserProfile> UserProfiles { get; }
+    DbSet<RefreshToken> RefreshTokens { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

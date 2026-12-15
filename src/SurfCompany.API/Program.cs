@@ -1,5 +1,7 @@
+using SurfCompany.API.Auth;
 using SurfCompany.API.ErrorHandling;
 using SurfCompany.Application;
+using SurfCompany.Application.Common.Interfaces;
 using SurfCompany.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -11,7 +13,11 @@ builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
 builder.Services.AddApplication();
-builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddInfrastructure(builder.Configuration, builder.Environment);
+
+builder.Services.AddJwtAuthentication();
+builder.Services.AddScoped<ICurrentUser, CurrentUser>();
+builder.Services.AddAppRateLimiting(builder.Configuration);
 
 // CORS só para as origens listadas na configuração (nunca "*").
 const string FrontendCors = "frontend";
@@ -36,6 +42,8 @@ else
 }
 
 app.UseCors(FrontendCors);
+app.UseRateLimiter();
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();

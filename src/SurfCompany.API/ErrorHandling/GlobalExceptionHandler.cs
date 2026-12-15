@@ -15,22 +15,35 @@ public sealed class GlobalExceptionHandler(
 {
     public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
-        var (status, title, detail) = exception switch
+        ProblemDetails problem = exception switch
         {
-            NotFoundException e => (StatusCodes.Status404NotFound, "Não encontrado", e.Message),
-            DomainException e => (StatusCodes.Status400BadRequest, "Requisição inválida", e.Message),
-            _ => (StatusCodes.Status500InternalServerError, "Erro interno", "Ocorreu um erro inesperado.")
+            ValidationException e => new HttpValidationProblemDetails(e.Errors)
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Title = "Requisição inválida",
+                Detail = e.Errors.Values.SelectMany(v => v).FirstOrDefault() ?? e.Message
+            },
+            DomainException e => Problem(StatusCodes.Status400BadRequest, "Requisição inválida", e.Message),
+            UnauthorizedException e => Problem(StatusCodes.Status401Unauthorized, "Não autorizado", e.Message),
+            NotFoundException e => Problem(StatusCodes.Status404NotFound, "Não encontrado", e.Message),
+            ConflictException e => Problem(StatusCodes.Status409Conflict, "Conflito", e.Message),
+            BadHttpRequestException e => Problem(e.StatusCode, "Requisição inválida", "Requisição inválida ou grande demais."),
+            ServiceUnavailableException e => Problem(StatusCodes.Status503ServiceUnavailable, "Indisponível", e.Message),
+            _ => Problem(StatusCodes.Status500InternalServerError, "Erro interno", "Ocorreu um erro inesperado.")
         };
 
-        if (status == StatusCodes.Status500InternalServerError)
+        if (problem.Status == StatusCodes.Status500InternalServerError)
             logger.LogError(exception, "Erro não tratado em {Method} {Path}", httpContext.Request.Method, httpContext.Request.Path);
 
-        httpContext.Response.StatusCode = status;
+        httpContext.Response.StatusCode = problem.Status!.Value;
         return await problemDetailsService.TryWriteAsync(new ProblemDetailsContext
         {
             HttpContext = httpContext,
             Exception = exception,
-            ProblemDetails = new ProblemDetails { Status = status, Title = title, Detail = detail }
+            ProblemDetails = problem
         });
     }
+
+    private static ProblemDetails Problem(int status, string title, string detail) =>
+        new() { Status = status, Title = title, Detail = detail };
 }
