@@ -1,0 +1,103 @@
+@import 'tailwindcss';
+
+/* Identidade SurfCompany: azul profundo do oceano, espuma branca e areia. */
+@theme {
+  --font-sans: 'Manrope Variable', ui-sans-serif, system-ui, sans-serif;
+
+  --color-abyss: #04121f;
+  --color-deep: #06223a;
+  --color-ocean: #0b3a5c;
+  --color-tide: #1e6a8f;
+  --color-foam: #e0f2fe;
+  --color-swell: #7dd3fc;
+  --color-sand: #e8d9b5;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-abyss);
+  color: white;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Vidro fosco usado nos controles sobre o mapa. */
+.glass {
+  background: rgb(6 34 58 / 0.55);
+  border: 1px solid rgb(255 255 255 / 0.14);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+}
+
+/* Marcador de pico: círculo de vidro com ondas e o nome ao lado.
+   Sem "position" aqui: o MapLibre posiciona o marcador com position: absolute. */
+.spot-marker {
+  display: block;
+  font-family: var(--font-sans);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: white;
+  cursor: pointer;
+}
+.spot-marker__dot {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 9999px;
+  background: rgb(125 211 252 / 0.18);
+  border: 1.5px solid rgb(255 255 255 / 0.45);
+  box-shadow: 0 0 0 6px rgb(125 211 252 / 0.08), 0 8px 24px rgb(0 0 0 / 0.35);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: transform 0.25s ease, background 0.25s ease;
+}
+.spot-marker__label {
+  position: absolute;
+  left: calc(100% + 10px);
+  top: 50%;
+  transform: translateY(-50%);
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 600;
+  text-shadow: 0 1px 8px rgb(0 0 0 / 0.8);
+  opacity: 0.85;
+  transition: font-size 0.25s ease, opacity 0.25s ease;
+}
+.spot-marker:hover .spot-marker__dot {
+  transform: scale(1.08);
+}
+.spot-marker.is-selected {
+  z-index: 2;
+}
+.spot-marker.is-selected .spot-marker__dot {
+  transform: scale(1.25);
+  background: rgb(125 211 252 / 0.32);
+  border-color: white;
+}
+.spot-marker.is-selected .spot-marker__label {
+  font-size: 22px;
+  font-weight: 700;
+  opacity: 1;
+  left: calc(100% + 16px);
+}
+
+/* Atribuição do mapa discreta, no tom do app. */
+.maplibregl-ctrl-attrib {
+  background: rgb(4 18 31 / 0.6) !important;
+  color: rgb(255 255 255 / 0.6);
+  font-size: 10px;
+}
+.maplibregl-ctrl-attrib a {
+  color: rgb(255 255 255 / 0.75) !important;
+}
+.maplibregl-ctrl-attrib-button {
+  filter: invert(1);
+}
