@@ -26,10 +26,11 @@ const MAP_STYLE: StyleSpecification = {
       type: 'raster',
       source: 'satellite',
       paint: {
-        'raster-saturation': -0.1,
-        'raster-brightness-max': 0.85,
-        'raster-contrast': 0.12,
-        'raster-hue-rotate': 6,
+        'raster-saturation': 0,
+        'raster-brightness-max': 1,
+        'raster-brightness-min': 0.08,
+        'raster-contrast': 0.08,
+        'raster-hue-rotate': 4,
       },
     },
   ],
@@ -143,8 +144,8 @@ export function MapPage() {
       </div>
 
       {/* Degradês que dão profundidade e legibilidade aos controles */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-linear-to-b from-abyss/70 to-transparent" />
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-64 bg-linear-to-t from-abyss/90 via-abyss/50 to-transparent" />
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-linear-to-b from-abyss/55 to-transparent" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-56 bg-linear-to-t from-abyss/80 via-abyss/30 to-transparent" />
 
       {/* Barra superior */}
       <header className="absolute inset-x-0 top-0 mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 pt-[max(1rem,env(safe-area-inset-top))]">
