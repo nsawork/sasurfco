@@ -1,11 +1,23 @@
-import { Newspaper, UserRound, Waves } from 'lucide-react'
-import { Route, Routes } from 'react-router'
+import { Newspaper, Waves } from 'lucide-react'
+import { Route, Routes, useLocation } from 'react-router'
 import { BottomNav } from './components/BottomNav'
 import { ComingSoon } from './components/ComingSoon'
+import { LoginPage } from './features/auth/LoginPage'
+import { ForgotPasswordPage, ResetPasswordPage } from './features/auth/PasswordPages'
+import { RegisterPage } from './features/auth/RegisterPage'
+import { RequireAuth } from './features/auth/RequireAuth'
 import { MapPage } from './features/map/MapPage'
+import { EditProfilePage } from './features/profile/EditProfilePage'
+import { MyProfilePage, PublicProfilePage } from './features/profile/ProfilePages'
 import { SpotsPage } from './features/spots/SpotsPage'
 
+// Telas de login/cadastro ocupam a tela toda, sem a barra de navegação.
+const AUTH_ROUTES = ['/entrar', '/cadastro', '/esqueci-senha', '/redefinir-senha']
+
 export default function App() {
+  const { pathname } = useLocation()
+  const showNav = !AUTH_ROUTES.includes(pathname)
+
   return (
     <div className="h-full">
       <Routes>
@@ -19,12 +31,17 @@ export default function App() {
           path="feed"
           element={<ComingSoon icon={Newspaper} title="Surf Feed" description="Sessões publicadas pela comunidade, com fotos, curtidas e comentários." />}
         />
-        <Route
-          path="perfil"
-          element={<ComingSoon icon={UserRound} title="Perfil" description="Sua foto, bio, estatísticas, sessões, praias visitadas e publicações." />}
-        />
+
+        <Route path="entrar" element={<LoginPage />} />
+        <Route path="cadastro" element={<RegisterPage />} />
+        <Route path="esqueci-senha" element={<ForgotPasswordPage />} />
+        <Route path="redefinir-senha" element={<ResetPasswordPage />} />
+
+        <Route path="perfil" element={<RequireAuth><MyProfilePage /></RequireAuth>} />
+        <Route path="perfil/editar" element={<RequireAuth><EditProfilePage /></RequireAuth>} />
+        <Route path="u/:username" element={<PublicProfilePage />} />
       </Routes>
-      <BottomNav />
+      {showNav && <BottomNav />}
     </div>
   )
 }

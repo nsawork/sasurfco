@@ -1,0 +1,69 @@
+import { useState, type FormEvent } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router'
+import { Button, FormAlert, TextField } from '../../components/ui'
+import { ApiError } from '../../lib/api'
+import { AuthShell } from './AuthShell'
+import { useAuth } from './authContext'
+
+export function LoginPage() {
+  const { login } = useAuth()
+  const navigate = useNavigate()
+  const location = useLocation()
+  const from = (location.state as { from?: string } | null)?.from ?? '/perfil'
+
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [loading, setLoading] = useState(false)
+
+  async function handleSubmit(event: FormEvent) {
+    event.preventDefault()
+    setError(null)
+    setLoading(true)
+    try {
+      await login(email, password)
+      navigate(from, { replace: true })
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Não foi possível entrar.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <AuthShell
+      title="Bem-vindo de volta"
+      subtitle="Entre para registrar suas sessões."
+      footer={
+        <>
+          Ainda não tem conta?{' '}
+          <Link to="/cadastro" className="font-semibold text-swell hover:underline">
+            Criar conta
+          </Link>
+        </>
+      }
+    >
+      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+        {error && <FormAlert>{error}</FormAlert>}
+        <TextField label="E-mail" name="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+        <TextField
+          label="Senha"
+          name="password"
+          type="password"
+          autoComplete="current-password"
+          required
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+        />
+        <div className="text-right">
+          <Link to="/esqueci-senha" className="text-sm text-white/60 hover:text-swell">
+            Esqueci minha senha
+          </Link>
+        </div>
+        <Button type="submit" loading={loading} className="w-full">
+          Entrar
+        </Button>
+      </form>
+    </AuthShell>
+  )
+}

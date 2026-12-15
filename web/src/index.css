@@ -89,6 +89,24 @@ body {
   left: calc(100% + 16px);
 }
 
+/* Ondas das telas de login: deslizam na horizontal em loop. */
+.wave-drift {
+  animation: wave-drift linear infinite;
+}
+@keyframes wave-drift {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wave-drift {
+    animation: none;
+  }
+}
+
 /* Atribuição do mapa discreta, no tom do app. */
 .maplibregl-ctrl-attrib {
   background: rgb(4 18 31 / 0.6) !important;
