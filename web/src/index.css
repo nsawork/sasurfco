@@ -3,6 +3,8 @@
 /* Identidade SaSurf Co.: azul profundo do oceano, espuma branca e areia. */
 @theme {
   --font-sans: 'Manrope Variable', ui-sans-serif, system-ui, sans-serif;
+  /* Números de previsão (marcadores do mapa, alturas grandes): geométrica e moderna. */
+  --font-display: 'Sora Variable', 'Manrope Variable', ui-sans-serif, system-ui, sans-serif;
 
   --color-abyss: #04121f;
   --color-deep: #06223a;
@@ -111,17 +113,23 @@ body::-webkit-scrollbar {
   cursor: pointer;
 }
 .spot-marker__dot {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 50px;
+  height: 50px;
   border-radius: 9999px;
-  background: rgb(125 211 252 / 0.18);
-  border: 1.5px solid rgb(255 255 255 / 0.45);
-  box-shadow: 0 0 0 6px rgb(125 211 252 / 0.08), 0 8px 24px rgb(0 0 0 / 0.35);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  transition: transform 0.25s ease, background 0.25s ease;
+  /* Anel em degradê: o miolo de vidro escuro fica no "padding-box" e o degradê aparece só na borda. */
+  border: 2.5px solid transparent;
+  background:
+    radial-gradient(circle at 32% 25%, rgb(125 211 252 / 0.35), rgb(4 18 31 / 0.78) 68%) padding-box,
+    conic-gradient(from 210deg, #e0f2fe, #38bdf8, #0369a1, #38bdf8, #e0f2fe) border-box;
+  box-shadow: 0 0 16px rgb(56 189 248 / 0.55), 0 8px 22px rgb(0 0 0 / 0.4);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
 }
 .spot-marker__label {
   position: absolute;
@@ -135,29 +143,60 @@ body::-webkit-scrollbar {
   opacity: 0.85;
   transition: font-size 0.25s ease, opacity 0.25s ease;
 }
-/* Altura da onda dentro do círculo (como o "82" da referência de Nazaré). */
+/* Altura da onda dentro do anel (como o "82" da referência de Nazaré), na fonte Sora. */
 .spot-marker__dot.has-value {
-  font-size: 15px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
+  font-family: 'Sora Variable', var(--font-sans);
+  font-size: 16px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
   line-height: 1;
+  text-shadow: 0 1px 6px rgb(0 0 0 / 0.45);
 }
 .spot-marker__dot.has-value small {
-  margin-left: 1px;
-  font-size: 10px;
-  font-weight: 700;
-  opacity: 0.8;
+  margin-top: 2px;
+  font-size: 8.5px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: var(--color-swell);
+  text-transform: uppercase;
 }
 .spot-marker:hover .spot-marker__dot {
   transform: scale(1.08);
+  box-shadow: 0 0 24px rgb(56 189 248 / 0.75), 0 8px 22px rgb(0 0 0 / 0.4);
 }
 .spot-marker.is-selected {
   z-index: 2;
 }
 .spot-marker.is-selected .spot-marker__dot {
-  transform: scale(1.25);
-  background: rgb(125 211 252 / 0.32);
-  border-color: white;
+  transform: scale(1.22);
+  box-shadow: 0 0 28px rgb(56 189 248 / 0.9), 0 8px 22px rgb(0 0 0 / 0.4);
+}
+/* Pico escolhido: uma "onda" de luz sai do anel e some, em loop. */
+.spot-marker.is-selected .spot-marker__dot::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 9999px;
+  border: 2px solid rgb(125 211 252 / 0.7);
+  animation: marker-pulse 2.2s ease-out infinite;
+  pointer-events: none;
+}
+@keyframes marker-pulse {
+  from {
+    transform: scale(1);
+    opacity: 0.85;
+  }
+  to {
+    transform: scale(1.7);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spot-marker.is-selected .spot-marker__dot::after {
+    animation: none;
+    opacity: 0;
+  }
 }
 .spot-marker.is-selected .spot-marker__label {
   font-size: 22px;

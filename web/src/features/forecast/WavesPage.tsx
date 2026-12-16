@@ -1,0 +1,233 @@
+import { Star, Waves, Wind } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router'
+import { PageBackdrop } from '../../components/PageBackdrop'
+import { useFavorites } from '../spots/useFavorites'
+import { useSpots, type Spot } from '../spots/useSpots'
+import { DirectionArrow, ForecastCredit } from './ForecastBits'
+import { useSpotForecast, type ForecastHour } from './forecastApi'
+import { cardinal, formatHour, formatNumber } from './forecastFormat'
+import { WaveChart } from './WaveChart'
+
+const DAYS = 7
+/** A partir deste dia (contando hoje como 1) a previsão é mostrada como tendência. */
+const TREND_FROM_DAY = 6
+/** Horários mostrados em cada cartão de dia. */
+const CARD_HOURS = [6, 9, 12, 15, 18]
+
+/** /ondas?spot=maresias — previsão completa de um pico: gráfico dos 7 dias e um cartão por dia. */
+export function WavesPage() {
+  const spotsState = useSpots()
+  const { favorites, canFavorite, toggle } = useFavorites()
+  const [params, setParams] = useSearchParams()
+  const slug = params.get('spot') ?? 'maresias'
+
+  const forecast = useSpotForecast(slug, DAYS)
+  const hours = useMemo(() => (forecast.status === 'ready' ? forecast.data.hours : []), [forecast])
+  const [selected, setSelected] = useState(0)
+  const hour = hours[Math.min(selected, hours.length - 1)]
+
+  const spots = useMemo(() => {
+    const list = spotsState.status === 'ready' ? [...spotsState.spots] : []
+    // Favoritos primeiro, depois em ordem alfabética.
+    return list.sort((a, b) => Number(favorites.has(b.slug)) - Number(favorites.has(a.slug)) || a.name.localeCompare(b.name))
+  }, [spotsState, favorites])
+  const spot = spots.find((s) => s.slug === slug)
+
+  function chooseSpot(next: Spot) {
+    setParams({ spot: next.slug }, { replace: true })
+    setSelected(0)
+  }
+
+  return (
+    <main className="relative isolate min-h-full">
+      <PageBackdrop />
+
+      <div className="mx-auto max-w-6xl px-4 pt-[max(1.25rem,env(safe-area-inset-top))] pb-32 lg:px-10 lg:pt-10">
+        {/* Picos */}
+        <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:px-0">
+          {spots.map((s) => (
+            <button
+              key={s.slug}
+              type="button"
+              onClick={() => chooseSpot(s)}
+              className={`flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold transition ${
+                s.slug === slug ? 'bg-sky-500 text-white shadow-lg shadow-sky-500/30' : 'border border-white/12 bg-abyss/45 text-white/75 hover:bg-abyss/65'
+              }`}
+            >
+              {favorites.has(s.slug) && <Star className="size-3.5 fill-current" />}
+              {s.name}
+            </button>
+          ))}
+        </div>
+
+        {/* Cabeçalho: pico + hora escolhida no gráfico */}
+        <div className="mt-6 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2">
+              <h1 className="text-3xl font-bold tracking-tight">{spot?.name ?? 'Ondas'}</h1>
+              {canFavorite && spot && (
+                <button
+                  type="button"
+                  onClick={() => toggle(spot.slug)}
+                  aria-pressed={favorites.has(spot.slug)}
+                  aria-label={favorites.has(spot.slug) ? 'Tirar dos favoritos' : 'Marcar como favorito'}
+                  className="grid size-9 place-items-center rounded-full bg-white/10 hover:bg-white/20"
+                >
+                  <Star className={`size-4.5 ${favorites.has(spot.slug) ? 'fill-amber-300 text-amber-300' : 'text-white/70'}`} />
+                </button>
+              )}
+            </div>
+            <p className="text-sm text-white/60">
+              {spot ? `${spot.region} · ` : ''}
+              {hour ? (selected === 0 ? 'agora' : `${dayLabel(hour.timeUtc)}, ${formatHour(hour.timeUtc)}`) : 'carregando…'}
+            </p>
+          </div>
+          {hour && (
+            <p className="font-display text-6xl leading-none font-bold tracking-tight">
+              {formatNumber(hour.waveHeightM)}
+              <span className="ml-1 text-2xl font-semibold text-white/60">m</span>
+            </p>
+          )}
+        </div>
+
+        {forecast.status === 'error' && <p className="mt-6 rounded-2xl bg-abyss/50 px-4 py-3 text-white/75">{forecast.message}</p>}
+        {forecast.status === 'loading' && <p className="mt-6 text-white/60">Carregando a previsão…</p>}
+
+        {hour && (
+          <>
+            {/* Detalhes da hora escolhida */}
+            <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <Detail label="Período · direção" value={`${formatNumber(hour.wavePeriodS, 0)} s · ${cardinal(hour.waveDirectionDeg)}`} degrees={hour.waveDirectionDeg} />
+              <Detail label="Swell" value={`${formatNumber(hour.swellHeightM)} m · ${formatNumber(hour.swellPeriodS, 0)} s`} degrees={hour.swellDirectionDeg} />
+              <Detail label="Vento" value={`${formatNumber(hour.windSpeedKmh, 0)} km/h · ${cardinal(hour.windDirectionDeg)}`} degrees={hour.windDirectionDeg} />
+              <Detail label="Rajadas" value={`${formatNumber(hour.windGustKmh, 0)} km/h`} degrees={null} />
+            </div>
+
+            {/* Gráfico dos 7 dias */}
+            <section className="mt-4 rounded-3xl border border-white/12 bg-abyss/50 p-4 sm:p-5">
+              <div className="mb-2 flex items-center justify-between text-xs text-white/55">
+                <span className="flex items-center gap-1.5 font-semibold tracking-wide uppercase">
+                  <Waves className="size-3.5" /> Altura das ondas · {DAYS} dias
+                </span>
+                <span className="hidden sm:inline">Passe o dedo ou o mouse no gráfico</span>
+              </div>
+              <WaveChart hours={hours} selected={Math.min(selected, hours.length - 1)} onSelect={setSelected} />
+              <WindStrip hours={hours} />
+            </section>
+
+            {/* Um cartão por dia */}
+            <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {groupByDay(hours).map((day, i) => (
+                <DayCard key={day.key} index={i} hours={day.hours} />
+              ))}
+            </div>
+
+            <div className="mt-4">
+              {forecast.status === 'ready' && forecast.data.isStale && (
+                <p className="mb-1 text-xs text-amber-200/80">A previsão pode estar desatualizada (o provedor não respondeu).</p>
+              )}
+              <ForecastCredit source={forecast.status === 'ready' ? forecast.data.source : null} />
+              <p className="mt-1 text-[10px] text-white/35">
+                Modelo global de ~25 km: perto da costa a precisão é limitada. Dias {TREND_FROM_DAY} e {DAYS} são tendência.
+              </p>
+            </div>
+          </>
+        )}
+      </div>
+    </main>
+  )
+}
+
+function Detail({ label, value, degrees }: { label: string; value: string; degrees: number | null }) {
+  return (
+    <div className="rounded-2xl border border-white/12 bg-abyss/50 px-4 py-3">
+      <p className="text-[11px] font-semibold tracking-wide text-white/55 uppercase">{label}</p>
+      <p className="mt-1 flex items-center gap-1.5 font-semibold">
+        <DirectionArrow degrees={degrees} className="size-4 text-swell" />
+        {value}
+      </p>
+    </div>
+  )
+}
+
+/** Vento embaixo do gráfico: de 12 em 12 h no celular e de 6 em 6 h em telas maiores. */
+function WindStrip({ hours }: { hours: ForecastHour[] }) {
+  const row = (step: number, className: string) => (
+    <div className={`mt-2 justify-between border-t border-white/10 pt-2 ${className}`}>
+      {hours
+        .filter((_, i) => i % step === 0)
+        .map((h) => (
+          <div key={h.timeUtc} className="flex w-9 flex-col items-center text-[10px] text-white/55">
+            <span>{formatHour(h.timeUtc).slice(0, 2)}h</span>
+            <DirectionArrow degrees={h.windDirectionDeg} className="my-0.5 size-3.5 text-swell" />
+            <span className="font-semibold text-white/80">{formatNumber(h.windSpeedKmh, 0)}</span>
+          </div>
+        ))}
+    </div>
+  )
+  return (
+    <>
+      {row(12, 'flex sm:hidden')}
+      {row(6, 'hidden sm:flex')}
+      <p className="mt-1 text-[10px] text-white/40">Vento em km/h · a seta aponta para onde ele sopra.</p>
+    </>
+  )
+}
+
+function DayCard({ index, hours }: { index: number; hours: ForecastHour[] }) {
+  const heights = hours.map((h) => h.waveHeightM).filter((v): v is number => v != null)
+  const winds = hours.map((h) => h.windSpeedKmh).filter((v): v is number => v != null)
+  const avgWind = winds.length ? winds.reduce((a, b) => a + b, 0) / winds.length : null
+  const first = hours[0]
+  const shown = hours.filter((h) => CARD_HOURS.includes(new Date(h.timeUtc).getHours()))
+  const isTrend = index + 1 >= TREND_FROM_DAY
+
+  return (
+    <article className={`rounded-3xl border bg-abyss/50 p-4 ${index === 0 ? 'border-sky-400/60 shadow-[0_0_24px_rgb(14_165_233/0.25)]' : 'border-white/12'}`}>
+      <div className="flex items-center justify-between">
+        <h2 className="font-bold capitalize">{index === 0 ? 'Hoje' : index === 1 ? 'Amanhã' : dayLabel(first.timeUtc)}</h2>
+        {isTrend && <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] text-white/60">tendência</span>}
+      </div>
+      <p className="mt-1 font-display text-3xl font-bold tracking-tight">
+        {heights.length ? `${formatNumber(Math.min(...heights))}–${formatNumber(Math.max(...heights))}` : '—'}
+        <span className="ml-1 text-base font-semibold text-white/60">m</span>
+      </p>
+      <p className="mt-0.5 flex flex-wrap items-center gap-1 text-xs text-white/60">
+        swell {formatNumber(first.swellHeightM)} m
+        <DirectionArrow degrees={first.swellDirectionDeg} className="size-3 text-swell" />
+        {cardinal(first.swellDirectionDeg)} · vento médio {formatNumber(avgWind, 0)} km/h
+      </p>
+      {shown.length > 0 && (
+        <ul className="mt-3 space-y-1.5">
+          {shown.map((h) => (
+            <li key={h.timeUtc} className="grid grid-cols-[3rem_1fr_2.5rem_auto] items-center gap-2 rounded-xl bg-white/[0.06] px-3 py-1.5 text-sm">
+              <span className="text-white/55">{formatHour(h.timeUtc).slice(0, 2)}h</span>
+              <span className="font-semibold">{formatNumber(h.waveHeightM)} m</span>
+              <span className="text-white/55">{formatNumber(h.wavePeriodS, 0)} s</span>
+              <span className="flex items-center justify-end gap-1 text-white/75">
+                <Wind className="size-3 text-white/40" />
+                <DirectionArrow degrees={h.windDirectionDeg} className="size-3.5 text-swell" />
+                {formatNumber(h.windSpeedKmh, 0)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </article>
+  )
+}
+
+/** Agrupa as horas pelo dia no fuso de quem está vendo. */
+function groupByDay(hours: ForecastHour[]) {
+  const groups = new Map<string, ForecastHour[]>()
+  for (const h of hours) {
+    const key = new Date(h.timeUtc).toDateString()
+    groups.set(key, [...(groups.get(key) ?? []), h])
+  }
+  return [...groups.entries()].map(([key, list]) => ({ key, hours: list })).slice(0, DAYS)
+}
+
+function dayLabel(iso: string) {
+  return new Date(iso).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric' })
+}
