@@ -89,24 +89,6 @@ body {
   left: calc(100% + 16px);
 }
 
-/* Ondas das telas de login: deslizam na horizontal em loop. */
-.wave-drift {
-  animation: wave-drift linear infinite;
-}
-@keyframes wave-drift {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-50%);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .wave-drift {
-    animation: none;
-  }
-}
-
 /* Atribuição do mapa discreta, no tom do app, logo abaixo do botão "Picos". */
 .maplibregl-ctrl-top-right {
   top: calc(max(1rem, env(safe-area-inset-top)) + 48px);

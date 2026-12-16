@@ -1,7 +1,12 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
+import loginPhoto from '../../assets/login-surf.png'
 
-/** Moldura das telas de login/cadastro: oceano em degradê com ondas animadas. */
+/**
+ * Moldura das telas de login/cadastro.
+ * Computador: foto ocupando a tela e o formulário num painel escuro à direita.
+ * Celular: foto no topo, que se funde no fundo escuro onde fica o formulário.
+ */
 export function AuthShell({ title, subtitle, children, footer }: {
   title: string
   subtitle?: string
@@ -9,50 +14,32 @@ export function AuthShell({ title, subtitle, children, footer }: {
   footer?: ReactNode
 }) {
   return (
-    <main className="relative flex min-h-full flex-col overflow-hidden bg-[radial-gradient(120%_80%_at_50%_0%,#0b3a5c_0%,#06223a_45%,#04121f_100%)]">
-      <Waves />
-
-      <div className="relative z-10 mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-5 py-10">
-        <Link to="/" className="mb-8 flex items-center gap-2.5 self-center">
-          <img src="/favicon.svg" alt="" className="size-9" />
-          <span className="text-xl font-extrabold tracking-tight">SurfCompany</span>
-        </Link>
-
-        <div className="glass rounded-3xl p-6 shadow-2xl shadow-black/40">
-          <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
-          {subtitle && <p className="mt-1 text-sm text-white/60">{subtitle}</p>}
-          <div className="mt-6">{children}</div>
-        </div>
-
-        {footer && <div className="mt-6 text-center text-sm text-white/60">{footer}</div>}
+    <main className="relative min-h-full overflow-hidden bg-abyss">
+      {/* Foto */}
+      <div aria-hidden="true" className="absolute inset-x-0 top-0 h-80 sm:h-[26rem] lg:inset-0 lg:h-auto">
+        <img src={loginPhoto} alt="" className="size-full object-cover object-[35%_center]" />
+        {/* Celular: a foto desce até sumir no fundo. Computador: escurece em direção ao painel. */}
+        <div className="absolute inset-0 bg-linear-to-b from-abyss/20 via-abyss/30 to-abyss lg:hidden" />
+        <div className="absolute inset-0 hidden bg-linear-to-r from-transparent via-abyss/35 to-abyss lg:block" />
       </div>
-    </main>
-  )
-}
 
-function Waves() {
-  return (
-    <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-64 overflow-hidden">
-      {[
-        { color: '#7dd3fc', opacity: 0.1, duration: '9s', height: 220 },
-        { color: '#1e6a8f', opacity: 0.35, duration: '13s', height: 170 },
-        { color: '#0b3a5c', opacity: 0.95, duration: '19s', height: 120 },
-      ].map((wave) => (
-        <svg
-          key={wave.duration}
-          viewBox="0 0 2880 200"
-          preserveAspectRatio="none"
-          className="wave-drift absolute bottom-0 left-0 w-[200%]"
-          style={{ animationDuration: wave.duration, height: wave.height }}
-        >
-          <path
-            fill={wave.color}
-            fillOpacity={wave.opacity}
-            // Senoide com período de 720: deslizar metade da largura (1440) encaixa sem emenda.
-            d="M0 100 Q 180 50 360 100 T 720 100 T 1080 100 T 1440 100 T 1800 100 T 2160 100 T 2520 100 T 2880 100 V200 H0 Z"
-          />
-        </svg>
-      ))}
-    </div>
+      <Link
+        to="/"
+        className="absolute top-[max(1.25rem,env(safe-area-inset-top))] left-5 z-20 flex items-center gap-2.5 lg:top-8 lg:left-10"
+      >
+        <img src="/favicon.svg" alt="" className="size-9" />
+        <span className="text-xl font-extrabold tracking-tight drop-shadow">SurfCompany</span>
+      </Link>
+
+      {/* Formulário */}
+      <section className="relative z-10 flex min-h-full flex-col px-5 pt-60 pb-10 sm:pt-80 lg:ml-auto lg:min-h-dvh lg:w-[30rem] lg:justify-center lg:bg-abyss/70 lg:px-12 lg:pt-10 lg:backdrop-blur-sm">
+        <div className="mx-auto w-full max-w-sm">
+          <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
+          {subtitle && <p className="mt-1.5 text-sm text-white/65">{subtitle}</p>}
+          <div className="mt-8">{children}</div>
+          {footer && <div className="mt-8 text-center text-sm text-white/60">{footer}</div>}
+        </div>
+      </section>
+    </main>
   )
 }
