@@ -216,6 +216,52 @@ body::-webkit-scrollbar {
   opacity: 1;
   left: calc(100% + 16px);
 }
+/* Animação das direções (só no pico escolhido).
+   Cristas do swell: nascem do lado do mar, andam até o pico e somem (como ondas chegando). */
+.swell-crest {
+  animation: swell-move 2.7s linear infinite;
+}
+@keyframes swell-move {
+  0% {
+    transform: translateY(-16px);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateY(16px);
+    opacity: 0;
+  }
+}
+/* Setas do vento: deslizam no sentido em que o vento sopra. */
+.wind-flow {
+  animation: wind-move 1.5s ease-in-out infinite;
+}
+@keyframes wind-move {
+  0% {
+    transform: translateY(-7px);
+    opacity: 0;
+  }
+  30%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .swell-crest,
+  .wind-flow {
+    animation: none;
+  }
+}
+
 /* Swell ou vento vindo do leste: o nome passa para a esquerda do marcador. */
 .spot-marker.label-left .spot-marker__label {
   left: auto;

@@ -56,50 +56,48 @@ export interface MarkerDirections {
 }
 
 /**
- * Desenha em volta do marcador, como nos sites de previsão:
- * - swell: 3 linhas turquesa (as cristas das ondas), do lado de onde a ondulação chega;
- * - vento: 3 setas laranja apontando para onde o vento sopra.
+ * Desenha em volta do marcador, como nos sites de previsão, com animação leve:
+ * - swell: 3 cristas turquesa que vão andando do mar em direção ao pico (o sentido da ondulação);
+ * - vento: 3 setas laranja deslizando para onde o vento sopra.
+ *
+ * Cada desenho é feito "apontando para cima" e girado com rotate(graus): no SVG, rotate gira no
+ * sentido horário, igual à bússola, então rotate(170) põe o "de onde vem" no sul-sudeste.
+ * O movimento é feito por CSS num <g> de dentro (o de fora guarda a rotação), ver index.css.
  * Só números entram no SVG (nada vindo de texto de usuário).
  */
 export function setMarkerDirections(svg: SVGSVGElement, { swellFromDeg, windFromDeg, windKmh }: MarkerDirections) {
   const parts: string[] = []
 
   if (swellFromDeg != null) {
-    const from = unit(swellFromDeg) // vetor apontando para de onde a onda vem
-    const along: [number, number] = [-from[1], from[0]] // perpendicular: direção da crista
-    ;[32, 43, 54].forEach((dist, i) => {
-      const half = 15 - i * 2
-      const cx = from[0] * dist
-      const cy = from[1] * dist
-      parts.push(
-        line(cx - along[0] * half, cy - along[1] * half, cx + along[0] * half, cy + along[1] * half, '#67e8f9', 3.2, 0.95 - i * 0.18),
-      )
-    })
+    // Local: "para cima" (y negativo) = de onde a ondulação vem; as cristas andam para baixo, até o pico.
+    const crests = [0, 1, 2]
+      .map((i) => `<g class="swell-crest" style="animation-delay:${(-i * 0.9).toFixed(1)}s">${line(-15, -40, 15, -40, '#67e8f9', 3.2, 1)}</g>`)
+      .join('')
+    parts.push(`<g transform="rotate(${swellFromDeg.toFixed(0)})">${crests}</g>`)
   }
 
   if (windFromDeg != null) {
     // Se o vento vem quase do mesmo lado do swell, as setas vão um pouco para o lado para não se sobrepor.
     const close = swellFromDeg != null && angleDiff(windFromDeg, swellFromDeg) < 50
-    const place = unit(windFromDeg + (close ? 62 : 0))
-    const to = unit(windFromDeg + 180) // para onde o vento sopra
-    const side: [number, number] = [-to[1], to[0]]
-    const center: [number, number] = [place[0] * 46, place[1] * 46]
+    const place = windFromDeg + (close ? 62 : 0)
     const opacity = windKmh != null && windKmh < 5 ? 0.6 : 1
-    ;[-8, 0, 8].forEach((offset) => {
-      const bx = center[0] + side[0] * offset
-      const by = center[1] + side[1] * offset
-      const tail: [number, number] = [bx - to[0] * 11, by - to[1] * 11]
-      const head: [number, number] = [bx + to[0] * 11, by + to[1] * 11]
-      parts.push(line(tail[0], tail[1], head[0], head[1], '#fb923c', 2.4, opacity))
-      // Ponta da seta: dois traços curtos voltando a ±35°.
-      for (const turn of [35, -35]) {
-        const back = rotate([-to[0], -to[1]], turn)
-        parts.push(line(head[0], head[1], head[0] + back[0] * 6, head[1] + back[1] * 6, '#fb923c', 2.4, opacity))
-      }
-    })
+    // Leva o grupo até o lugar ("place", a 46 px do pico) e gira as setas para apontarem a favor do vento.
+    const arrows = [-8, 0, 8]
+      .map((x) =>
+        [line(x, -11, x, 11, '#fb923c', 2.4, opacity), line(x, 11, x - 4, 6, '#fb923c', 2.4, opacity), line(x, 11, x + 4, 6, '#fb923c', 2.4, opacity)].join(''),
+      )
+      .join('')
+    parts.push(
+      `<g transform="rotate(${place.toFixed(0)}) translate(0 -46) rotate(${(windFromDeg - place).toFixed(0)})"><g class="wind-flow">${arrows}</g></g>`,
+    )
   }
 
   svg.innerHTML = parts.join('')
+}
+
+/** Apaga as direções (picos que não estão selecionados). */
+export function clearMarkerDirections(svg: SVGSVGElement) {
+  svg.innerHTML = ''
 }
 
 /**
@@ -114,17 +112,6 @@ export function labelGoesLeft({ swellFromDeg, windFromDeg }: MarkerDirections): 
   const windPlace =
     windFromDeg == null ? null : windFromDeg + (swellFromDeg != null && angleDiff(windFromDeg, swellFromDeg) < 50 ? 62 : 0)
   return (swellFromDeg != null && eastSide(swellFromDeg)) || (windPlace != null && eastSide(windPlace))
-}
-
-/** Vetor unitário na tela para um ângulo de bússola (0 = cima/norte, sentido horário). */
-function unit(deg: number): [number, number] {
-  const r = (deg * Math.PI) / 180
-  return [Math.sin(r), -Math.cos(r)]
-}
-
-function rotate([x, y]: [number, number], deg: number): [number, number] {
-  const r = (deg * Math.PI) / 180
-  return [x * Math.cos(r) - y * Math.sin(r), x * Math.sin(r) + y * Math.cos(r)]
 }
 
 function angleDiff(a: number, b: number) {

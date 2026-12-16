@@ -4,7 +4,7 @@ import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import '../../lib/maplibre'
 import { satelliteConfig } from '../../lib/mapConfig'
-import { createMarkerElement, labelGoesLeft, setMarkerDirections, setMarkerValue } from './markers'
+import { clearMarkerDirections, createMarkerElement, labelGoesLeft, setMarkerDirections, setMarkerValue } from './markers'
 import { useMapForecast, useSpotForecast } from '../forecast/forecastApi'
 import { useFavorites } from '../spots/useFavorites'
 import { useSpots, type Spot } from '../spots/useSpots'
@@ -127,24 +127,33 @@ export function MapPage() {
     return () => markers.forEach((m) => m.remove())
   }, [spots])
 
-  // Escreve, em cada marcador, a altura da onda e as direções do swell e do vento da hora escolhida.
+  // Escreve em cada marcador a altura da onda da hora escolhida. As direções do swell e do vento
+  // (animadas) aparecem só no pico escolhido, para o mapa não ficar poluído.
   useEffect(() => {
     if (mapForecast.status !== 'ready') return
     const bySlug = new Map(mapForecast.data.spots.map((s) => [s.slug, s]))
     document.querySelectorAll<HTMLElement>('.spot-marker').forEach((el) => {
-      const forecast = bySlug.get(el.dataset.slug ?? '')
+      const slug = el.dataset.slug ?? ''
+      const forecast = bySlug.get(slug)
       const dot = el.querySelector<HTMLElement>('.spot-marker__dot')
       const dirs = el.querySelector<SVGSVGElement>('.spot-marker__dirs')
       if (dot) setMarkerValue(dot, forecast?.waveHeightsM[hourIndex] ?? null)
+      if (!dirs) return
+
+      if (slug !== selectedSlug) {
+        clearMarkerDirections(dirs)
+        el.classList.remove('label-left')
+        return
+      }
       const directions = {
         swellFromDeg: forecast?.swellDirectionsDeg[hourIndex] ?? null,
         windFromDeg: forecast?.windDirectionsDeg[hourIndex] ?? null,
         windKmh: forecast?.windSpeedsKmh[hourIndex] ?? null,
       }
-      if (dirs) setMarkerDirections(dirs, directions)
+      setMarkerDirections(dirs, directions)
       el.classList.toggle('label-left', labelGoesLeft(directions))
     })
-  }, [mapForecast, hourIndex, spots])
+  }, [mapForecast, hourIndex, spots, selectedSlug])
 
   // Destaca o pico escolhido e leva o mapa até ele.
   useEffect(() => {
