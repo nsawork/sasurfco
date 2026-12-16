@@ -57,8 +57,9 @@ const MAP_STYLE: StyleSpecification = {
       source: 'openfreemap',
       'source-layer': 'water',
       paint: {
-        'fill-color': '#15506f',
-        'fill-opacity': ['interpolate', ['linear'], ['zoom'], 9, 0.7, 12, 0.55, 14, 0.3, 16, 0.12, 17.5, 0.05],
+        // Turquesa claro (escolha do Nicolas): mar de praia e emendas da Esri bem disfarçadas.
+        'fill-color': '#3cb7d6',
+        'fill-opacity': ['interpolate', ['linear'], ['zoom'], 9, 0.72, 12, 0.6, 14, 0.32, 16, 0.12, 17.5, 0.05],
         'fill-antialias': true,
       },
     },
