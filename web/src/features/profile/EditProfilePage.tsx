@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router'
 import { Avatar, Button, FormAlert, TextArea, TextField } from '../../components/ui'
 import { ApiError } from '../../lib/api'
 import { useAuth } from '../auth/authContext'
-import { glass, overlapCover, overlapCoverSecond, ProfileBackdrop, profileGrid } from './ProfileBackdrop'
+import { PhotoShell } from '../../components/PhotoShell'
 import type { Profile } from './ProfileView'
 
 const MAX_AVATAR_BYTES = 5 * 1024 * 1024
@@ -83,105 +83,90 @@ export function EditProfilePage() {
   const hasFieldErrors = error && Object.keys(error.fieldErrors).length > 0
 
   return (
-    <main className="relative isolate min-h-full overflow-hidden">
-      <ProfileBackdrop />
-
-      <Link
-        to="/perfil"
-        className={`absolute top-[max(1rem,env(safe-area-inset-top))] left-5 z-20 inline-flex items-center gap-1 rounded-full py-1.5 pr-4 pl-2.5 text-sm font-semibold hover:bg-white/15 lg:left-10 ${glass}`}
-      >
+    <PhotoShell withNav>
+      <Link to="/perfil" className="inline-flex items-center gap-1 text-sm font-semibold text-white/65 hover:text-white">
         <ChevronLeft className="size-4" />
         Perfil
       </Link>
 
-      <div className={profileGrid}>
-        {/* Foto de perfil */}
-        <aside className={`${overlapCover} lg:flex lg:flex-col lg:justify-center lg:rounded-3xl lg:border lg:border-white/15 lg:bg-white/[0.07] lg:p-6 lg:text-center lg:backdrop-blur-md`}>
-          <div className="flex items-center gap-4 lg:flex-col lg:gap-3">
-            <button
-              type="button"
-              onClick={() => fileInput.current?.click()}
-              disabled={uploading}
-              className="group relative shrink-0 rounded-full"
-              aria-label="Trocar foto de perfil"
-            >
-              <Avatar name={form.displayName || profile.displayName} url={profile.avatarUrl} size={112} />
-              <span className="absolute inset-0 grid place-items-center rounded-full bg-black/45 opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100">
-                {uploading ? <LoaderCircle className="size-7 animate-spin" /> : <Camera className="size-7" />}
-              </span>
-              <span className="absolute right-1 bottom-1 grid size-8 place-items-center rounded-full border-2 border-abyss bg-sky-500 text-white shadow-lg">
-                <Camera className="size-4" />
-              </span>
-            </button>
-            <div className="pt-6 lg:pt-0">
-              <h1 className="text-2xl font-bold tracking-tight">Editar perfil</h1>
-              <button
-                type="button"
-                onClick={() => fileInput.current?.click()}
-                disabled={uploading}
-                className="mt-1 text-sm font-semibold text-swell hover:underline"
-              >
-                {uploading ? 'Enviando…' : 'Trocar foto'}
-              </button>
-              <p className="text-xs text-white/50">JPG, PNG ou WEBP, até 5 MB.</p>
-              {avatarError && <p className="mt-1 text-xs text-red-300">{avatarError}</p>}
-            </div>
-          </div>
-          <input ref={fileInput} type="file" accept={ACCEPTED_TYPES.join(',')} className="hidden" onChange={handleAvatar} />
-        </aside>
-
-        {/* Dados */}
-        <form
-          onSubmit={handleSubmit}
-          noValidate
-          className={`${overlapCoverSecond} mt-6 space-y-3.5 rounded-3xl p-5 lg:p-6 ${glass}`}
+      {/* Foto de perfil */}
+      <div className="mt-4 flex items-center gap-4">
+        <button
+          type="button"
+          onClick={() => fileInput.current?.click()}
+          disabled={uploading}
+          className="group relative shrink-0 rounded-full"
+          aria-label="Trocar foto de perfil"
         >
-          {error && !hasFieldErrors && <FormAlert>{error.message}</FormAlert>}
-          <div className="grid gap-4 sm:grid-cols-2">
-            <TextField
-              label="Nome"
-              name="displayName"
-              required
-              maxLength={60}
-              value={form.displayName}
-              onChange={(e) => setForm({ ...form, displayName: e.target.value })}
-              error={error?.fieldError('displayName')}
-            />
-            <TextField
-              label="Nome de usuário"
-              name="username"
-              required
-              maxLength={31}
-              value={form.username}
-              onChange={(e) => setForm({ ...form, username: e.target.value })}
-              error={error?.fieldError('username')}
-              hint="Letras sem acento, números, _ ou ponto."
-            />
-          </div>
-          <TextArea
-            label="Bio"
-            name="bio"
-            rows={3}
-            maxLength={BIO_MAX}
-            value={form.bio}
-            onChange={(e) => setForm({ ...form, bio: e.target.value })}
-            error={error?.fieldError('bio')}
-            hint={`${form.bio.length}/${BIO_MAX}`}
-            placeholder="Onde você surfa, há quanto tempo, sua prancha…"
-          />
-          <div className="flex gap-3 pt-1">
-            <Link
-              to="/perfil"
-              className="flex flex-1 items-center justify-center rounded-full border border-white/20 bg-white/5 px-5 py-3 text-[15px] font-bold hover:bg-white/10"
-            >
-              Cancelar
-            </Link>
-            <Button variant="pill" type="submit" loading={saving} className="flex-1">
-              Salvar
-            </Button>
-          </div>
-        </form>
+          <Avatar name={form.displayName || profile.displayName} url={profile.avatarUrl} size={88} />
+          <span className="absolute inset-0 grid place-items-center rounded-full bg-black/45 opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100">
+            {uploading ? <LoaderCircle className="size-6 animate-spin" /> : <Camera className="size-6" />}
+          </span>
+          <span className="absolute right-0.5 bottom-0.5 grid size-7 place-items-center rounded-full border-2 border-abyss bg-sky-500 text-white shadow-lg">
+            <Camera className="size-3.5" />
+          </span>
+        </button>
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Editar perfil</h1>
+          <button
+            type="button"
+            onClick={() => fileInput.current?.click()}
+            disabled={uploading}
+            className="mt-1 text-sm font-semibold text-swell hover:underline"
+          >
+            {uploading ? 'Enviando…' : 'Trocar foto'}
+          </button>
+          <p className="text-xs text-white/50">JPG, PNG ou WEBP, até 5 MB.</p>
+          {avatarError && <p className="mt-1 text-xs text-red-300">{avatarError}</p>}
+        </div>
+        <input ref={fileInput} type="file" accept={ACCEPTED_TYPES.join(',')} className="hidden" onChange={handleAvatar} />
       </div>
-    </main>
+
+      {/* Dados */}
+      <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-3.5">
+        {error && !hasFieldErrors && <FormAlert>{error.message}</FormAlert>}
+        <TextField
+          label="Nome"
+          name="displayName"
+          required
+          maxLength={60}
+          value={form.displayName}
+          onChange={(e) => setForm({ ...form, displayName: e.target.value })}
+          error={error?.fieldError('displayName')}
+        />
+        <TextField
+          label="Nome de usuário"
+          name="username"
+          required
+          maxLength={31}
+          value={form.username}
+          onChange={(e) => setForm({ ...form, username: e.target.value })}
+          error={error?.fieldError('username')}
+          hint="Letras sem acento, números, _ ou ponto."
+        />
+        <TextArea
+          label="Bio"
+          name="bio"
+          rows={3}
+          maxLength={BIO_MAX}
+          value={form.bio}
+          onChange={(e) => setForm({ ...form, bio: e.target.value })}
+          error={error?.fieldError('bio')}
+          hint={`${form.bio.length}/${BIO_MAX}`}
+          placeholder="Onde você surfa, há quanto tempo, sua prancha…"
+        />
+        <div className="flex gap-3 pt-1">
+          <Link
+            to="/perfil"
+            className="flex flex-1 items-center justify-center rounded-full border border-white/20 bg-white/5 px-5 py-3 text-[15px] font-bold hover:bg-white/10"
+          >
+            Cancelar
+          </Link>
+          <Button variant="pill" type="submit" loading={saving} className="flex-1">
+            Salvar
+          </Button>
+        </div>
+      </form>
+    </PhotoShell>
   )
 }
