@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
-// Foto: Jeremy Bishop no Unsplash (Unsplash License: uso livre, inclusive comercial).
+// Foto: Jeremy Bishop no Unsplash (Unsplash License: uso livre, inclusive comercial, crédito opcional).
 // https://unsplash.com/photos/barrel-wave-in-newport-beach-iftBhUFfecE
 import loginPhoto from '../../assets/login-barrel.jpg'
 
@@ -33,15 +33,6 @@ export function AuthShell({ title, subtitle, children, footer }: {
         <img src="/favicon.svg" alt="" className="size-9" />
         <span className="text-xl font-extrabold tracking-tight drop-shadow">SurfCompany</span>
       </Link>
-
-      <a
-        href="https://unsplash.com/photos/barrel-wave-in-newport-beach-iftBhUFfecE"
-        target="_blank"
-        rel="noopener noreferrer"
-        className="absolute bottom-4 left-5 z-20 hidden text-[11px] text-white/50 hover:text-white/80 lg:block"
-      >
-        Foto: Jeremy Bishop / Unsplash
-      </a>
 
       {/* Formulário */}
       <section className="relative z-10 flex min-h-full flex-col px-5 pt-60 pb-10 sm:pt-80 lg:ml-auto lg:min-h-dvh lg:w-[30rem] lg:justify-center lg:px-12 lg:pt-10">
