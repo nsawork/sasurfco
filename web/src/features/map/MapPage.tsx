@@ -1,10 +1,14 @@
 import { Map as MapLibreMap, Marker, type StyleSpecification } from 'maplibre-gl'
-import { ChevronDown, Clock, Navigation } from 'lucide-react'
+import { ChevronDown, Navigation } from 'lucide-react'
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import '../../lib/maplibre'
 import { satelliteConfig } from '../../lib/mapConfig'
+import { formatNumber } from '../forecast/forecastFormat'
+import { useMapForecast, useSpotForecast } from '../forecast/forecastApi'
+import { useFavorites } from '../spots/useFavorites'
 import { useSpots, type Spot } from '../spots/useSpots'
+import { SpotForecastCard } from './SpotForecastCard'
 
 const DEFAULT_SLUG = 'maresias'
 const MARESIAS_CENTER: [number, number] = [-45.557, -23.8]
@@ -61,7 +65,7 @@ function createMarkerElement(spot: Spot, onSelect: (slug: string) => void): HTML
 
   const dot = document.createElement('span')
   dot.className = 'spot-marker__dot'
-  dot.innerHTML = WAVES_ICON
+  setMarkerValue(dot, null)
 
   const label = document.createElement('span')
   label.className = 'spot-marker__label'
@@ -75,9 +79,18 @@ function createMarkerElement(spot: Spot, onSelect: (slug: string) => void): HTML
   return button
 }
 
-/** Crédito exigido pela licença das imagens de satélite, em uma linha discreta. */
-function MapCredits() {
-  return <p className="mt-3 text-[10px] leading-none text-white/30">{satelliteConfig.attribution}</p>
+/** Mostra a altura da onda dentro do círculo do marcador (ou o ícone de ondas, se não houver dado). */
+function setMarkerValue(dot: HTMLElement, meters: number | null) {
+  if (meters == null) {
+    dot.classList.remove('has-value')
+    dot.innerHTML = WAVES_ICON
+    return
+  }
+  dot.classList.add('has-value')
+  dot.textContent = formatNumber(meters)
+  const unit = document.createElement('small')
+  unit.textContent = 'm'
+  dot.append(unit)
 }
 
 export function MapPage() {
@@ -88,6 +101,12 @@ export function MapPage() {
   const selectedSlug = searchParams.get('spot') ?? DEFAULT_SLUG
   const selected = spots.find((s) => s.slug === selectedSlug)
   const [pickerOpen, setPickerOpen] = useState(false)
+
+  // Previsão: alturas de todos os picos (marcadores e linha do tempo) e detalhes do pico escolhido.
+  const mapForecast = useMapForecast(24)
+  const spotForecast = useSpotForecast(selected?.slug, 2)
+  const [hourIndex, setHourIndex] = useState(0)
+  const { favorites, canFavorite, toggle: toggleFavorite } = useFavorites()
 
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<MapLibreMap | null>(null)
@@ -149,6 +168,16 @@ export function MapPage() {
     return () => markers.forEach((m) => m.remove())
   }, [spots])
 
+  // Escreve a altura da onda da hora escolhida dentro de cada marcador.
+  useEffect(() => {
+    if (mapForecast.status !== 'ready') return
+    const bySlug = new Map(mapForecast.data.spots.map((s) => [s.slug, s.waveHeightsM[hourIndex] ?? null]))
+    document.querySelectorAll<HTMLElement>('.spot-marker').forEach((el) => {
+      const dot = el.querySelector<HTMLElement>('.spot-marker__dot')
+      if (dot) setMarkerValue(dot, bySlug.get(el.dataset.slug ?? '') ?? null)
+    })
+  }, [mapForecast, hourIndex, spots])
+
   // Destaca o pico escolhido e leva o mapa até ele.
   useEffect(() => {
     document.querySelectorAll<HTMLElement>('.spot-marker').forEach((el) => {
@@ -160,7 +189,7 @@ export function MapPage() {
         center: [selected.longitude, selected.latitude] as [number, number],
         zoom: 12.4,
         // Centraliza o pico na área livre entre a barra de cima e o cartão de baixo.
-        padding: { top: 80, bottom: 300, left: 0, right: 0 },
+        padding: { top: 80, bottom: 400, left: 0, right: 0 },
       }
       if (positionedRef.current) {
         map.flyTo({ ...camera, speed: 0.9, essential: true })
@@ -239,25 +268,21 @@ export function MapPage() {
         </div>
       )}
 
-      {/* Cartão do pico escolhido */}
+      {/* Cartão do pico escolhido, com a previsão */}
       {selected && (
-        <section className="absolute inset-x-0 bottom-32 mx-auto max-w-md px-4">
-          <div className="glass rounded-3xl p-5">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <h1 className="truncate text-2xl font-bold tracking-tight">{selected.name}</h1>
-                <p className="text-sm text-white/60">
-                  {selected.region} · {selected.country}
-                </p>
-              </div>
-              <span className="flex shrink-0 items-center gap-1 rounded-full bg-white/10 px-3 py-1 text-xs text-white/70">
-                <Clock className="size-3.5" />
-                Previsão em breve
-              </span>
-            </div>
-            {selected.description && <p className="mt-3 text-sm leading-relaxed text-white/80">{selected.description}</p>}
-            <MapCredits />
-          </div>
+        <section className="absolute inset-x-0 bottom-28 mx-auto max-w-md px-4">
+          <SpotForecastCard
+            spot={selected}
+            mapForecast={mapForecast.status === 'ready' ? mapForecast.data : null}
+            hours={spotForecast.status === 'ready' ? spotForecast.data.hours : null}
+            forecastError={spotForecast.status === 'error' ? spotForecast.message : null}
+            hourIndex={hourIndex}
+            onHourChange={setHourIndex}
+            isFavorite={favorites.has(selected.slug)}
+            canFavorite={canFavorite}
+            onToggleFavorite={() => toggleFavorite(selected.slug)}
+            credits={satelliteConfig.attribution}
+          />
         </section>
       )}
     </div>

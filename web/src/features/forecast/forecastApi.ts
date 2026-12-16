@@ -1,0 +1,67 @@
+import { useEffect, useState } from 'react'
+import { ApiError, apiGet } from '../../lib/api'
+
+/** Espelha o ForecastHourDto da API (horários em UTC, ISO 8601). */
+export interface ForecastHour {
+  timeUtc: string
+  waveHeightM: number | null
+  wavePeriodS: number | null
+  waveDirectionDeg: number | null
+  swellHeightM: number | null
+  swellPeriodS: number | null
+  swellDirectionDeg: number | null
+  windSpeedKmh: number | null
+  windDirectionDeg: number | null
+  windGustKmh: number | null
+}
+
+export interface SpotForecast {
+  slug: string
+  name: string
+  source: string | null
+  fetchedAtUtc: string | null
+  isStale: boolean
+  hours: ForecastHour[]
+}
+
+export interface MapForecast {
+  timesUtc: string[]
+  spots: { slug: string; waveHeightsM: (number | null)[] }[]
+  source: string | null
+  isStale: boolean
+}
+
+type Load<T> = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; data: T }
+
+/**
+ * Busca um endereço da API e recarrega quando ele muda.
+ * O resultado guarda de qual endereço veio: se o endereço mudou e a resposta nova ainda não chegou,
+ * a tela vê "carregando" (sem precisar mudar o estado dentro do efeito).
+ */
+function useApiGet<T>(path: string | null): Load<T> {
+  const [result, setResult] = useState<{ path: string; load: Load<T> } | null>(null)
+
+  useEffect(() => {
+    if (!path) return
+    const controller = new AbortController()
+    apiGet<T>(path, controller.signal)
+      .then((data) => setResult({ path, load: { status: 'ready', data } }))
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return
+        setResult({ path, load: { status: 'error', message: error instanceof ApiError ? error.message : 'Erro inesperado.' } })
+      })
+    return () => controller.abort()
+  }, [path])
+
+  return result && result.path === path ? result.load : { status: 'loading' }
+}
+
+/** Altura das ondas de todos os picos nas próximas horas (mapa e linha do tempo). */
+export function useMapForecast(hours = 24) {
+  return useApiGet<MapForecast>(`/api/forecast/map?hours=${hours}`)
+}
+
+/** Previsão completa de um pico. */
+export function useSpotForecast(slug: string | undefined, days = 2) {
+  return useApiGet<SpotForecast>(slug ? `/api/spots/${encodeURIComponent(slug)}/forecast?days=${days}` : null)
+}

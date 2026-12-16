@@ -27,6 +27,14 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Rolagem sem barra visível (ex.: linha do tempo de horas). */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 /* Visual de app: a página continua rolando (roda do mouse, toque, teclado), sem a barra de rolagem aparecer. */
 html,
 body {
@@ -126,6 +134,19 @@ body::-webkit-scrollbar {
   text-shadow: 0 1px 8px rgb(0 0 0 / 0.8);
   opacity: 0.85;
   transition: font-size 0.25s ease, opacity 0.25s ease;
+}
+/* Altura da onda dentro do círculo (como o "82" da referência de Nazaré). */
+.spot-marker__dot.has-value {
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+.spot-marker__dot.has-value small {
+  margin-left: 1px;
+  font-size: 10px;
+  font-weight: 700;
+  opacity: 0.8;
 }
 .spot-marker:hover .spot-marker__dot {
   transform: scale(1.08);
