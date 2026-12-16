@@ -1,22 +1,38 @@
-import { Map as MapLibreMap, Marker, type StyleSpecification } from 'maplibre-gl'
+import { AttributionControl, Map as MapLibreMap, Marker, type StyleSpecification } from 'maplibre-gl'
 import { ChevronDown, Clock, Navigation } from 'lucide-react'
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
+import '../../lib/maplibre'
 import { useSpots, type Spot } from '../spots/useSpots'
 
-const DEFAULT_SLUG = 'praia-do-norte'
-const NAZARE_CENTER: [number, number] = [-9.079, 39.609]
+const DEFAULT_SLUG = 'maresias'
+const MARESIAS_CENTER: [number, number] = [-45.557, -23.8]
 
-// Satélite (Esri World Imagery) escurecido e puxado para o azul, no clima da referência.
+// Até onde o zoom vai: o Sentinel-2 tem 10 m por pixel; além disso a imagem fica borrada.
+const MAX_ZOOM = 15.5
+
+/**
+ * Satélite: Sentinel-2 cloudless (EOX), um mosaico contínuo e sem nuvens. Substituiu a Esri,
+ * cujas fotos de datas diferentes deixavam emendas retangulares no mar.
+ * Licença CC BY-NC-SA 4.0 (uso não comercial, com crédito).
+ * Por cima, o polígono de água do OpenFreeMap (dados do OpenStreetMap) dá ao mar um azul uniforme.
+ */
 const MAP_STYLE: StyleSpecification = {
   version: 8,
   sources: {
     satellite: {
       type: 'raster',
-      tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
+      tiles: ['https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/g/{z}/{y}/{x}.jpg'],
       tileSize: 256,
-      maxzoom: 18,
-      attribution: 'Imagens © Esri, Maxar, Earthstar Geographics',
+      maxzoom: 15,
+      attribution:
+        '<a href="https://s2maps.eu" target="_blank" rel="noopener">Sentinel-2 cloudless 2024</a> by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2024)',
+    },
+    openfreemap: {
+      type: 'vector',
+      url: 'https://tiles.openfreemap.org/planet',
+      attribution:
+        '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
     },
   },
   layers: [
@@ -32,6 +48,13 @@ const MAP_STYLE: StyleSpecification = {
         'raster-contrast': 0.08,
         'raster-hue-rotate': 4,
       },
+    },
+    {
+      id: 'ocean',
+      type: 'fill',
+      source: 'openfreemap',
+      'source-layer': 'water',
+      paint: { 'fill-color': '#0b3a5c', 'fill-opacity': 0.6, 'fill-antialias': true },
     },
   ],
 }
@@ -88,12 +111,24 @@ export function MapPage() {
     const map = new MapLibreMap({
       container: containerRef.current,
       style: MAP_STYLE,
-      center: NAZARE_CENTER,
-      zoom: 13,
-      attributionControl: { compact: true },
+      center: MARESIAS_CENTER,
+      zoom: 12,
+      maxZoom: MAX_ZOOM,
+      attributionControl: false,
       dragRotate: false,
     })
     map.touchZoomRotate.disableRotation()
+
+    // Créditos obrigatórios das imagens num botão "i" no topo (embaixo ficariam atrás da navegação).
+    const attribution = new AttributionControl({ compact: true })
+    map.addControl(attribution, 'top-right')
+    map.once('idle', () => {
+      // Começa recolhido: só o "i"; um toque mostra os créditos.
+      // ("idle" = todas as fontes carregadas; antes disso o MapLibre reabre os créditos a cada fonte nova.)
+      const container = map.getContainer().querySelector('.maplibregl-ctrl-attrib')
+      container?.classList.remove('maplibregl-compact-show')
+      container?.removeAttribute('open')
+    })
     mapRef.current = map
     return () => {
       map.remove()

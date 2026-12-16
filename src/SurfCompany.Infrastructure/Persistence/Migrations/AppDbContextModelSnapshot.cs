@@ -202,30 +202,6 @@ namespace SurfCompany.Infrastructure.Persistence.Migrations
                     b.HasData(
                         new
                         {
-                            Id = new Guid("8f6d2a1e-0b1c-4c5e-9a10-000000000001"),
-                            Country = "Portugal",
-                            CreatedAtUtc = new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Utc),
-                            Description = "Famosa pelas ondas gigantes formadas pelo Canhão da Nazaré.",
-                            Latitude = 39.622827999999998,
-                            Longitude = -9.0834021000000007,
-                            Name = "Praia do Norte",
-                            Region = "Nazaré, Leiria",
-                            Slug = "praia-do-norte"
-                        },
-                        new
-                        {
-                            Id = new Guid("8f6d2a1e-0b1c-4c5e-9a10-000000000002"),
-                            Country = "Portugal",
-                            CreatedAtUtc = new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Utc),
-                            Description = "Praia principal da vila, abrigada ao sul do promontório do Sítio.",
-                            Latitude = 39.5971841,
-                            Longitude = -9.0733040999999997,
-                            Name = "Praia da Nazaré",
-                            Region = "Nazaré, Leiria",
-                            Slug = "praia-da-nazare"
-                        },
-                        new
-                        {
                             Id = new Guid("8f6d2a1e-0b1c-4c5e-9a10-000000000003"),
                             Country = "Brasil",
                             CreatedAtUtc = new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Utc),

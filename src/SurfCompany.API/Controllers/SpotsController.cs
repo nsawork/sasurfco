@@ -13,7 +13,7 @@ public sealed class SpotsController(ISpotService spots) : ControllerBase
     public async Task<IReadOnlyList<SpotDto>> List(CancellationToken cancellationToken) =>
         await spots.ListAsync(cancellationToken);
 
-    /// <summary>Detalhes de um pico pelo slug (ex.: praia-do-norte).</summary>
+    /// <summary>Detalhes de um pico pelo slug (ex.: maresias).</summary>
     [HttpGet("{slug}")]
     [ProducesResponseType<SpotDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]

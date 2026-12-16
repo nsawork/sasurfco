@@ -19,13 +19,9 @@ public sealed class SurfSpotConfiguration : IEntityTypeConfiguration<SurfSpot>
 
         builder.HasIndex(s => s.Slug).IsUnique();
 
-        // Picos iniciais. Coordenadas conferidas no OpenStreetMap (Nominatim) em 2026-12-15.
+        // Picos iniciais (só Brasil nesta etapa). Coordenadas conferidas no OpenStreetMap (Nominatim) em 2026-12-15.
         var seededAt = new DateTime(2026, 12, 15, 0, 0, 0, DateTimeKind.Utc);
         builder.HasData(
-            Spot("8f6d2a1e-0b1c-4c5e-9a10-000000000001", "Praia do Norte", "praia-do-norte", "Nazaré, Leiria", "Portugal",
-                39.6228280, -9.0834021, "Famosa pelas ondas gigantes formadas pelo Canhão da Nazaré.", seededAt),
-            Spot("8f6d2a1e-0b1c-4c5e-9a10-000000000002", "Praia da Nazaré", "praia-da-nazare", "Nazaré, Leiria", "Portugal",
-                39.5971841, -9.0733041, "Praia principal da vila, abrigada ao sul do promontório do Sítio.", seededAt),
             Spot("8f6d2a1e-0b1c-4c5e-9a10-000000000003", "Maresias", "maresias", "São Sebastião, SP", "Brasil",
                 -23.7931139, -45.5572124, null, seededAt),
             Spot("8f6d2a1e-0b1c-4c5e-9a10-000000000004", "Itamambuca", "itamambuca", "Ubatuba, SP", "Brasil",

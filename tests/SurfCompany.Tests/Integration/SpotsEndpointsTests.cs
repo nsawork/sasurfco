@@ -24,17 +24,18 @@ public sealed class SpotsEndpointsTests(ApiFactory factory) : IClassFixture<ApiF
         var spots = await _client.GetFromJsonAsync<List<SpotDto>>("/api/spots");
 
         Assert.NotNull(spots);
-        Assert.Equal(6, spots.Count);
-        Assert.Contains(spots, s => s.Slug == "praia-do-norte" && s.Country == "Portugal");
+        Assert.Equal(4, spots.Count);
+        Assert.All(spots, s => Assert.Equal("Brasil", s.Country));
+        Assert.Contains(spots, s => s.Slug == "maresias");
     }
 
     [Fact]
     public async Task Buscar_pico_por_slug_ignora_maiusculas()
     {
-        var spot = await _client.GetFromJsonAsync<SpotDto>("/api/spots/Praia-Do-Norte");
+        var spot = await _client.GetFromJsonAsync<SpotDto>("/api/spots/MARESIAS");
 
         Assert.NotNull(spot);
-        Assert.Equal("Praia do Norte", spot.Name);
+        Assert.Equal("Maresias", spot.Name);
     }
 
     [Fact]
