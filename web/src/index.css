@@ -122,3 +122,14 @@ body {
 .maplibregl-ctrl-attrib-button {
   filter: invert(1);
 }
+/* Recolhido, o "i" fica pequeno e quase transparente; ao passar o mouse ou abrir, aparece normal. */
+.maplibregl-ctrl-attrib.maplibregl-compact:not(.maplibregl-compact-show) {
+  background: transparent !important;
+  opacity: 0.35;
+  transform: scale(0.8);
+  transform-origin: top right;
+  transition: opacity 0.2s ease;
+}
+.maplibregl-ctrl-attrib.maplibregl-compact:not(.maplibregl-compact-show):hover {
+  opacity: 0.8;
+}
