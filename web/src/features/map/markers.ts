@@ -69,27 +69,32 @@ export function setMarkerDirections(svg: SVGSVGElement, { swellFromDeg, windFrom
   const parts: string[] = []
 
   if (swellFromDeg != null) {
-    // Local: "para cima" (y negativo) = de onde a ondulação vem; as cristas andam para baixo, até o pico.
+    // Local: "para cima" (y negativo) = de onde a ondulação vem; as cristas andam para baixo, até perto do anel.
     const crests = [0, 1, 2]
-      .map((i) => `<g class="swell-crest" style="animation-delay:${(-i * 0.9).toFixed(1)}s">${line(-15, -40, 15, -40, '#67e8f9', 3.2, 1)}</g>`)
+      .map((i) => `<g class="swell-crest" style="animation-delay:${(-i * 0.9).toFixed(1)}s">${line(-13, -34, 13, -34, '#67e8f9', 3, 1)}</g>`)
       .join('')
     parts.push(`<g transform="rotate(${swellFromDeg.toFixed(0)})">${crests}</g>`)
   }
 
   if (windFromDeg != null) {
-    // Se o vento vem quase do mesmo lado do swell, as setas vão um pouco para o lado para não se sobrepor.
+    // Se o vento vem quase do mesmo lado do swell, as rajadas vão um pouco para o lado para não se sobrepor.
     const close = swellFromDeg != null && angleDiff(windFromDeg, swellFromDeg) < 50
     const place = windFromDeg + (close ? 62 : 0)
-    const opacity = windKmh != null && windKmh < 5 ? 0.6 : 1
-    // Leva o grupo até o lugar ("place", a 46 px do pico) e gira as setas para apontarem a favor do vento.
-    const arrows = [-8, 0, 8]
-      .map((x) =>
-        [line(x, -11, x, 11, '#fb923c', 2.4, opacity), line(x, 11, x - 4, 6, '#fb923c', 2.4, opacity), line(x, 11, x + 4, 6, '#fb923c', 2.4, opacity)].join(''),
-      )
+    const opacity = windKmh != null && windKmh < 5 ? 0.55 : 0.95
+    // Rajadas: traços levemente curvos no sentido do vento (local +y = para onde ele sopra).
+    // Os pedaços tracejados "correm" pelo traço (animação do stroke-dashoffset no CSS).
+    const gusts = [
+      { x: -9, delay: 0, len: 1 },
+      { x: 0, delay: -0.45, len: 1.2 },
+      { x: 9, delay: -0.9, len: 0.9 },
+    ]
+      .map(({ x, delay, len }) => {
+        const h = 15 * len
+        return `<path class="wind-gust" style="animation-delay:${delay}s" d="M${x} ${-h} C ${x + 5} ${-h / 3}, ${x - 5} ${h / 3}, ${x} ${h}" fill="none" stroke="#fdba74" stroke-width="2.6" stroke-linecap="round" opacity="${opacity.toFixed(2)}"/>`
+      })
       .join('')
-    parts.push(
-      `<g transform="rotate(${place.toFixed(0)}) translate(0 -46) rotate(${(windFromDeg - place).toFixed(0)})"><g class="wind-flow">${arrows}</g></g>`,
-    )
+    // Leva o grupo até o lugar ("place", a 36 px do pico) e gira as rajadas para o sentido do vento.
+    parts.push(`<g transform="rotate(${place.toFixed(0)}) translate(0 -36) rotate(${(windFromDeg - place).toFixed(0)})">${gusts}</g>`)
   }
 
   svg.innerHTML = parts.join('')

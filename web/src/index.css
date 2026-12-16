@@ -223,7 +223,7 @@ body::-webkit-scrollbar {
 }
 @keyframes swell-move {
   0% {
-    transform: translateY(-16px);
+    transform: translateY(-12px);
     opacity: 0;
   }
   20% {
@@ -233,31 +233,27 @@ body::-webkit-scrollbar {
     opacity: 0.9;
   }
   100% {
-    transform: translateY(16px);
+    transform: translateY(10px);
     opacity: 0;
   }
 }
-/* Setas do vento: deslizam no sentido em que o vento sopra. */
-.wind-flow {
-  animation: wind-move 1.5s ease-in-out infinite;
+/* Rajadas de vento: pedaços do traço correm no sentido em que o vento sopra. */
+.wind-gust {
+  stroke-dasharray: 22 16;
+  filter: drop-shadow(0 0 3px rgb(251 146 60 / 0.9));
+  animation: wind-blow 1.3s linear infinite;
 }
-@keyframes wind-move {
-  0% {
-    transform: translateY(-7px);
-    opacity: 0;
+@keyframes wind-blow {
+  from {
+    stroke-dashoffset: 38;
   }
-  30%,
-  70% {
-    opacity: 1;
-  }
-  100% {
-    transform: translateY(8px);
-    opacity: 0;
+  to {
+    stroke-dashoffset: 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .swell-crest,
-  .wind-flow {
+  .wind-gust {
     animation: none;
   }
 }
