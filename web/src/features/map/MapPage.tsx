@@ -42,10 +42,11 @@ const MAP_STYLE: StyleSpecification = {
       type: 'raster',
       source: 'satellite',
       paint: {
-        'raster-saturation': 0,
+        // O Sentinel-2 é naturalmente escuro: levanta as sombras e dá um pouco mais de cor.
+        'raster-saturation': 0.15,
         'raster-brightness-max': 1,
-        'raster-brightness-min': 0.08,
-        'raster-contrast': 0.08,
+        'raster-brightness-min': 0.22,
+        'raster-contrast': 0,
         'raster-hue-rotate': 4,
       },
     },
@@ -54,7 +55,7 @@ const MAP_STYLE: StyleSpecification = {
       type: 'fill',
       source: 'openfreemap',
       'source-layer': 'water',
-      paint: { 'fill-color': '#0b3a5c', 'fill-opacity': 0.6, 'fill-antialias': true },
+      paint: { 'fill-color': '#1e6a8f', 'fill-opacity': 0.4, 'fill-antialias': true },
     },
   ],
 }
@@ -179,8 +180,8 @@ export function MapPage() {
       </div>
 
       {/* Degradês que dão profundidade e legibilidade aos controles */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-linear-to-b from-abyss/55 to-transparent" />
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-56 bg-linear-to-t from-abyss/80 via-abyss/30 to-transparent" />
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-linear-to-b from-abyss/45 to-transparent" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-48 bg-linear-to-t from-abyss/70 via-abyss/20 to-transparent" />
 
       {/* Barra superior */}
       <header className="absolute inset-x-0 top-0 mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 pt-[max(1rem,env(safe-area-inset-top))]">

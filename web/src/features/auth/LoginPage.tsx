@@ -55,7 +55,7 @@ export function LoginPage() {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
-        <div className="text-right">
+        <div className="text-center">
           <Link to="/esqueci-senha" className="text-sm text-white/60 hover:text-swell">
             Esqueci minha senha
           </Link>
