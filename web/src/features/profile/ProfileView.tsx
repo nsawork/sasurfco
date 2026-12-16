@@ -1,7 +1,7 @@
 import { CalendarDays, Camera, MapPin, Newspaper, PencilLine, Waves, type LucideIcon } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import coverPhoto from '../../assets/login-barrel.jpg'
+import { glass, overlapCover, overlapCoverSecond, ProfileBackdrop, profileGrid } from './ProfileBackdrop'
 import { Avatar } from '../../components/ui'
 
 /** Espelha o ProfileDto da API. */
@@ -23,7 +23,6 @@ const TABS: { id: Tab; label: string; icon: LucideIcon; empty: string }[] = [
 
 const memberSince = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' })
 
-const glass = 'border border-white/15 bg-white/[0.07] backdrop-blur-md'
 
 /**
  * Perfil: a foto da onda aparece nítida no topo (capa) e se dissolve num fundo borrado
@@ -35,34 +34,20 @@ export function ProfileView({ profile, isOwner, actions }: { profile: Profile; i
 
   return (
     <main className="relative isolate min-h-full overflow-hidden">
-      {/* Fundo: a foto borrada cobrindo a tela toda */}
-      <div aria-hidden="true" className="fixed inset-0 -z-10 overflow-hidden">
-        <img src={coverPhoto} alt="" className="size-full scale-125 object-cover blur-2xl saturate-125" />
-        <div className="absolute inset-0 bg-[linear-gradient(180deg,rgb(4_18_31/0.35)_0%,rgb(4_18_31/0.7)_45%,rgb(4_18_31/0.9)_100%)]" />
-      </div>
+      <ProfileBackdrop />
 
-      {/* Capa nítida de ponta a ponta. A máscara deixa a parte de baixo transparente:
-          ela se dissolve no fundo borrado, sem linha de corte. */}
-      <div
-        aria-hidden="true"
-        className="relative h-64 overflow-hidden [mask-image:linear-gradient(180deg,#000_40%,transparent_100%)] sm:h-72 lg:h-[22rem]"
-      >
-        <img src={coverPhoto} alt="" className="size-full object-cover object-[60%_40%]" />
-      </div>
-
-      {/* Celular: uma coluna. Computador: cartão do perfil à esquerda e conteúdo à direita. */}
-      <div className="mx-auto max-w-2xl px-5 pb-32 lg:grid lg:max-w-6xl lg:grid-cols-[340px_1fr] lg:items-start lg:gap-10 lg:px-10">
-        <aside className="relative z-10 -mt-24 lg:sticky lg:top-8 lg:-mt-40 lg:rounded-3xl lg:border lg:border-white/15 lg:bg-white/[0.07] lg:p-6 lg:backdrop-blur-md">
+      <div className={profileGrid}>
+        <aside className={`${overlapCover} lg:rounded-3xl lg:border lg:border-white/15 lg:bg-white/[0.07] lg:p-5 lg:backdrop-blur-md`}>
           <div className="flex items-end justify-between gap-3">
             {isOwner ? (
               <Link to="/perfil/editar" aria-label="Trocar foto de perfil" className="group relative rounded-full">
-                <Avatar name={profile.displayName} url={profile.avatarUrl} size={112} />
-                <span className="absolute right-1 bottom-1 grid size-8 place-items-center rounded-full border-2 border-abyss bg-sky-500 text-white shadow-lg transition group-hover:scale-110">
-                  <Camera className="size-4" />
+                <Avatar name={profile.displayName} url={profile.avatarUrl} size={96} />
+                <span className="absolute right-0.5 bottom-0.5 grid size-7 place-items-center rounded-full border-2 border-abyss bg-sky-500 text-white shadow-lg transition group-hover:scale-110">
+                  <Camera className="size-3.5" />
                 </span>
               </Link>
             ) : (
-              <Avatar name={profile.displayName} url={profile.avatarUrl} size={112} />
+              <Avatar name={profile.displayName} url={profile.avatarUrl} size={96} />
             )}
 
             {/* No celular os botões ficam ao lado da foto; no computador, abaixo da bio. */}
@@ -71,26 +56,26 @@ export function ProfileView({ profile, isOwner, actions }: { profile: Profile; i
             </div>
           </div>
 
-          <h1 className="mt-4 text-2xl font-bold tracking-tight lg:text-3xl">{profile.displayName}</h1>
+          <h1 className="mt-3 text-2xl font-bold tracking-tight">{profile.displayName}</h1>
           <p className="text-sm font-semibold text-swell">@{profile.username}</p>
           {profile.bio ? (
-            <p className="mt-3 text-[15px] leading-relaxed whitespace-pre-line text-white/90">{profile.bio}</p>
+            <p className="mt-2 text-[15px] leading-relaxed whitespace-pre-line text-white/90">{profile.bio}</p>
           ) : (
             isOwner && <p className="mt-3 text-sm text-white/50 italic">Conte um pouco sobre você e o seu surf em "Editar perfil".</p>
           )}
-          <p className="mt-3 flex items-center gap-1.5 text-xs text-white/55">
+          <p className="mt-2 flex items-center gap-1.5 text-xs text-white/55">
             <CalendarDays className="size-3.5" />
             No SurfCompany desde {memberSince.format(new Date(profile.memberSinceUtc))}
           </p>
 
-          <div className="mt-5 hidden gap-2 lg:flex [&>*]:flex-1 [&>*]:justify-center">
+          <div className="mt-4 hidden gap-2 lg:flex [&>*]:flex-1 [&>*]:justify-center">
             <ProfileButtons isOwner={isOwner} actions={actions} />
           </div>
 
           {/* Estatísticas: os números chegam com o registro de sessões */}
-          <dl className="mt-6 grid grid-cols-3 gap-3 lg:gap-2">
+          <dl className="mt-4 grid grid-cols-3 gap-3 lg:gap-2">
             {['Sessões', 'Praias', 'Publicações'].map((label) => (
-              <div key={label} className={`rounded-2xl px-3 py-4 text-center lg:bg-white/[0.05] ${glass}`}>
+              <div key={label} className={`rounded-2xl px-2 py-3 text-center lg:bg-white/[0.05] ${glass}`}>
                 <dd className="text-2xl font-bold text-white/45" title="Disponível quando o registro de sessões estiver pronto">
                   —
                 </dd>
@@ -101,9 +86,9 @@ export function ProfileView({ profile, isOwner, actions }: { profile: Profile; i
         </aside>
 
         {/* No computador, sobe junto com o cartão da esquerda: as duas colunas começam na mesma altura. */}
-        <section className="relative z-10 lg:-mt-40">
+        <section className={`${overlapCoverSecond} lg:flex lg:flex-col`}>
           {/* Abas */}
-          <div role="tablist" className={`mt-5 flex gap-1 rounded-2xl p-1 lg:mt-0 ${glass}`}>
+          <div role="tablist" className={`mt-4 flex gap-1 rounded-2xl p-1 lg:mt-0 ${glass}`}>
             {TABS.map(({ id, label, icon: Icon }) => (
               <button
                 key={id}
@@ -123,7 +108,7 @@ export function ProfileView({ profile, isOwner, actions }: { profile: Profile; i
 
           <div
             role="tabpanel"
-            className={`mt-4 flex flex-col items-center justify-center rounded-2xl px-6 py-12 text-center lg:min-h-[24.5rem] ${glass}`}
+            className={`mt-4 flex flex-col items-center justify-center rounded-2xl px-6 py-10 text-center lg:flex-1 ${glass}`}
           >
             <activeTab.icon className="size-8 text-swell/70" />
             <p className="mt-3 text-sm text-white/70">{activeTab.empty}</p>
