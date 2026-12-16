@@ -27,6 +27,16 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Visual de app: a página continua rolando (roda do mouse, toque, teclado), sem a barra de rolagem aparecer. */
+html,
+body {
+  scrollbar-width: none;
+}
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  display: none;
+}
+
 /* Vidro fosco usado nos controles sobre o mapa. */
 .glass {
   background: rgb(6 34 58 / 0.55);

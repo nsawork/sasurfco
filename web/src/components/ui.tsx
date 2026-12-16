@@ -7,20 +7,24 @@ interface FieldProps {
   hint?: ReactNode
   /** Visual das telas de login: campo de vidro escuro arredondado, rótulo só para leitores de tela. */
   pill?: boolean
+  /** Versão mais baixa, para formulários que precisam caber na tela sem rolar. */
+  dense?: boolean
 }
 
-export function TextField({ label, error, hint, pill, id, className = '', ...input }: FieldProps & InputHTMLAttributes<HTMLInputElement>) {
+const labelClass = (dense?: boolean) => `${dense ? 'mb-1 text-[13px]' : 'mb-1.5 text-sm'} block font-semibold text-white/80`
+
+export function TextField({ label, error, hint, pill, dense, id, className = '', ...input }: FieldProps & InputHTMLAttributes<HTMLInputElement>) {
   const inputId = id ?? input.name
   const inputStyle = pill
     ? `field-glass rounded-full border bg-abyss/45 px-5 py-3 text-white backdrop-blur-md placeholder:text-white/45 focus:border-swell/70 focus:bg-abyss/60 focus:ring-2 focus:ring-swell/25 ${
         error ? 'border-red-400/70' : 'border-white/15'
       }`
-    : `rounded-xl border bg-abyss/60 px-4 py-3 text-white placeholder:text-white/30 focus:border-swell focus:ring-2 focus:ring-swell/25 ${
+    : `rounded-xl border bg-abyss/60 px-4 ${dense ? 'py-2.5' : 'py-3'} text-white placeholder:text-white/30 focus:border-swell focus:ring-2 focus:ring-swell/25 ${
         error ? 'border-red-400/70' : 'border-white/15'
       }`
   return (
     <div className={className}>
-      <label htmlFor={inputId} className={pill ? 'sr-only' : 'mb-1.5 block text-sm font-semibold text-white/80'}>
+      <label htmlFor={inputId} className={pill ? 'sr-only' : labelClass(dense)}>
         {label}
       </label>
       <input
@@ -42,17 +46,17 @@ export function TextField({ label, error, hint, pill, id, className = '', ...inp
   )
 }
 
-export function TextArea({ label, error, hint, id, ...textarea }: FieldProps & TextareaHTMLAttributes<HTMLTextAreaElement>) {
+export function TextArea({ label, error, hint, dense, id, ...textarea }: FieldProps & TextareaHTMLAttributes<HTMLTextAreaElement>) {
   const inputId = id ?? textarea.name
   return (
     <div>
-      <label htmlFor={inputId} className="mb-1.5 block text-sm font-semibold text-white/80">
+      <label htmlFor={inputId} className={labelClass(dense)}>
         {label}
       </label>
       <textarea
         id={inputId}
         aria-invalid={Boolean(error)}
-        className={`w-full resize-none rounded-xl border bg-abyss/60 px-4 py-3 text-[15px] text-white outline-none transition placeholder:text-white/30 focus:border-swell focus:ring-2 focus:ring-swell/25 ${
+        className={`w-full resize-none rounded-xl border bg-abyss/60 px-4 ${dense ? 'py-2.5' : 'py-3'} text-[15px] text-white outline-none transition placeholder:text-white/30 focus:border-swell focus:ring-2 focus:ring-swell/25 ${
           error ? 'border-red-400/70' : 'border-white/15'
         }`}
         {...textarea}

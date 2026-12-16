@@ -20,7 +20,8 @@ export function PhotoShell({ children, overPhoto, withNav = false }: {
   return (
     <main className="relative min-h-full overflow-hidden bg-abyss">
       {/* Foto */}
-      <div aria-hidden="true" className="absolute inset-x-0 top-0 h-[38rem] sm:h-[44rem] lg:inset-0 lg:h-auto">
+      {/* No computador a foto fica fixa: se a tela for baixa e a página rolar, a imagem não se mexe. */}
+      <div aria-hidden="true" className="absolute inset-x-0 top-0 h-[38rem] sm:h-[44rem] lg:fixed lg:inset-0 lg:h-auto">
         <img src={loginPhoto} alt="" className="size-full object-cover object-[60%_center]" />
         {/* Celular: a foto desce até sumir no fundo. Computador: escurece em direção ao painel. */}
         <div className="absolute inset-0 bg-[linear-gradient(180deg,rgb(4_18_31/0.15)_0%,rgb(4_18_31/0.55)_40%,rgb(4_18_31/0.8)_70%,rgb(4_18_31)_100%)] lg:hidden" />

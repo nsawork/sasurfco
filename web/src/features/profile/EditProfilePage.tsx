@@ -90,7 +90,7 @@ export function EditProfilePage() {
       </Link>
 
       {/* Foto de perfil */}
-      <div className="mt-4 flex items-center gap-4">
+      <div className="mt-3 flex items-center gap-4">
         <button
           type="button"
           onClick={() => fileInput.current?.click()}
@@ -98,7 +98,7 @@ export function EditProfilePage() {
           className="group relative shrink-0 rounded-full"
           aria-label="Trocar foto de perfil"
         >
-          <Avatar name={form.displayName || profile.displayName} url={profile.avatarUrl} size={88} />
+          <Avatar name={form.displayName || profile.displayName} url={profile.avatarUrl} size={72} />
           <span className="absolute inset-0 grid place-items-center rounded-full bg-black/45 opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100">
             {uploading ? <LoaderCircle className="size-6 animate-spin" /> : <Camera className="size-6" />}
           </span>
@@ -107,7 +107,7 @@ export function EditProfilePage() {
           </span>
         </button>
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Editar perfil</h1>
+          <h1 className="text-2xl font-bold tracking-tight">Editar perfil</h1>
           <button
             type="button"
             onClick={() => fileInput.current?.click()}
@@ -123,9 +123,10 @@ export function EditProfilePage() {
       </div>
 
       {/* Dados */}
-      <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-3.5">
+      <form onSubmit={handleSubmit} noValidate className="mt-5 space-y-3">
         {error && !hasFieldErrors && <FormAlert>{error.message}</FormAlert>}
         <TextField
+          dense
           label="Nome"
           name="displayName"
           required
@@ -135,6 +136,7 @@ export function EditProfilePage() {
           error={error?.fieldError('displayName')}
         />
         <TextField
+          dense
           label="Nome de usuário"
           name="username"
           required
@@ -145,9 +147,10 @@ export function EditProfilePage() {
           hint="Letras sem acento, números, _ ou ponto."
         />
         <TextArea
+          dense
           label="Bio"
           name="bio"
-          rows={3}
+          rows={2}
           maxLength={BIO_MAX}
           value={form.bio}
           onChange={(e) => setForm({ ...form, bio: e.target.value })}
