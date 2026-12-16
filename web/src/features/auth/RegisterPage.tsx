@@ -47,8 +47,8 @@ export function RegisterPage() {
     >
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         {error && !hasFieldErrors && <FormAlert>{error.message}</FormAlert>}
-        <TextField label="Nome" name="displayName" autoComplete="name" required maxLength={60} value={form.displayName} onChange={update('displayName')} error={error?.fieldError('displayName')} />
-        <TextField
+        <TextField pill label="Nome" name="displayName" autoComplete="name" required maxLength={60} value={form.displayName} onChange={update('displayName')} error={error?.fieldError('displayName')} />
+        <TextField pill
           label="Nome de usuário"
           name="username"
           autoComplete="username"
@@ -60,8 +60,8 @@ export function RegisterPage() {
           error={error?.fieldError('username')}
           hint="Letras sem acento, números, _ ou ponto. É o seu @ na comunidade."
         />
-        <TextField label="E-mail" name="email" type="email" autoComplete="email" required value={form.email} onChange={update('email')} error={error?.fieldError('email')} />
-        <TextField
+        <TextField pill label="E-mail" name="email" type="email" autoComplete="email" required value={form.email} onChange={update('email')} error={error?.fieldError('email')} />
+        <TextField pill
           label="Senha"
           name="password"
           type="password"
@@ -72,7 +72,7 @@ export function RegisterPage() {
           error={error?.fieldError('password')}
           hint="Mínimo de 8 caracteres, com pelo menos um número."
         />
-        <Button type="submit" loading={loading} className="w-full">
+        <Button variant="pill" type="submit" loading={loading} className="w-full">
           Criar conta
         </Button>
       </form>

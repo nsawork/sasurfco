@@ -39,8 +39,8 @@ export function ForgotPasswordPage() {
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4" noValidate>
           {error && <FormAlert>{error}</FormAlert>}
-          <TextField label="E-mail" name="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-          <Button type="submit" loading={loading} className="w-full">
+          <TextField pill label="E-mail" name="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+          <Button variant="pill" type="submit" loading={loading} className="w-full">
             Enviar link
           </Button>
         </form>
@@ -86,7 +86,7 @@ export function ResetPasswordPage() {
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         {error?.fieldError('token') && <FormAlert>{error.fieldError('token')}</FormAlert>}
         {error && !error.fieldError('token') && !error.fieldError('newPassword') && <FormAlert>{error.message}</FormAlert>}
-        <TextField
+        <TextField pill
           label="Nova senha"
           name="newPassword"
           type="password"
@@ -97,7 +97,7 @@ export function ResetPasswordPage() {
           error={error?.fieldError('newPassword')}
           hint="Mínimo de 8 caracteres, com pelo menos um número."
         />
-        <Button type="submit" loading={loading} className="w-full">
+        <Button variant="pill" type="submit" loading={loading} className="w-full">
           Salvar nova senha
         </Button>
       </form>

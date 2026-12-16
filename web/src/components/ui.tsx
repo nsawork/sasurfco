@@ -5,22 +5,28 @@ interface FieldProps {
   label: string
   error?: string
   hint?: ReactNode
+  /** Visual das telas de login: campo branco arredondado, rótulo só para leitores de tela. */
+  pill?: boolean
 }
 
-export function TextField({ label, error, hint, id, className = '', ...input }: FieldProps & InputHTMLAttributes<HTMLInputElement>) {
+export function TextField({ label, error, hint, pill, id, className = '', ...input }: FieldProps & InputHTMLAttributes<HTMLInputElement>) {
   const inputId = id ?? input.name
+  const inputStyle = pill
+    ? `rounded-full bg-white/95 px-5 py-3 text-abyss placeholder:text-abyss/45 focus:ring-2 focus:ring-swell ${error ? 'ring-2 ring-red-400' : ''}`
+    : `rounded-xl border bg-abyss/60 px-4 py-3 text-white placeholder:text-white/30 focus:border-swell focus:ring-2 focus:ring-swell/25 ${
+        error ? 'border-red-400/70' : 'border-white/15'
+      }`
   return (
     <div className={className}>
-      <label htmlFor={inputId} className="mb-1.5 block text-sm font-semibold text-white/80">
+      <label htmlFor={inputId} className={pill ? 'sr-only' : 'mb-1.5 block text-sm font-semibold text-white/80'}>
         {label}
       </label>
       <input
         id={inputId}
         aria-invalid={Boolean(error)}
         aria-describedby={error ? `${inputId}-error` : undefined}
-        className={`w-full rounded-xl border bg-abyss/60 px-4 py-3 text-[15px] text-white outline-none transition placeholder:text-white/30 focus:border-swell focus:ring-2 focus:ring-swell/25 ${
-          error ? 'border-red-400/70' : 'border-white/15'
-        }`}
+        placeholder={pill ? label : undefined}
+        className={`w-full text-[15px] outline-none transition ${inputStyle}`}
         {...input}
       />
       {error ? (
@@ -60,15 +66,17 @@ export function Button({
   children,
   className = '',
   ...button
-}: ButtonHTMLAttributes<HTMLButtonElement> & { loading?: boolean; variant?: 'primary' | 'ghost' }) {
-  const styles =
-    variant === 'primary'
-      ? 'bg-foam text-abyss hover:bg-white'
-      : 'border border-white/20 bg-white/5 text-white hover:bg-white/10'
+}: ButtonHTMLAttributes<HTMLButtonElement> & { loading?: boolean; variant?: 'primary' | 'ghost' | 'pill' }) {
+  const styles = {
+    primary: 'rounded-xl bg-foam text-abyss hover:bg-white',
+    ghost: 'rounded-xl border border-white/20 bg-white/5 text-white hover:bg-white/10',
+    // Telas de login: botão azul arredondado, em caixa alta.
+    pill: 'rounded-full bg-linear-to-r from-sky-400 to-sky-500 uppercase tracking-wide text-white shadow-lg shadow-sky-500/25 hover:from-sky-300 hover:to-sky-400',
+  }[variant]
   return (
     <button
       disabled={loading || button.disabled}
-      className={`flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-[15px] font-bold transition disabled:cursor-not-allowed disabled:opacity-60 ${styles} ${className}`}
+      className={`flex items-center justify-center gap-2 px-5 py-3 text-[15px] font-bold transition disabled:cursor-not-allowed disabled:opacity-60 ${styles} ${className}`}
       {...button}
     >
       {loading && <LoaderCircle className="size-4 animate-spin" />}

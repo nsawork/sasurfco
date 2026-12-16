@@ -45,8 +45,8 @@ export function LoginPage() {
     >
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         {error && <FormAlert>{error}</FormAlert>}
-        <TextField label="E-mail" name="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-        <TextField
+        <TextField pill label="E-mail" name="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+        <TextField pill
           label="Senha"
           name="password"
           type="password"
@@ -60,7 +60,7 @@ export function LoginPage() {
             Esqueci minha senha
           </Link>
         </div>
-        <Button type="submit" loading={loading} className="w-full">
+        <Button variant="pill" type="submit" loading={loading} className="w-full">
           Entrar
         </Button>
       </form>

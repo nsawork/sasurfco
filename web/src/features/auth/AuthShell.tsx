@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
-import loginPhoto from '../../assets/login-surf.png'
+// Foto: Jeremy Bishop no Unsplash (Unsplash License: uso livre, inclusive comercial).
+// https://unsplash.com/photos/barrel-wave-in-newport-beach-iftBhUFfecE
+import loginPhoto from '../../assets/login-barrel.jpg'
 
 /**
  * Moldura das telas de login/cadastro.
@@ -17,7 +19,7 @@ export function AuthShell({ title, subtitle, children, footer }: {
     <main className="relative min-h-full overflow-hidden bg-abyss">
       {/* Foto */}
       <div aria-hidden="true" className="absolute inset-x-0 top-0 h-80 sm:h-[26rem] lg:inset-0 lg:h-auto">
-        <img src={loginPhoto} alt="" className="size-full object-cover object-[35%_center]" />
+        <img src={loginPhoto} alt="" className="size-full object-cover object-[60%_center]" />
         {/* Celular: a foto desce até sumir no fundo. Computador: escurece em direção ao painel. */}
         <div className="absolute inset-0 bg-linear-to-b from-abyss/20 via-abyss/30 to-abyss lg:hidden" />
         <div className="absolute inset-0 hidden bg-linear-to-r from-transparent via-abyss/35 to-abyss lg:block" />
@@ -30,6 +32,15 @@ export function AuthShell({ title, subtitle, children, footer }: {
         <img src="/favicon.svg" alt="" className="size-9" />
         <span className="text-xl font-extrabold tracking-tight drop-shadow">SurfCompany</span>
       </Link>
+
+      <a
+        href="https://unsplash.com/photos/barrel-wave-in-newport-beach-iftBhUFfecE"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="absolute bottom-4 left-5 z-20 hidden text-[11px] text-white/50 hover:text-white/80 lg:block"
+      >
+        Foto: Jeremy Bishop / Unsplash
+      </a>
 
       {/* Formulário */}
       <section className="relative z-10 flex min-h-full flex-col px-5 pt-60 pb-10 sm:pt-80 lg:ml-auto lg:min-h-dvh lg:w-[30rem] lg:justify-center lg:bg-abyss/70 lg:px-12 lg:pt-10 lg:backdrop-blur-sm">
