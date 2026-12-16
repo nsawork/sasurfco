@@ -96,11 +96,11 @@ export function FormAlert({ children }: { children: ReactNode }) {
 }
 
 export function Avatar({ name, url, size = 96 }: { name: string; url: string | null; size?: number }) {
-  const initials = name
-    .split(/\s+/)
+  // Primeiro e último nome ("Conta de Teste" → "CT").
+  const parts = name.split(/\s+/).filter(Boolean)
+  const initials = [parts[0], parts.length > 1 ? parts[parts.length - 1] : undefined]
     .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
+    .map((part) => part![0].toUpperCase())
     .join('')
 
   return (
