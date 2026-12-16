@@ -13,10 +13,10 @@ const MARESIAS_CENTER: [number, number] = [-45.557, -23.8]
 const MAX_ZOOM = Math.min(17.5, satelliteConfig.maxZoom)
 
 /**
- * Satélite: Esri World Imagery (fotos reais de alta resolução, visual realista).
- * As fotos são de datas diferentes, o que deixa emendas no mar aberto; por isso há por cima
- * o polígono de água do OpenFreeMap (dados do OpenStreetMap): forte de longe, onde as emendas
- * são grandes, e quase transparente de perto, para a espuma das ondas aparecer.
+ * Satélite: Esri World Imagery, com as cores originais (fotos reais de alta resolução).
+ * Só a foto, sem camadas por cima: nada aparece depois e troca de cor, e o mapa fica mais leve.
+ * As fotos são de datas diferentes, então de longe aparecem emendas no mar (escolha do Nicolas:
+ * prefere o visual real a uma camada de cor disfarçando).
  */
 const MAP_STYLE: StyleSpecification = {
   version: 8,
@@ -27,12 +27,6 @@ const MAP_STYLE: StyleSpecification = {
       tileSize: 256,
       maxzoom: satelliteConfig.maxZoom,
       attribution: satelliteConfig.attribution,
-    },
-    openfreemap: {
-      type: 'vector',
-      url: 'https://tiles.openfreemap.org/planet',
-      attribution:
-        '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
     },
   },
   layers: [
@@ -49,18 +43,6 @@ const MAP_STYLE: StyleSpecification = {
         'raster-contrast': 0.15,
         // Troca de imagem rápida ao dar zoom (o padrão de 300 ms deixa um "borrão" mais longo).
         'raster-fade-duration': 150,
-      },
-    },
-    {
-      id: 'ocean',
-      type: 'fill',
-      source: 'openfreemap',
-      'source-layer': 'water',
-      paint: {
-        // Próximo da cor natural do mar: quando esta camada chega (logo depois da foto), quase não se nota a troca.
-        'fill-color': '#15506f',
-        'fill-opacity': ['interpolate', ['linear'], ['zoom'], 9, 0.7, 12, 0.55, 14, 0.3, 16, 0.12, 17.5, 0.05],
-        'fill-antialias': true,
       },
     },
   ],
@@ -93,20 +75,9 @@ function createMarkerElement(spot: Spot, onSelect: (slug: string) => void): HTML
   return button
 }
 
-/** Créditos exigidos pelas licenças das imagens e dos dados do mapa, em uma linha discreta. */
+/** Crédito exigido pela licença das imagens de satélite, em uma linha discreta. */
 function MapCredits() {
-  return (
-    <p className="mt-3 text-[10px] leading-none text-white/30">
-      {satelliteConfig.attribution} ·{' '}
-      <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="hover:text-white/60">
-        © OpenStreetMap
-      </a>{' '}
-      ·{' '}
-      <a href="https://openfreemap.org" target="_blank" rel="noopener noreferrer" className="hover:text-white/60">
-        OpenFreeMap
-      </a>
-    </p>
-  )
+  return <p className="mt-3 text-[10px] leading-none text-white/30">{satelliteConfig.attribution}</p>
 }
 
 export function MapPage() {
@@ -120,6 +91,10 @@ export function MapPage() {
 
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<MapLibreMap | null>(null)
+  // O mapa só aparece quando a foto E a camada do mar estão prontas (evita a troca de cor visível).
+  const [mapReady, setMapReady] = useState(false)
+  // Na primeira vez o mapa nasce direto no pico; o "voo" animado fica para as trocas de pico.
+  const positionedRef = useRef(false)
 
   const selectSpot = (slug: string) => {
     setSearchParams({ spot: slug }, { replace: true })
@@ -149,9 +124,16 @@ export function MapPage() {
     map.touchZoomRotate.disableRotation()
     // Os créditos obrigatórios (Esri, OpenStreetMap) ficam numa linha discreta no cartão do pico (MapCredits).
     mapRef.current = map
+
+    // O mapa aparece depois de ir para o pico e carregar (ver efeito abaixo).
+    // Se a API ou a rede demorarem, aparece mesmo assim após 3 s.
+    const fallback = window.setTimeout(() => setMapReady(true), 3000)
+
     return () => {
+      window.clearTimeout(fallback)
       map.remove()
       mapRef.current = null
+      positionedRef.current = false
     }
   }, [])
 
@@ -172,13 +154,22 @@ export function MapPage() {
     document.querySelectorAll<HTMLElement>('.spot-marker').forEach((el) => {
       el.classList.toggle('is-selected', el.dataset.slug === selectedSlug)
     })
-    if (selected) {
-      mapRef.current?.flyTo({ center: [selected.longitude, selected.latitude], zoom: 12.4,
-        speed: 0.9,
-        essential: true,
+    const map = mapRef.current
+    if (selected && map) {
+      const camera = {
+        center: [selected.longitude, selected.latitude] as [number, number],
+        zoom: 12.4,
         // Centraliza o pico na área livre entre a barra de cima e o cartão de baixo.
         padding: { top: 80, bottom: 300, left: 0, right: 0 },
-      })
+      }
+      if (positionedRef.current) {
+        map.flyTo({ ...camera, speed: 0.9, essential: true })
+      } else {
+        map.jumpTo(camera)
+        positionedRef.current = true
+        // "idle" = tudo que está na tela (foto e camada do mar) terminou de carregar.
+        map.once('idle', () => setMapReady(true))
+      }
     }
   }, [selected, selectedSlug])
 
@@ -193,7 +184,7 @@ export function MapPage() {
   return (
     <div className="relative h-full w-full overflow-hidden">
       {/* O CSS do MapLibre põe position: relative no próprio container, por isso ele fica dentro de outro div */}
-      <div className="absolute inset-0">
+      <div className={`absolute inset-0 transition-opacity duration-500 ${mapReady ? 'opacity-100' : 'opacity-0'}`}>
         <div ref={containerRef} className="h-full w-full" />
       </div>
 

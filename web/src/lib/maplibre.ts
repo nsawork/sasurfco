@@ -3,8 +3,7 @@ import { setWorkerUrl } from 'maplibre-gl'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 
 /**
- * O MapLibre 6 processa os mapas vetoriais num Web Worker de módulo. Sem informar a URL,
- * a pré-otimização do Vite quebra o caminho relativo e o worker não carrega
- * ("Worker failed to load"): as imagens de satélite aparecem, mas camadas vetoriais não.
+ * O MapLibre 6 faz parte do trabalho num Web Worker de módulo. Sem informar a URL,
+ * a pré-otimização do Vite quebra o caminho relativo e o worker não carrega ("Worker failed to load").
  */
 setWorkerUrl(workerUrl)
