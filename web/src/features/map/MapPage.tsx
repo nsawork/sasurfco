@@ -43,10 +43,10 @@ const MAP_STYLE: StyleSpecification = {
       source: 'satellite',
       paint: {
         // Brilho natural, sombras um pouco levantadas e cor levemente mais viva.
-        'raster-saturation': 0.08,
+        'raster-saturation': 0.12,
         'raster-brightness-max': 1,
-        'raster-brightness-min': 0.1,
-        'raster-contrast': 0.05,
+        'raster-brightness-min': 0.15,
+        'raster-contrast': 0.15,
         // Troca de imagem rápida ao dar zoom (o padrão de 300 ms deixa um "borrão" mais longo).
         'raster-fade-duration': 150,
       },
@@ -57,9 +57,9 @@ const MAP_STYLE: StyleSpecification = {
       source: 'openfreemap',
       'source-layer': 'water',
       paint: {
-        // Turquesa claro (escolha do Nicolas): mar de praia e emendas da Esri bem disfarçadas.
-        'fill-color': '#3cb7d6',
-        'fill-opacity': ['interpolate', ['linear'], ['zoom'], 9, 0.72, 12, 0.6, 14, 0.32, 16, 0.12, 17.5, 0.05],
+        // Próximo da cor natural do mar: quando esta camada chega (logo depois da foto), quase não se nota a troca.
+        'fill-color': '#15506f',
+        'fill-opacity': ['interpolate', ['linear'], ['zoom'], 9, 0.7, 12, 0.55, 14, 0.3, 16, 0.12, 17.5, 0.05],
         'fill-antialias': true,
       },
     },
