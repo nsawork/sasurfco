@@ -3,30 +3,30 @@ import { ChevronDown, Clock, Navigation } from 'lucide-react'
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import '../../lib/maplibre'
+import { satelliteConfig } from '../../lib/mapConfig'
 import { useSpots, type Spot } from '../spots/useSpots'
 
 const DEFAULT_SLUG = 'maresias'
 const MARESIAS_CENTER: [number, number] = [-45.557, -23.8]
 
-// Até onde o zoom vai: o Sentinel-2 tem 10 m por pixel; além disso a imagem fica borrada.
-const MAX_ZOOM = 15.5
+// A Esri tem imagens de alta resolução nas praias: dá para chegar bem perto da arrebentação.
+const MAX_ZOOM = Math.min(17.5, satelliteConfig.maxZoom)
 
 /**
- * Satélite: Sentinel-2 cloudless (EOX), um mosaico contínuo e sem nuvens. Substituiu a Esri,
- * cujas fotos de datas diferentes deixavam emendas retangulares no mar.
- * Licença CC BY-NC-SA 4.0 (uso não comercial, com crédito).
- * Por cima, o polígono de água do OpenFreeMap (dados do OpenStreetMap) dá ao mar um azul uniforme.
+ * Satélite: Esri World Imagery (fotos reais de alta resolução, visual realista).
+ * As fotos são de datas diferentes, o que deixa emendas no mar aberto; por isso há por cima
+ * o polígono de água do OpenFreeMap (dados do OpenStreetMap): forte de longe, onde as emendas
+ * são grandes, e quase transparente de perto, para a espuma das ondas aparecer.
  */
 const MAP_STYLE: StyleSpecification = {
   version: 8,
   sources: {
     satellite: {
       type: 'raster',
-      tiles: ['https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/g/{z}/{y}/{x}.jpg'],
+      tiles: [satelliteConfig.tiles],
       tileSize: 256,
-      maxzoom: 15,
-      attribution:
-        '<a href="https://s2maps.eu" target="_blank" rel="noopener">Sentinel-2 cloudless 2024</a> by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2024)',
+      maxzoom: satelliteConfig.maxZoom,
+      attribution: satelliteConfig.attribution,
     },
     openfreemap: {
       type: 'vector',
@@ -42,12 +42,13 @@ const MAP_STYLE: StyleSpecification = {
       type: 'raster',
       source: 'satellite',
       paint: {
-        // O Sentinel-2 é naturalmente escuro: levanta as sombras e dá um pouco mais de cor.
-        'raster-saturation': 0.15,
+        // Brilho natural, sombras um pouco levantadas e cor levemente mais viva.
+        'raster-saturation': 0.08,
         'raster-brightness-max': 1,
-        'raster-brightness-min': 0.22,
-        'raster-contrast': 0,
-        'raster-hue-rotate': 4,
+        'raster-brightness-min': 0.1,
+        'raster-contrast': 0.05,
+        // Troca de imagem rápida ao dar zoom (o padrão de 300 ms deixa um "borrão" mais longo).
+        'raster-fade-duration': 150,
       },
     },
     {
@@ -55,7 +56,11 @@ const MAP_STYLE: StyleSpecification = {
       type: 'fill',
       source: 'openfreemap',
       'source-layer': 'water',
-      paint: { 'fill-color': '#1e6a8f', 'fill-opacity': 0.4, 'fill-antialias': true },
+      paint: {
+        'fill-color': '#15506f',
+        'fill-opacity': ['interpolate', ['linear'], ['zoom'], 9, 0.7, 12, 0.55, 14, 0.3, 16, 0.12, 17.5, 0.05],
+        'fill-antialias': true,
+      },
     },
   ],
 }
@@ -117,6 +122,12 @@ export function MapPage() {
       maxZoom: MAX_ZOOM,
       attributionControl: false,
       dragRotate: false,
+      // Desempenho (PC e celulares mais simples):
+      // telas de alta densidade renderizam no máximo em 2x (3x pesa muito e quase não se nota)...
+      pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+      // ...e guarda menos imagens na memória.
+      maxTileCacheZoomLevels: 3,
+      refreshExpiredTiles: false,
     })
     map.touchZoomRotate.disableRotation()
 

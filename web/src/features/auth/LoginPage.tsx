@@ -37,7 +37,7 @@ export function LoginPage() {
       footer={
         <>
           Ainda não tem conta?{' '}
-          <Link to="/cadastro" className="font-semibold text-swell hover:underline">
+          <Link to="/cadastro" className="ml-1.5 font-semibold text-swell hover:underline">
             Criar conta
           </Link>
         </>

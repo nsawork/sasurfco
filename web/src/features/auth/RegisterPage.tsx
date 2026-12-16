@@ -39,7 +39,7 @@ export function RegisterPage() {
       footer={
         <>
           Já tem conta?{' '}
-          <Link to="/entrar" className="font-semibold text-swell hover:underline">
+          <Link to="/entrar" className="ml-1.5 font-semibold text-swell hover:underline">
             Entrar
           </Link>
         </>
