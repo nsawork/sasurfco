@@ -22,6 +22,17 @@ public class SurfSpot : Entity
     public double Longitude { get; private set; }
     public string? Description { get; private set; }
 
+    /// <summary>
+    /// Ponto no mar usado para buscar a previsão, quando a praia cai fora da grade do modelo
+    /// (a grade do GFS Wave tem quadrados de ~25 km; perto da costa, o quadrado pode ser terra).
+    /// Sem ele, usa a própria coordenada do pico.
+    /// </summary>
+    public double? ForecastLatitude { get; private set; }
+    public double? ForecastLongitude { get; private set; }
+
+    public double ForecastPointLatitude => ForecastLatitude ?? Latitude;
+    public double ForecastPointLongitude => ForecastLongitude ?? Longitude;
+
     // Construtor vazio exigido pelo EF Core para materializar a entidade.
     private SurfSpot() { }
 

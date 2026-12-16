@@ -1,5 +1,7 @@
 using System.Collections.Concurrent;
 using SurfCompany.Application.Common.Interfaces;
+using SurfCompany.Application.Forecasts;
+using SurfCompany.Domain.Forecasts;
 
 namespace SurfCompany.Tests.Integration.Fakes;
 
@@ -31,6 +33,35 @@ public sealed class FakeImageStorage : IImageStorage
     {
         Deleted.Add(storageId);
         return Task.CompletedTask;
+    }
+}
+
+/// <summary>
+/// Provedor de previsão falso: devolve dados previsíveis (sem internet) e conta quantas vezes foi chamado.
+/// Fail = true simula a Open-Meteo fora do ar.
+/// </summary>
+public sealed class FakeForecastProvider(TimeProvider clock) : IForecastProvider
+{
+    private int _calls;
+
+    public string SourceName => "Fonte de teste";
+    public bool Fail { get; set; }
+    public int Calls => _calls;
+
+    public Task<IReadOnlyList<ForecastHourData>> GetHourlyAsync(double latitude, double longitude, int days, CancellationToken cancellationToken)
+    {
+        Interlocked.Increment(ref _calls);
+        if (Fail) throw new HttpRequestException("Provedor de teste fora do ar.");
+
+        var now = clock.GetUtcNow().UtcDateTime;
+        var start = new DateTime(now.Year, now.Month, now.Day, 0, 0, 0, DateTimeKind.Utc);
+        IReadOnlyList<ForecastHourData> hours = Enumerable.Range(0, days * 24)
+            .Select(h => new ForecastHourData(start.AddHours(h), new ForecastValues(
+                WaveHeightM: 1.2, WavePeriodS: 10, WaveDirectionDeg: 170,
+                SwellHeightM: 0.9, SwellPeriodS: 11, SwellDirectionDeg: 165,
+                WindSpeedKmh: 8, WindDirectionDeg: 90, WindGustKmh: 15)))
+            .ToList();
+        return Task.FromResult(hours);
     }
 }
 

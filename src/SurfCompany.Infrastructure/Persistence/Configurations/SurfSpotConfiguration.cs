@@ -26,15 +26,17 @@ public sealed class SurfSpotConfiguration : IEntityTypeConfiguration<SurfSpot>
                 -23.7931139, -45.5572124, null, seededAt),
             Spot("8f6d2a1e-0b1c-4c5e-9a10-000000000004", "Itamambuca", "itamambuca", "Ubatuba, SP", "Brasil",
                 -23.4011469, -45.0013013, null, seededAt),
+            // A célula da grade mais próxima da Joaquina é terra (o modelo devolve 0 m). A previsão usa um ponto
+            // ~10 km mar adentro, a leste, em mar aberto (praia voltada para leste). Conferido na API em 2026-12-16.
             Spot("8f6d2a1e-0b1c-4c5e-9a10-000000000005", "Joaquina", "joaquina", "Florianópolis, SC", "Brasil",
-                -27.6342805, -48.4543517, null, seededAt),
+                -27.6342805, -48.4543517, null, seededAt, forecastLat: -27.64, forecastLon: -48.35),
             Spot("8f6d2a1e-0b1c-4c5e-9a10-000000000006", "Itaúna", "itauna", "Saquarema, RJ", "Brasil",
                 -22.9359818, -42.4825457, null, seededAt));
     }
 
     // HasData exige valores fixos (Id e data), senão cada migration geraria dados diferentes.
     private static object Spot(string id, string name, string slug, string region, string country,
-        double lat, double lon, string? description, DateTime createdAt) => new
+        double lat, double lon, string? description, DateTime createdAt, double? forecastLat = null, double? forecastLon = null) => new
     {
         Id = Guid.Parse(id),
         Name = name,
@@ -44,6 +46,8 @@ public sealed class SurfSpotConfiguration : IEntityTypeConfiguration<SurfSpot>
         Latitude = lat,
         Longitude = lon,
         Description = description,
+        ForecastLatitude = forecastLat,
+        ForecastLongitude = forecastLon,
         CreatedAtUtc = createdAt
     };
 }

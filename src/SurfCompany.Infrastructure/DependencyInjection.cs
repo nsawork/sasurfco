@@ -6,7 +6,9 @@ using Microsoft.Extensions.Hosting;
 using SurfCompany.Application.Auth;
 using SurfCompany.Application.Common.Interfaces;
 using SurfCompany.Infrastructure.Auth;
+using SurfCompany.Application.Forecasts;
 using SurfCompany.Infrastructure.Email;
+using SurfCompany.Infrastructure.Forecasts;
 using SurfCompany.Infrastructure.Identity;
 using SurfCompany.Infrastructure.Persistence;
 using SurfCompany.Infrastructure.Storage;
@@ -30,6 +32,13 @@ public static class DependencyInjection
         services.AddSingleton(TimeProvider.System);
         services.AddIdentityServices();
         services.AddAuthServices(configuration);
+
+        // Previsão: cliente HTTP da Open-Meteo com o "pacote padrão" de resiliência
+        // (repete chamadas que falham, tempo limite por tentativa e disjuntor se o serviço cair).
+        services.Configure<OpenMeteoOptions>(configuration.GetSection(OpenMeteoOptions.SectionName));
+        services.AddHttpClient<IForecastProvider, OpenMeteoForecastProvider>(client =>
+                client.DefaultRequestHeaders.UserAgent.ParseAdd("SurfCompany/1.0 (projeto de portfolio)"))
+            .AddStandardResilienceHandler();
 
         services.Configure<CloudinaryOptions>(configuration.GetSection(CloudinaryOptions.SectionName));
         services.AddSingleton<IImageStorage, CloudinaryImageStorage>();

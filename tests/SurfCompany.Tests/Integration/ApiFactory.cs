@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using SurfCompany.Application.Common.Interfaces;
+using SurfCompany.Application.Forecasts;
 using SurfCompany.Infrastructure.Persistence;
 using SurfCompany.Tests.Integration.Fakes;
 
@@ -27,11 +28,14 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     public FakeEmailSender Emails { get; } = new();
     public FakeImageStorage Images { get; } = new();
     public MutableTimeProvider Clock { get; } = new();
+    public FakeForecastProvider Forecasts { get; }
 
     protected virtual int AuthPermitPerMinute => 1000;
 
     public ApiFactory()
     {
+        Forecasts = new FakeForecastProvider(Clock);
+
         var baseConnection = Environment.GetEnvironmentVariable("SURFCOMPANY_TEST_DB")
             ?? @"Server=(localdb)\MSSQLLocalDB;Database=SurfCompany_Tests;Trusted_Connection=True;TrustServerCertificate=True";
         _connectionString = new SqlConnectionStringBuilder(baseConnection)
@@ -59,6 +63,8 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             services.AddSingleton<IImageStorage>(Images);
             services.RemoveAll<TimeProvider>();
             services.AddSingleton<TimeProvider>(Clock);
+            services.RemoveAll<IForecastProvider>();
+            services.AddSingleton<IForecastProvider>(Forecasts);
         });
     }
 

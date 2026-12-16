@@ -153,6 +153,89 @@ namespace SurfCompany.Infrastructure.Persistence.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("SurfCompany.Domain.Forecasts.SpotForecastHour", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("FetchedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<Guid>("SpotId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<double?>("SwellDirectionDeg")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("SwellHeightM")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("SwellPeriodS")
+                        .HasColumnType("float");
+
+                    b.Property<DateTime>("TimeUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<double?>("WaveDirectionDeg")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("WaveHeightM")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("WavePeriodS")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("WindDirectionDeg")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("WindGustKmh")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("WindSpeedKmh")
+                        .HasColumnType("float");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SpotId", "TimeUtc")
+                        .IsUnique();
+
+                    b.ToTable("SpotForecastHours", (string)null);
+                });
+
+            modelBuilder.Entity("SurfCompany.Domain.Spots.FavoriteSpot", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("SpotId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SpotId");
+
+                    b.HasIndex("UserId", "SpotId")
+                        .IsUnique();
+
+                    b.ToTable("FavoriteSpots", (string)null);
+                });
+
             modelBuilder.Entity("SurfCompany.Domain.Spots.SurfSpot", b =>
                 {
                     b.Property<Guid>("Id")
@@ -170,6 +253,12 @@ namespace SurfCompany.Infrastructure.Persistence.Migrations
                     b.Property<string>("Description")
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
+
+                    b.Property<double?>("ForecastLatitude")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("ForecastLongitude")
+                        .HasColumnType("float");
 
                     b.Property<double>("Latitude")
                         .HasColumnType("float");
@@ -227,6 +316,8 @@ namespace SurfCompany.Infrastructure.Persistence.Migrations
                             Id = new Guid("8f6d2a1e-0b1c-4c5e-9a10-000000000005"),
                             Country = "Brasil",
                             CreatedAtUtc = new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ForecastLatitude = -27.640000000000001,
+                            ForecastLongitude = -48.350000000000001,
                             Latitude = -27.634280499999999,
                             Longitude = -48.454351699999997,
                             Name = "Joaquina",
@@ -448,6 +539,30 @@ namespace SurfCompany.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserToken<System.Guid>", b =>
                 {
+                    b.HasOne("SurfCompany.Infrastructure.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SurfCompany.Domain.Forecasts.SpotForecastHour", b =>
+                {
+                    b.HasOne("SurfCompany.Domain.Spots.SurfSpot", null)
+                        .WithMany()
+                        .HasForeignKey("SpotId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SurfCompany.Domain.Spots.FavoriteSpot", b =>
+                {
+                    b.HasOne("SurfCompany.Domain.Spots.SurfSpot", null)
+                        .WithMany()
+                        .HasForeignKey("SpotId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
                     b.HasOne("SurfCompany.Infrastructure.Identity.AppUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")

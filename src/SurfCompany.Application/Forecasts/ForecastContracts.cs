@@ -1,0 +1,58 @@
+using SurfCompany.Domain.Forecasts;
+
+namespace SurfCompany.Application.Forecasts;
+
+/// <summary>Uma hora de previsão como o provedor entrega.</summary>
+public sealed record ForecastHourData(DateTime TimeUtc, ForecastValues Values);
+
+/// <summary>
+/// Quem fornece a previsão (hoje: Open-Meteo). Trocar de provedor = nova implementação desta interface,
+/// sem mexer no serviço, nos controllers nem no front.
+/// </summary>
+public interface IForecastProvider
+{
+    /// <summary>Texto de crédito exigido pela licença dos dados (exibido no app).</summary>
+    string SourceName { get; }
+
+    Task<IReadOnlyList<ForecastHourData>> GetHourlyAsync(double latitude, double longitude, int days, CancellationToken cancellationToken);
+}
+
+public sealed record ForecastHourDto(
+    DateTime TimeUtc,
+    double? WaveHeightM,
+    double? WavePeriodS,
+    double? WaveDirectionDeg,
+    double? SwellHeightM,
+    double? SwellPeriodS,
+    double? SwellDirectionDeg,
+    double? WindSpeedKmh,
+    double? WindDirectionDeg,
+    double? WindGustKmh);
+
+/// <summary>Previsão de um pico. IsStale = o provedor falhou e estes são os últimos dados guardados.</summary>
+public sealed record SpotForecastDto(
+    string Slug,
+    string Name,
+    string? Source,
+    DateTime? FetchedAtUtc,
+    bool IsStale,
+    IReadOnlyList<ForecastHourDto> Hours);
+
+/// <summary>Altura das ondas de todos os picos, hora a hora, para o mapa e a linha do tempo.</summary>
+public sealed record MapForecastDto(
+    IReadOnlyList<DateTime> TimesUtc,
+    IReadOnlyList<MapSpotForecastDto> Spots,
+    string? Source,
+    bool IsStale);
+
+/// <summary>Alturas na mesma ordem de TimesUtc (null quando não há dado para aquela hora).</summary>
+public sealed record MapSpotForecastDto(string Slug, IReadOnlyList<double?> WaveHeightsM);
+
+public interface IForecastService
+{
+    Task<SpotForecastDto> GetSpotForecastAsync(string slug, int days, CancellationToken cancellationToken);
+
+    Task<SpotForecastDto> GetSpotHistoryAsync(string slug, int days, CancellationToken cancellationToken);
+
+    Task<MapForecastDto> GetMapForecastAsync(int hours, CancellationToken cancellationToken);
+}

@@ -1,0 +1,118 @@
+using System.Globalization;
+using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Microsoft.Extensions.Options;
+using SurfCompany.Application.Forecasts;
+using SurfCompany.Domain.Forecasts;
+
+namespace SurfCompany.Infrastructure.Forecasts;
+
+/// <summary>Configuração da Open-Meteo (seção "OpenMeteo"). A ApiKey só existe no plano pago e fica fora do repositório.</summary>
+public sealed class OpenMeteoOptions
+{
+    public const string SectionName = "OpenMeteo";
+
+    public string MarineBaseUrl { get; set; } = "https://marine-api.open-meteo.com";
+    public string WeatherBaseUrl { get; set; } = "https://api.open-meteo.com";
+    public string? ApiKey { get; set; }
+
+    /// <summary>Modelo de ondas: WAVEWATCH III da NOAA (GFS Wave), grade de 0,25°.</summary>
+    public string WaveModel { get; set; } = "ncep_gfswave025";
+    public string WaveModelLabel { get; set; } = "NOAA GFS Wave 0.25°";
+
+    /// <summary>Modelo de vento: GFS da NOAA.</summary>
+    public string WindModel { get; set; } = "gfs_seamless";
+    public string WindModelLabel { get; set; } = "NOAA GFS";
+}
+
+/// <summary>
+/// Busca ondas (Marine API) e vento (Forecast API) na Open-Meteo, em paralelo, e junta tudo por hora.
+/// Dados CC BY 4.0: o app exibe o crédito (SourceName). Uso gratuito apenas não comercial.
+/// </summary>
+public sealed class OpenMeteoForecastProvider(HttpClient http, IOptions<OpenMeteoOptions> options) : IForecastProvider
+{
+    private readonly OpenMeteoOptions _options = options.Value;
+
+    public string SourceName => $"Open-Meteo.com · {_options.WaveModelLabel} · vento {_options.WindModelLabel}";
+
+    public async Task<IReadOnlyList<ForecastHourData>> GetHourlyAsync(double latitude, double longitude, int days, CancellationToken cancellationToken)
+    {
+        // Sempre com ponto decimal: no Windows em português, -23.79 viraria "-23,79" e a API recusaria.
+        var lat = latitude.ToString("0.####", CultureInfo.InvariantCulture);
+        var lon = longitude.ToString("0.####", CultureInfo.InvariantCulture);
+        var key = string.IsNullOrWhiteSpace(_options.ApiKey) ? "" : $"&apikey={Uri.EscapeDataString(_options.ApiKey)}";
+
+        var marineUrl = $"{_options.MarineBaseUrl.TrimEnd('/')}/v1/marine?latitude={lat}&longitude={lon}" +
+                        "&hourly=wave_height,wave_direction,wave_period,swell_wave_height,swell_wave_direction,swell_wave_period" +
+                        $"&models={_options.WaveModel}&timezone=UTC&forecast_days={days}{key}";
+        var windUrl = $"{_options.WeatherBaseUrl.TrimEnd('/')}/v1/forecast?latitude={lat}&longitude={lon}" +
+                      "&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m" +
+                      $"&models={_options.WindModel}&wind_speed_unit=kmh&timezone=UTC&forecast_days={days}{key}";
+
+        // As duas chamadas saem ao mesmo tempo (como Promise.all no JavaScript).
+        var marineTask = http.GetFromJsonAsync<OpenMeteoResponse>(marineUrl, cancellationToken);
+        var windTask = http.GetFromJsonAsync<OpenMeteoResponse>(windUrl, cancellationToken);
+        await Task.WhenAll(marineTask, windTask);
+
+        var marine = Hourly.From(await marineTask);
+        var wind = Hourly.From(await windTask);
+        var windIndex = wind.Times.Select((t, i) => (t, i)).ToDictionary(x => x.t, x => x.i);
+
+        return marine.Times
+            .Select((time, i) =>
+            {
+                var w = windIndex.TryGetValue(time, out var j) ? j : -1;
+                var height = marine.Get("wave_height", i);
+                var period = marine.Get("wave_period", i);
+                // Altura E período zero = célula da grade em terra (não existe mar "parado" no modelo).
+                // Melhor mostrar "sem dado" do que um 0 m falso.
+                if (height == 0 && period == 0) height = period = null;
+
+                return new ForecastHourData(time, new ForecastValues(
+                    WaveHeightM: height,
+                    WavePeriodS: period,
+                    WaveDirectionDeg: marine.Get("wave_direction", i),
+                    SwellHeightM: marine.Get("swell_wave_height", i),
+                    SwellPeriodS: marine.Get("swell_wave_period", i),
+                    SwellDirectionDeg: marine.Get("swell_wave_direction", i),
+                    WindSpeedKmh: wind.Get("wind_speed_10m", w),
+                    WindDirectionDeg: wind.Get("wind_direction_10m", w),
+                    WindGustKmh: wind.Get("wind_gusts_10m", w)));
+            })
+            .ToList();
+    }
+
+    /// <summary>Formato da resposta: { "hourly": { "time": [...], "wave_height": [...], ... } }.</summary>
+    private sealed record OpenMeteoResponse([property: JsonPropertyName("hourly")] Dictionary<string, JsonElement>? Hourly);
+
+    /// <summary>Colunas da resposta "hourly": cada variável é uma lista alinhada com "time".</summary>
+    private sealed class Hourly
+    {
+        private readonly Dictionary<string, JsonElement> _columns;
+
+        public IReadOnlyList<DateTime> Times { get; }
+
+        private Hourly(Dictionary<string, JsonElement> columns)
+        {
+            _columns = columns;
+            Times = columns.TryGetValue("time", out var time)
+                ? time.EnumerateArray()
+                    .Select(t => DateTime.ParseExact(t.GetString()!, "yyyy-MM-dd'T'HH:mm", CultureInfo.InvariantCulture,
+                        DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal))
+                    .ToList()
+                : [];
+        }
+
+        public static Hourly From(OpenMeteoResponse? response) =>
+            new(response?.Hourly ?? throw new InvalidOperationException("Resposta da Open-Meteo sem dados horários."));
+
+        /// <summary>Valor da variável na posição i; null se a variável, a posição ou o valor não existirem.</summary>
+        public double? Get(string variable, int i)
+        {
+            if (i < 0 || !_columns.TryGetValue(variable, out var column) || i >= column.GetArrayLength()) return null;
+            var value = column[i];
+            return value.ValueKind == JsonValueKind.Number ? value.GetDouble() : null;
+        }
+    }
+}

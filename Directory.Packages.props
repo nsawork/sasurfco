@@ -16,6 +16,8 @@
     <!-- Autenticação -->
     <PackageVersion Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.16" />
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />
+    <!-- Chamadas HTTP a serviços externos (repetição, tempo limite, disjuntor) -->
+    <PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="10.11.1" />
     <!-- Armazenamento de imagens -->
     <PackageVersion Include="CloudinaryDotNet" Version="1.29.3" />
     <!-- Dependências indiretas fixadas por segurança -->

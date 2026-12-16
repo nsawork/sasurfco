@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using SurfCompany.Application.Common.Interfaces;
+using SurfCompany.Domain.Forecasts;
 using SurfCompany.Domain.Spots;
 using SurfCompany.Domain.Users;
 using SurfCompany.Infrastructure.Identity;
@@ -15,6 +16,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     : IdentityDbContext<AppUser, IdentityRole<Guid>, Guid>(options), IAppDbContext
 {
     public DbSet<SurfSpot> SurfSpots => Set<SurfSpot>();
+    public DbSet<FavoriteSpot> FavoriteSpots => Set<FavoriteSpot>();
+    public DbSet<SpotForecastHour> SpotForecastHours => Set<SpotForecastHour>();
     public DbSet<UserProfile> UserProfiles => Set<UserProfile>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 

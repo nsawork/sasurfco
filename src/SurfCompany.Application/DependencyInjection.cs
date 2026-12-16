@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using SurfCompany.Application.Forecasts;
 using SurfCompany.Application.Profiles;
 using SurfCompany.Application.Spots;
 
@@ -13,6 +14,7 @@ public static class DependencyInjection
     {
         services.AddSpotsModule();
         services.AddProfilesModule();
+        services.AddForecastsModule();
         return services;
     }
 }

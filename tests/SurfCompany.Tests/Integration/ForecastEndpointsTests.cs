@@ -1,0 +1,120 @@
+using System.Net;
+using System.Net.Http.Json;
+using SurfCompany.Application.Forecasts;
+
+namespace SurfCompany.Tests.Integration;
+
+public sealed class ForecastEndpointsTests(ApiFactory factory) : IClassFixture<ApiFactory>
+{
+    private readonly HttpClient _client = factory.CreateClient();
+
+    [Fact]
+    public async Task Previsao_do_pico_comeca_na_hora_atual_e_traz_os_dados()
+    {
+        var forecast = await _client.GetFromJsonAsync<SpotForecastDto>("/api/spots/maresias/forecast?days=2");
+
+        Assert.NotNull(forecast);
+        Assert.Equal("maresias", forecast.Slug);
+        Assert.Equal("Fonte de teste", forecast.Source);
+        Assert.False(forecast.IsStale);
+        Assert.InRange(forecast.Hours.Count, 24, 49);
+
+        var currentHour = DateTime.UtcNow.AddHours(-1);
+        Assert.All(forecast.Hours, h => Assert.True(h.TimeUtc >= currentHour));
+        Assert.Equal(1.2, forecast.Hours[0].WaveHeightM);
+        Assert.Equal(8, forecast.Hours[0].WindSpeedKmh);
+    }
+
+    [Fact]
+    public async Task Segunda_consulta_usa_a_previsao_guardada_sem_chamar_o_provedor()
+    {
+        await _client.GetAsync("/api/spots/itauna/forecast");
+        var callsBefore = factory.Forecasts.Calls;
+
+        var response = await _client.GetAsync("/api/spots/itauna/forecast");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(callsBefore, factory.Forecasts.Calls);
+    }
+
+    [Fact]
+    public async Task Mapa_traz_todos_os_picos_com_as_alturas_alinhadas_as_horas()
+    {
+        var map = await _client.GetFromJsonAsync<MapForecastDto>("/api/forecast/map?hours=12");
+
+        Assert.NotNull(map);
+        Assert.Equal(12, map.TimesUtc.Count);
+        Assert.Equal(4, map.Spots.Count);
+        Assert.All(map.Spots, s => Assert.Equal(12, s.WaveHeightsM.Count));
+        Assert.Contains(map.Spots, s => s.Slug == "joaquina" && s.WaveHeightsM[0] == 1.2);
+    }
+
+    [Fact]
+    public async Task Historico_traz_so_horas_que_ja_passaram()
+    {
+        await _client.GetAsync("/api/spots/itamambuca/forecast");
+
+        var history = await _client.GetFromJsonAsync<SpotForecastDto>("/api/spots/itamambuca/forecast/history?days=1");
+
+        Assert.NotNull(history);
+        Assert.All(history.Hours, h => Assert.True(h.TimeUtc <= DateTime.UtcNow));
+    }
+
+    [Fact]
+    public async Task Pico_inexistente_retorna_404()
+    {
+        var response = await _client.GetAsync("/api/spots/nao-existe/forecast");
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("/api/spots/maresias/forecast?days=8")]
+    [InlineData("/api/forecast/map?hours=0")]
+    public async Task Parametros_fora_do_limite_retornam_400(string url)
+    {
+        var response = await _client.GetAsync(url);
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+}
+
+/// <summary>Cenários com o provedor fora do ar (fábrica própria: banco começa sem previsão guardada).</summary>
+public sealed class ForecastProviderDownTests(ApiFactory factory) : IClassFixture<ApiFactory>
+{
+    private readonly HttpClient _client = factory.CreateClient();
+
+    [Fact]
+    public async Task Sem_previsao_guardada_e_provedor_fora_retorna_503()
+    {
+        factory.Forecasts.Fail = true;
+        try
+        {
+            var response = await _client.GetAsync("/api/spots/joaquina/forecast");
+            Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        }
+        finally
+        {
+            factory.Forecasts.Fail = false;
+        }
+    }
+
+    [Fact]
+    public async Task Com_previsao_antiga_e_provedor_fora_mostra_a_antiga_marcada_como_desatualizada()
+    {
+        await _client.GetAsync("/api/spots/maresias/forecast");
+        factory.Forecasts.Fail = true;
+        factory.Clock.Offset = TimeSpan.FromHours(2); // a previsão guardada passou do prazo de 1 h
+        try
+        {
+            var forecast = await _client.GetFromJsonAsync<SpotForecastDto>("/api/spots/maresias/forecast");
+
+            Assert.NotNull(forecast);
+            Assert.True(forecast.IsStale);
+            Assert.NotEmpty(forecast.Hours);
+        }
+        finally
+        {
+            factory.Forecasts.Fail = false;
+            factory.Clock.Offset = TimeSpan.Zero;
+        }
+    }
+}
