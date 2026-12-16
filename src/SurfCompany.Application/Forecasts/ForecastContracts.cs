@@ -45,8 +45,17 @@ public sealed record MapForecastDto(
     string? Source,
     bool IsStale);
 
-/// <summary>Alturas na mesma ordem de TimesUtc (null quando não há dado para aquela hora).</summary>
-public sealed record MapSpotForecastDto(string Slug, IReadOnlyList<double?> WaveHeightsM);
+/// <summary>
+/// Valores na mesma ordem de TimesUtc (null quando não há dado para aquela hora).
+/// SwellDirectionsDeg: de onde vem a ondulação (usa a direção da onda quando o modelo não separa o swell).
+/// WindDirectionsDeg: de onde vem o vento.
+/// </summary>
+public sealed record MapSpotForecastDto(
+    string Slug,
+    IReadOnlyList<double?> WaveHeightsM,
+    IReadOnlyList<double?> SwellDirectionsDeg,
+    IReadOnlyList<double?> WindDirectionsDeg,
+    IReadOnlyList<double?> WindSpeedsKmh);
 
 public interface IForecastService
 {

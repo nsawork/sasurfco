@@ -4,7 +4,7 @@
 @theme {
   --font-sans: 'Manrope Variable', ui-sans-serif, system-ui, sans-serif;
   /* Números de previsão (marcadores do mapa, alturas grandes): geométrica e moderna. */
-  --font-display: 'Sora Variable', 'Manrope Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Outfit Variable', 'Manrope Variable', ui-sans-serif, system-ui, sans-serif;
 
   --color-abyss: #04121f;
   --color-deep: #06223a;
@@ -118,15 +118,15 @@ body::-webkit-scrollbar {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  width: 50px;
-  height: 50px;
+  width: 38px;
+  height: 38px;
   border-radius: 9999px;
   /* Anel em degradê: o miolo de vidro escuro fica no "padding-box" e o degradê aparece só na borda. */
-  border: 2.5px solid transparent;
+  border: 2px solid transparent;
   background:
-    radial-gradient(circle at 32% 25%, rgb(125 211 252 / 0.35), rgb(4 18 31 / 0.78) 68%) padding-box,
-    conic-gradient(from 210deg, #e0f2fe, #38bdf8, #0369a1, #38bdf8, #e0f2fe) border-box;
-  box-shadow: 0 0 16px rgb(56 189 248 / 0.55), 0 8px 22px rgb(0 0 0 / 0.4);
+    radial-gradient(circle at 35% 28%, rgb(14 40 64 / 0.9), rgb(4 18 31 / 0.92) 70%) padding-box,
+    conic-gradient(from 210deg, #f0f9ff, #7dd3fc, #0ea5e9, #7dd3fc, #f0f9ff) border-box;
+  box-shadow: 0 0 12px rgb(56 189 248 / 0.7), 0 0 2px rgb(186 230 253 / 0.9), 0 6px 16px rgb(0 0 0 / 0.45);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
   transition: transform 0.25s ease, box-shadow 0.25s ease;
@@ -140,37 +140,49 @@ body::-webkit-scrollbar {
   font-size: 14px;
   font-weight: 600;
   text-shadow: 0 1px 8px rgb(0 0 0 / 0.8);
-  opacity: 0.85;
+  opacity: 0.9;
+  /* Pílula escura discreta: o nome fica legível mesmo quando as linhas do swell passam por trás. */
+  padding: 2px 9px;
+  border-radius: 9999px;
+  background: rgb(4 18 31 / 0.5);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
   transition: font-size 0.25s ease, opacity 0.25s ease;
 }
-/* Altura da onda dentro do anel (como o "82" da referência de Nazaré), na fonte Sora. */
+/* Altura da onda dentro do anel, na fonte Outfit: azul-clarinho com brilho. */
 .spot-marker__dot.has-value {
-  font-family: 'Sora Variable', var(--font-sans);
-  font-size: 16px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.03em;
-  line-height: 1;
-  text-shadow: 0 1px 6px rgb(0 0 0 / 0.45);
-}
-.spot-marker__dot.has-value small {
-  margin-top: 2px;
-  font-size: 8.5px;
+  font-family: var(--font-display);
+  font-size: 15px;
   font-weight: 600;
-  letter-spacing: 0.12em;
-  color: var(--color-swell);
-  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  color: #e0f2fe;
+  text-shadow: 0 0 8px rgb(56 189 248 / 0.95), 0 0 2px rgb(125 211 252 / 0.9), 0 1px 2px rgb(0 0 0 / 0.6);
 }
 .spot-marker:hover .spot-marker__dot {
   transform: scale(1.08);
-  box-shadow: 0 0 24px rgb(56 189 248 / 0.75), 0 8px 22px rgb(0 0 0 / 0.4);
+  box-shadow: 0 0 18px rgb(56 189 248 / 0.85), 0 0 2px rgb(186 230 253 / 0.9), 0 6px 16px rgb(0 0 0 / 0.45);
 }
 .spot-marker.is-selected {
   z-index: 2;
 }
 .spot-marker.is-selected .spot-marker__dot {
-  transform: scale(1.22);
-  box-shadow: 0 0 28px rgb(56 189 248 / 0.9), 0 8px 22px rgb(0 0 0 / 0.4);
+  transform: scale(1.15);
+  box-shadow: 0 0 22px rgb(56 189 248 / 0.95), 0 0 3px rgb(186 230 253 / 1), 0 6px 16px rgb(0 0 0 / 0.45);
+}
+
+/* Direções em volta do marcador: linhas = cristas do swell; setas laranja = para onde o vento sopra. */
+.spot-marker__dirs {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 150px;
+  height: 150px;
+  transform: translate(-50%, -50%);
+  overflow: visible;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.55));
 }
 /* Pico escolhido: uma "onda" de luz sai do anel e some, em loop. */
 .spot-marker.is-selected .spot-marker__dot::after {
@@ -203,4 +215,13 @@ body::-webkit-scrollbar {
   font-weight: 700;
   opacity: 1;
   left: calc(100% + 16px);
+}
+/* Swell ou vento vindo do leste: o nome passa para a esquerda do marcador. */
+.spot-marker.label-left .spot-marker__label {
+  left: auto;
+  right: calc(100% + 10px);
+}
+.spot-marker.label-left.is-selected .spot-marker__label {
+  left: auto;
+  right: calc(100% + 16px);
 }

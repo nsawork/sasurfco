@@ -76,15 +76,29 @@ public sealed class ForecastService(
 
         var rows = await db.SpotForecastHours.AsNoTracking()
             .Where(h => spotIds.Contains(h.SpotId) && h.TimeUtc >= from && h.TimeUtc <= to)
-            .Select(h => new { h.SpotId, h.TimeUtc, h.WaveHeightM, h.Source })
+            .Select(h => new
+            {
+                h.SpotId,
+                h.TimeUtc,
+                h.WaveHeightM,
+                SwellDirectionDeg = h.SwellDirectionDeg ?? h.WaveDirectionDeg,
+                h.WindDirectionDeg,
+                h.WindSpeedKmh,
+                h.Source
+            })
             .ToListAsync(cancellationToken);
 
         var bySpot = rows.ToLookup(r => r.SpotId);
         var result = spots
             .Select(spot =>
             {
-                var heights = bySpot[spot.Id].ToDictionary(r => r.TimeUtc, r => r.WaveHeightM);
-                return new MapSpotForecastDto(spot.Slug, times.Select(t => heights.GetValueOrDefault(t)).ToList());
+                var byTime = bySpot[spot.Id].ToDictionary(r => r.TimeUtc);
+                return new MapSpotForecastDto(
+                    spot.Slug,
+                    times.Select(t => byTime.TryGetValue(t, out var r) ? r.WaveHeightM : null).ToList(),
+                    times.Select(t => byTime.TryGetValue(t, out var r) ? r.SwellDirectionDeg : null).ToList(),
+                    times.Select(t => byTime.TryGetValue(t, out var r) ? r.WindDirectionDeg : null).ToList(),
+                    times.Select(t => byTime.TryGetValue(t, out var r) ? r.WindSpeedKmh : null).ToList());
             })
             .ToList();
 

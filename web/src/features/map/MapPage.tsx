@@ -4,7 +4,7 @@ import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import '../../lib/maplibre'
 import { satelliteConfig } from '../../lib/mapConfig'
-import { formatNumber } from '../forecast/forecastFormat'
+import { createMarkerElement, labelGoesLeft, setMarkerDirections, setMarkerValue } from './markers'
 import { useMapForecast, useSpotForecast } from '../forecast/forecastApi'
 import { useFavorites } from '../spots/useFavorites'
 import { useSpots, type Spot } from '../spots/useSpots'
@@ -50,47 +50,6 @@ const MAP_STYLE: StyleSpecification = {
       },
     },
   ],
-}
-
-const WAVES_ICON =
-  '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/></svg>'
-
-/** Cria o marcador de um pico. O nome entra por textContent (nunca innerHTML) para evitar XSS. */
-function createMarkerElement(spot: Spot, onSelect: (slug: string) => void): HTMLElement {
-  const button = document.createElement('button')
-  button.type = 'button'
-  button.className = 'spot-marker'
-  button.dataset.slug = spot.slug
-  button.setAttribute('aria-label', `Ver ${spot.name}`)
-
-  const dot = document.createElement('span')
-  dot.className = 'spot-marker__dot'
-  setMarkerValue(dot, null)
-
-  const label = document.createElement('span')
-  label.className = 'spot-marker__label'
-  label.textContent = spot.name
-
-  button.append(dot, label)
-  button.addEventListener('click', (event) => {
-    event.stopPropagation()
-    onSelect(spot.slug)
-  })
-  return button
-}
-
-/** Mostra a altura da onda dentro do círculo do marcador (ou o ícone de ondas, se não houver dado). */
-function setMarkerValue(dot: HTMLElement, meters: number | null) {
-  if (meters == null) {
-    dot.classList.remove('has-value')
-    dot.innerHTML = WAVES_ICON
-    return
-  }
-  dot.classList.add('has-value')
-  dot.textContent = formatNumber(meters)
-  const unit = document.createElement('small')
-  unit.textContent = 'm'
-  dot.append(unit)
 }
 
 export function MapPage() {
@@ -168,13 +127,22 @@ export function MapPage() {
     return () => markers.forEach((m) => m.remove())
   }, [spots])
 
-  // Escreve a altura da onda da hora escolhida dentro de cada marcador.
+  // Escreve, em cada marcador, a altura da onda e as direções do swell e do vento da hora escolhida.
   useEffect(() => {
     if (mapForecast.status !== 'ready') return
-    const bySlug = new Map(mapForecast.data.spots.map((s) => [s.slug, s.waveHeightsM[hourIndex] ?? null]))
+    const bySlug = new Map(mapForecast.data.spots.map((s) => [s.slug, s]))
     document.querySelectorAll<HTMLElement>('.spot-marker').forEach((el) => {
+      const forecast = bySlug.get(el.dataset.slug ?? '')
       const dot = el.querySelector<HTMLElement>('.spot-marker__dot')
-      if (dot) setMarkerValue(dot, bySlug.get(el.dataset.slug ?? '') ?? null)
+      const dirs = el.querySelector<SVGSVGElement>('.spot-marker__dirs')
+      if (dot) setMarkerValue(dot, forecast?.waveHeightsM[hourIndex] ?? null)
+      const directions = {
+        swellFromDeg: forecast?.swellDirectionsDeg[hourIndex] ?? null,
+        windFromDeg: forecast?.windDirectionsDeg[hourIndex] ?? null,
+        windKmh: forecast?.windSpeedsKmh[hourIndex] ?? null,
+      }
+      if (dirs) setMarkerDirections(dirs, directions)
+      el.classList.toggle('label-left', labelGoesLeft(directions))
     })
   }, [mapForecast, hourIndex, spots])
 

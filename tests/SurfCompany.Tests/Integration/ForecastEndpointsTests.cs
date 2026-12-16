@@ -45,8 +45,18 @@ public sealed class ForecastEndpointsTests(ApiFactory factory) : IClassFixture<A
         Assert.NotNull(map);
         Assert.Equal(12, map.TimesUtc.Count);
         Assert.Equal(4, map.Spots.Count);
-        Assert.All(map.Spots, s => Assert.Equal(12, s.WaveHeightsM.Count));
-        Assert.Contains(map.Spots, s => s.Slug == "joaquina" && s.WaveHeightsM[0] == 1.2);
+        Assert.All(map.Spots, s =>
+        {
+            Assert.Equal(12, s.WaveHeightsM.Count);
+            Assert.Equal(12, s.SwellDirectionsDeg.Count);
+            Assert.Equal(12, s.WindDirectionsDeg.Count);
+            Assert.Equal(12, s.WindSpeedsKmh.Count);
+        });
+        var joaquina = map.Spots.Single(s => s.Slug == "joaquina");
+        Assert.Equal(1.2, joaquina.WaveHeightsM[0]);
+        Assert.Equal(165, joaquina.SwellDirectionsDeg[0]); // direção do swell (não a da onda total, 170)
+        Assert.Equal(90, joaquina.WindDirectionsDeg[0]);
+        Assert.Equal(8, joaquina.WindSpeedsKmh[0]);
     }
 
     [Fact]

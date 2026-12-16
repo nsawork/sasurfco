@@ -1,5 +1,5 @@
 import '@fontsource-variable/manrope'
-import '@fontsource-variable/sora'
+import '@fontsource-variable/outfit'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'

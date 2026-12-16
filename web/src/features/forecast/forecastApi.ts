@@ -26,7 +26,15 @@ export interface SpotForecast {
 
 export interface MapForecast {
   timesUtc: string[]
-  spots: { slug: string; waveHeightsM: (number | null)[] }[]
+  spots: {
+    slug: string
+    waveHeightsM: (number | null)[]
+    /** De onde vem a ondulação (graus). */
+    swellDirectionsDeg: (number | null)[]
+    /** De onde vem o vento (graus). */
+    windDirectionsDeg: (number | null)[]
+    windSpeedsKmh: (number | null)[]
+  }[]
   source: string | null
   isStale: boolean
 }
