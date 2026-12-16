@@ -35,6 +35,16 @@ body {
   -webkit-backdrop-filter: blur(16px) saturate(140%);
 }
 
+/* O preenchimento automático do navegador pinta o campo de azul-claro; aqui ele mantém o vidro escuro. */
+.field-glass:-webkit-autofill,
+.field-glass:-webkit-autofill:hover,
+.field-glass:-webkit-autofill:focus {
+  -webkit-text-fill-color: #fff;
+  caret-color: #fff;
+  box-shadow: 0 0 0 1000px rgb(7 27 44) inset;
+  transition: background-color 9999s ease-out;
+}
+
 /* Marcador de pico: círculo de vidro com ondas e o nome ao lado.
    Sem "position" aqui: o MapLibre posiciona o marcador com position: absolute. */
 .spot-marker {

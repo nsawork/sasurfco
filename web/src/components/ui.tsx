@@ -5,14 +5,16 @@ interface FieldProps {
   label: string
   error?: string
   hint?: ReactNode
-  /** Visual das telas de login: campo branco arredondado, rótulo só para leitores de tela. */
+  /** Visual das telas de login: campo de vidro escuro arredondado, rótulo só para leitores de tela. */
   pill?: boolean
 }
 
 export function TextField({ label, error, hint, pill, id, className = '', ...input }: FieldProps & InputHTMLAttributes<HTMLInputElement>) {
   const inputId = id ?? input.name
   const inputStyle = pill
-    ? `rounded-full bg-white/95 px-5 py-3 text-abyss placeholder:text-abyss/45 focus:ring-2 focus:ring-swell ${error ? 'ring-2 ring-red-400' : ''}`
+    ? `field-glass rounded-full border bg-abyss/45 px-5 py-3 text-white backdrop-blur-md placeholder:text-white/45 focus:border-swell/70 focus:bg-abyss/60 focus:ring-2 focus:ring-swell/25 ${
+        error ? 'border-red-400/70' : 'border-white/15'
+      }`
     : `rounded-xl border bg-abyss/60 px-4 py-3 text-white placeholder:text-white/30 focus:border-swell focus:ring-2 focus:ring-swell/25 ${
         error ? 'border-red-400/70' : 'border-white/15'
       }`

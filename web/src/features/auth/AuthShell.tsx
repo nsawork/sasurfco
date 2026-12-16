@@ -18,11 +18,12 @@ export function AuthShell({ title, subtitle, children, footer }: {
   return (
     <main className="relative min-h-full overflow-hidden bg-abyss">
       {/* Foto */}
-      <div aria-hidden="true" className="absolute inset-x-0 top-0 h-80 sm:h-[26rem] lg:inset-0 lg:h-auto">
+      <div aria-hidden="true" className="absolute inset-x-0 top-0 h-[38rem] sm:h-[44rem] lg:inset-0 lg:h-auto">
         <img src={loginPhoto} alt="" className="size-full object-cover object-[60%_center]" />
         {/* Celular: a foto desce até sumir no fundo. Computador: escurece em direção ao painel. */}
-        <div className="absolute inset-0 bg-linear-to-b from-abyss/20 via-abyss/30 to-abyss lg:hidden" />
-        <div className="absolute inset-0 hidden bg-linear-to-r from-transparent via-abyss/35 to-abyss lg:block" />
+        <div className="absolute inset-0 bg-[linear-gradient(180deg,rgb(4_18_31/0.15)_0%,rgb(4_18_31/0.55)_40%,rgb(4_18_31/0.8)_70%,rgb(4_18_31)_100%)] lg:hidden" />
+        {/* Degradê longo: a onda continua visível atrás do formulário, só mais escura. */}
+        <div className="absolute inset-0 hidden bg-[linear-gradient(90deg,transparent_0%,transparent_30%,rgb(4_18_31/0.45)_55%,rgb(4_18_31/0.78)_75%,rgb(4_18_31/0.88)_100%)] lg:block" />
       </div>
 
       <Link
@@ -43,7 +44,7 @@ export function AuthShell({ title, subtitle, children, footer }: {
       </a>
 
       {/* Formulário */}
-      <section className="relative z-10 flex min-h-full flex-col px-5 pt-60 pb-10 sm:pt-80 lg:ml-auto lg:min-h-dvh lg:w-[30rem] lg:justify-center lg:bg-abyss/70 lg:px-12 lg:pt-10 lg:backdrop-blur-sm">
+      <section className="relative z-10 flex min-h-full flex-col px-5 pt-60 pb-10 sm:pt-80 lg:ml-auto lg:min-h-dvh lg:w-[30rem] lg:justify-center lg:px-12 lg:pt-10">
         <div className="mx-auto w-full max-w-sm">
           <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
           {subtitle && <p className="mt-1.5 text-sm text-white/65">{subtitle}</p>}
