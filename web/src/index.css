@@ -98,30 +98,3 @@ body {
   opacity: 1;
   left: calc(100% + 16px);
 }
-
-/* Atribuição do mapa discreta, no tom do app, logo abaixo do botão "Picos". */
-.maplibregl-ctrl-top-right {
-  top: calc(max(1rem, env(safe-area-inset-top)) + 48px);
-}
-.maplibregl-ctrl-attrib {
-  background: rgb(4 18 31 / 0.6) !important;
-  color: rgb(255 255 255 / 0.6);
-  font-size: 10px;
-}
-.maplibregl-ctrl-attrib a {
-  color: rgb(255 255 255 / 0.75) !important;
-}
-.maplibregl-ctrl-attrib-button {
-  filter: invert(1);
-}
-/* Recolhido, o "i" fica pequeno e quase transparente; ao passar o mouse ou abrir, aparece normal. */
-.maplibregl-ctrl-attrib.maplibregl-compact:not(.maplibregl-compact-show) {
-  background: transparent !important;
-  opacity: 0.35;
-  transform: scale(0.8);
-  transform-origin: top right;
-  transition: opacity 0.2s ease;
-}
-.maplibregl-ctrl-attrib.maplibregl-compact:not(.maplibregl-compact-show):hover {
-  opacity: 0.8;
-}

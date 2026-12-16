@@ -1,4 +1,4 @@
-import { AttributionControl, Map as MapLibreMap, Marker, type StyleSpecification } from 'maplibre-gl'
+import { Map as MapLibreMap, Marker, type StyleSpecification } from 'maplibre-gl'
 import { ChevronDown, Clock, Navigation } from 'lucide-react'
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
@@ -92,6 +92,22 @@ function createMarkerElement(spot: Spot, onSelect: (slug: string) => void): HTML
   return button
 }
 
+/** Créditos exigidos pelas licenças das imagens e dos dados do mapa, em uma linha discreta. */
+function MapCredits() {
+  return (
+    <p className="mt-3 text-[10px] leading-none text-white/30">
+      {satelliteConfig.attribution} ·{' '}
+      <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="hover:text-white/60">
+        © OpenStreetMap
+      </a>{' '}
+      ·{' '}
+      <a href="https://openfreemap.org" target="_blank" rel="noopener noreferrer" className="hover:text-white/60">
+        OpenFreeMap
+      </a>
+    </p>
+  )
+}
+
 export function MapPage() {
   const spotsState = useSpots()
   const spots = useMemo(() => (spotsState.status === 'ready' ? spotsState.spots : []), [spotsState])
@@ -130,17 +146,7 @@ export function MapPage() {
       refreshExpiredTiles: false,
     })
     map.touchZoomRotate.disableRotation()
-
-    // Créditos obrigatórios das imagens num botão "i" no topo (embaixo ficariam atrás da navegação).
-    const attribution = new AttributionControl({ compact: true })
-    map.addControl(attribution, 'top-right')
-    map.once('idle', () => {
-      // Começa recolhido: só o "i"; um toque mostra os créditos.
-      // ("idle" = todas as fontes carregadas; antes disso o MapLibre reabre os créditos a cada fonte nova.)
-      const container = map.getContainer().querySelector('.maplibregl-ctrl-attrib')
-      container?.classList.remove('maplibregl-compact-show')
-      container?.removeAttribute('open')
-    })
+    // Os créditos obrigatórios (Esri, OpenStreetMap) ficam numa linha discreta no cartão do pico (MapCredits).
     mapRef.current = map
     return () => {
       map.remove()
@@ -258,6 +264,7 @@ export function MapPage() {
               </span>
             </div>
             {selected.description && <p className="mt-3 text-sm leading-relaxed text-white/80">{selected.description}</p>}
+            <MapCredits />
           </div>
         </section>
       )}
