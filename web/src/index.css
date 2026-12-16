@@ -35,6 +35,42 @@ body {
   -webkit-backdrop-filter: blur(16px) saturate(140%);
 }
 
+/* Menu de baixo: botão central do Mapa num anel neon que "respira". */
+.nav-ring {
+  background: var(--color-abyss);
+  color: rgb(125 211 252 / 0.75);
+  border: 2px solid rgb(56 189 248 / 0.55);
+  box-shadow: 0 0 12px rgb(56 189 248 / 0.4), inset 0 0 10px rgb(56 189 248 / 0.25);
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+.nav-ring.is-active {
+  color: var(--color-swell);
+  border-color: #38bdf8;
+  animation: nav-breathe 3s ease-in-out infinite;
+}
+.nav-ring:hover {
+  color: var(--color-swell);
+  border-color: #38bdf8;
+}
+@keyframes nav-breathe {
+  0%,
+  100% {
+    box-shadow: 0 0 16px rgb(56 189 248 / 0.65), inset 0 0 12px rgb(56 189 248 / 0.35);
+  }
+  50% {
+    box-shadow: 0 0 30px #38bdf8, inset 0 0 18px rgb(56 189 248 / 0.55);
+  }
+}
+/* Ícone do item ativo com um leve brilho azul. */
+.nav-active svg {
+  filter: drop-shadow(0 0 6px rgb(56 189 248 / 0.8));
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-ring.is-active {
+    animation: none;
+  }
+}
+
 /* O preenchimento automático do navegador pinta o campo de azul-claro; aqui ele mantém o vidro escuro. */
 .field-glass:-webkit-autofill,
 .field-glass:-webkit-autofill:hover,

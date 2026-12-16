@@ -249,7 +249,7 @@ export function MapPage() {
 
       {/* Cartão do pico escolhido */}
       {selected && (
-        <section className="absolute inset-x-0 bottom-28 mx-auto max-w-md px-4">
+        <section className="absolute inset-x-0 bottom-32 mx-auto max-w-md px-4">
           <div className="glass rounded-3xl p-5">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
