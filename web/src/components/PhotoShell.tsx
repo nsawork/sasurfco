@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Link } from 'react-router'
+import { Brand } from './Brand'
 // Foto: Jeremy Bishop no Unsplash (Unsplash License: uso livre, inclusive comercial, crédito opcional).
 // https://unsplash.com/photos/barrel-wave-in-newport-beach-iftBhUFfecE
 import loginPhoto from '../assets/login-barrel.jpg'
@@ -29,13 +29,7 @@ export function PhotoShell({ children, overPhoto, withNav = false }: {
         <div className="absolute inset-0 hidden bg-[linear-gradient(90deg,transparent_0%,transparent_30%,rgb(4_18_31/0.45)_55%,rgb(4_18_31/0.78)_75%,rgb(4_18_31/0.88)_100%)] lg:block" />
       </div>
 
-      <Link
-        to="/"
-        className="absolute top-[max(1.25rem,env(safe-area-inset-top))] left-5 z-20 flex items-center gap-2.5 lg:top-8 lg:left-10"
-      >
-        <img src="/favicon.svg" alt="" className="size-9" />
-        <span className="text-xl font-extrabold tracking-tight drop-shadow">SurfCompany</span>
-      </Link>
+      <Brand className="absolute top-[max(1rem,env(safe-area-inset-top))] left-5 z-20 lg:top-7 lg:left-10" />
 
       {overPhoto && <div className="absolute right-[32rem] bottom-28 left-10 z-10 hidden lg:block">{overPhoto}</div>}
 

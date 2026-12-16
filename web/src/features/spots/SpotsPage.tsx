@@ -11,7 +11,7 @@ export function SpotsPage() {
       <PageBackdrop />
 
       <div className="mx-auto max-w-2xl px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-32 lg:pt-12">
-        <p className="text-xs font-bold tracking-widest text-swell uppercase">SurfCompany</p>
+        <p className="text-xs font-bold tracking-widest text-swell uppercase">SaSurfCo</p>
         <h1 className="mt-1 text-3xl font-bold tracking-tight">Picos</h1>
         <p className="mt-1 text-sm text-white/65">Toque em um pico para vê-lo no mapa.</p>
 
