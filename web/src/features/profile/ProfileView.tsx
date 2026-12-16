@@ -1,7 +1,7 @@
 import { CalendarDays, Camera, MapPin, Newspaper, PencilLine, Waves, type LucideIcon } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import { glass, overlapCover, overlapCoverSecond, ProfileBackdrop, profileGrid } from './ProfileBackdrop'
+import { glass, glassFlat, overlapCover, overlapCoverSecond, ProfileBackdrop, profileGrid } from './ProfileBackdrop'
 import { Avatar } from '../../components/ui'
 
 /** Espelha o ProfileDto da API. */
@@ -75,7 +75,7 @@ export function ProfileView({ profile, isOwner, actions }: { profile: Profile; i
           {/* Estatísticas: os números chegam com o registro de sessões */}
           <dl className="mt-4 grid grid-cols-3 gap-3 lg:gap-2">
             {['Sessões', 'Praias', 'Publicações'].map((label) => (
-              <div key={label} className={`rounded-2xl px-2 py-3 text-center lg:bg-white/[0.05] ${glass}`}>
+              <div key={label} className={`rounded-2xl px-2 py-3 text-center lg:bg-white/[0.05] ${glassFlat}`}>
                 <dd className="text-2xl font-bold text-white/45" title="Disponível quando o registro de sessões estiver pronto">
                   —
                 </dd>

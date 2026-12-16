@@ -4,6 +4,13 @@ import coverPhoto from '../../assets/login-barrel.jpg'
 export const glass = 'border border-white/15 bg-white/[0.07] backdrop-blur-md'
 
 /**
+ * Vidro sem desfoque, para cartões que ficam DENTRO de outro cartão de vidro.
+ * Desfoque dentro de desfoque (backdrop-filter aninhado) faz o navegador desenhar sombras
+ * erradas quando outra parte da tela é redesenhada (ex.: ao passar o mouse no menu).
+ */
+export const glassFlat = 'border border-white/15 bg-white/[0.07]'
+
+/**
  * Fundo das telas de perfil: a foto da onda borrada cobrindo a tela e, no topo, a mesma foto nítida
  * (capa de ponta a ponta) que se dissolve no fundo graças a uma máscara de transparência.
  * A altura da capa acompanha a altura da tela, para o conteúdo caber sem rolar.

@@ -42,7 +42,7 @@ export function BottomNav() {
       aria-label="Navegação principal"
       className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-md px-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
     >
-      <ul className="flex items-center justify-between rounded-3xl border border-swell/20 bg-linear-to-b from-deep/70 to-abyss/95 px-3 py-1.5 shadow-2xl shadow-black/50 backdrop-blur-xl">
+      <ul className="flex transform-gpu items-center justify-between rounded-3xl border border-swell/20 bg-linear-to-b from-deep/70 to-abyss/95 px-3 py-1.5 shadow-2xl shadow-black/50 backdrop-blur-xl">
         {LEFT.map((item) => (
           <SideLink key={item.to} {...item} />
         ))}
