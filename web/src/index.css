@@ -299,3 +299,43 @@ body::-webkit-scrollbar {
     animation: none;
   }
 }
+
+/* Régua da nota de juiz (0 a 10): trilho em degradê e bolinha branca com brilho azul. */
+.score-range {
+  appearance: none;
+  height: 28px;
+  background: transparent;
+  cursor: pointer;
+}
+.score-range::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #334155, #38bdf8 60%, #a78bfa);
+}
+.score-range::-moz-range-track {
+  height: 6px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #334155, #38bdf8 60%, #a78bfa);
+}
+.score-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 26px;
+  height: 26px;
+  margin-top: -10px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 14px #38bdf8;
+}
+.score-range::-moz-range-thumb {
+  width: 26px;
+  height: 26px;
+  border: none;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 14px #38bdf8;
+}
+.score-range:focus-visible {
+  outline: 2px solid #7dd3fc;
+  outline-offset: 4px;
+  border-radius: 9999px;
+}

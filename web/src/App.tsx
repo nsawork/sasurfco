@@ -11,6 +11,8 @@ import { WavesPage } from './features/forecast/WavesPage'
 import { MapPage } from './features/map/MapPage'
 import { EditProfilePage } from './features/profile/EditProfilePage'
 import { MyProfilePage, PublicProfilePage } from './features/profile/ProfilePages'
+import { NewSessionPage } from './features/sessions/NewSessionPage'
+import { SessionDetailPage } from './features/sessions/SessionDetailPage'
 import { SpotsPage } from './features/spots/SpotsPage'
 
 // Telas de login/cadastro ocupam a tela toda, sem a barra de navegação.
@@ -35,6 +37,8 @@ export default function App() {
         <Route path="ondas" element={<WavesPage />} />
         <Route path="creditos" element={<CreditsPage />} />
         <Route path="feed" element={<FeedPage />} />
+        <Route path="sessoes/nova" element={<RequireAuth><NewSessionPage /></RequireAuth>} />
+        <Route path="sessoes/:id" element={<SessionDetailPage />} />
 
         <Route path="entrar" element={<LoginPage />} />
         <Route path="cadastro" element={<RegisterPage />} />

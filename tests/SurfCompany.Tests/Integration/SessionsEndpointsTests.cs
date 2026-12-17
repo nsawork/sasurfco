@@ -81,6 +81,19 @@ public sealed class SessionsEndpointsTests(ApiFactory factory) : IClassFixture<A
     }
 
     [Fact]
+    public async Task Legenda_com_acentos_e_emoji_chega_certa_como_o_navegador_envia()
+    {
+        var (client, _) = await LoggedInAsync();
+        var form = Form("maresias", Now.AddHours(-1), caption: null, photos: 0);
+        // O navegador manda os campos de texto do formulário em UTF-8, mas SEM dizer "charset" no cabeçalho.
+        var caption = new ByteArrayContent(System.Text.Encoding.UTF8.GetBytes("Série clássica, ação e tubo 🤙"));
+        form.Add(caption, "caption");
+
+        var session = await (await client.PostAsync("/api/sessions", form)).Content.ReadFromJsonAsync<SessionDto>(ApiJson.Options);
+        Assert.Equal("Série clássica, ação e tubo 🤙", session!.Caption);
+    }
+
+    [Fact]
     public async Task Foto_que_nao_e_imagem_e_recusada_sem_enviar_nada()
     {
         var (client, _) = await LoggedInAsync();
