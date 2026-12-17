@@ -31,6 +31,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     public FakeForecastProvider Forecasts { get; }
 
     protected virtual int AuthPermitPerMinute => 1000;
+    protected virtual int SocialPermitPerMinute => 1000;
 
     public ApiFactory()
     {
@@ -54,6 +55,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("ConnectionStrings:Default", _connectionString);
         builder.UseSetting("Jwt:SigningKey", TestSigningKey);
         builder.UseSetting("RateLimiting:AuthPermitPerMinute", AuthPermitPerMinute.ToString());
+        builder.UseSetting("RateLimiting:SocialPermitPerMinute", SocialPermitPerMinute.ToString());
 
         builder.ConfigureTestServices(services =>
         {

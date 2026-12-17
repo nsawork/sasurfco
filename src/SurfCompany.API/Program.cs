@@ -52,8 +52,9 @@ else
 }
 
 app.UseCors(FrontendCors);
-app.UseRateLimiter();
+// Autenticação antes do limitador: assim a política "social" sabe QUEM é o usuário e conta por pessoa.
 app.UseAuthentication();
+app.UseRateLimiter();
 app.UseAuthorization();
 
 app.MapControllers();
