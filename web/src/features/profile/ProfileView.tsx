@@ -1,9 +1,11 @@
-import { CalendarDays, Camera, MapPin, Newspaper, PencilLine, Waves, type LucideIcon } from 'lucide-react'
+import { CalendarDays, Camera, MapPin, PencilLine, Plus, UserPlus, Waves, type LucideIcon } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { PhotoShell } from '../../components/PhotoShell'
 import { Avatar } from '../../components/ui'
 import { glass, glassFlat, overlapCover, overlapCoverSecond, ProfileBackdrop, profileGrid } from './ProfileBackdrop'
+import { FriendRequests, RelationshipButtons, SessionGrid, SpotsVisited } from './ProfileSocial'
+import { useProfileData, type UserStats } from './useProfileData'
 
 /** Espelha o ProfileDto da API. */
 export interface Profile {
@@ -14,13 +16,7 @@ export interface Profile {
   memberSinceUtc: string
 }
 
-type Tab = 'sessoes' | 'praias' | 'publicacoes'
-
-const TABS: { id: Tab; label: string; icon: LucideIcon; empty: string }[] = [
-  { id: 'sessoes', label: 'Sessões', icon: Waves, empty: 'Nenhuma sessão registrada ainda.' },
-  { id: 'praias', label: 'Praias', icon: MapPin, empty: 'As praias aparecem aqui conforme as sessões forem registradas.' },
-  { id: 'publicacoes', label: 'Posts', icon: Newspaper, empty: 'Nenhuma publicação ainda.' },
-]
+type Tab = 'sessoes' | 'praias' | 'pedidos'
 
 const memberSince = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' })
 
@@ -32,31 +28,33 @@ interface ViewProps {
 
 /**
  * Perfil.
- * Celular: capa da onda que se dissolve num fundo borrado, conteúdo em cartões de vidro.
- * Computador: o mesmo fundo do login, com o perfil no painel da direita
- * e as sessões em cartões sobre a foto.
+ * Celular: capa da onda que se dissolve no fundo, conteúdo em cartões de vidro.
+ * Computador: o mesmo fundo do login, com o perfil no painel da direita e as sessões em cartões sobre a foto.
  */
 export function ProfileView(props: ViewProps) {
   const [tab, setTab] = useState<Tab>('sessoes')
+  const profileData = useProfileData(props.profile.username, props.isOwner)
+  const shared = { ...props, ...profileData, tab, onTab: setTab }
 
   return (
     <div className="page-in relative isolate min-h-full overflow-hidden">
       <main className="lg:hidden">
-        <MobileLayout {...props} tab={tab} onTab={setTab} />
+        <MobileLayout {...shared} />
       </main>
       <div className="hidden min-h-full lg:block">
-        <DesktopLayout {...props} tab={tab} onTab={setTab} />
+        <DesktopLayout {...shared} />
       </div>
     </div>
   )
 }
 
-interface LayoutProps extends ViewProps {
+interface LayoutProps extends ViewProps, ReturnType<typeof useProfileData> {
   tab: Tab
   onTab(tab: Tab): void
 }
 
-function MobileLayout({ profile, isOwner, actions, tab, onTab }: LayoutProps) {
+function MobileLayout(props: LayoutProps) {
+  const { profile, isOwner, data } = props
   return (
     <>
       <ProfileBackdrop />
@@ -64,15 +62,18 @@ function MobileLayout({ profile, isOwner, actions, tab, onTab }: LayoutProps) {
         <div className={overlapCover}>
           <div className="flex items-end justify-between gap-3">
             <ProfileAvatar profile={profile} isOwner={isOwner} size={96} />
-            <div className="flex gap-2 pb-1">
-              <ProfileButtons isOwner={isOwner} actions={actions} />
+            <div className="flex flex-wrap justify-end gap-2 pb-1">
+              <ProfileButtons {...props} />
             </div>
           </div>
           <Identity profile={profile} isOwner={isOwner} />
-          <Stats className="mt-4" />
+          <Stats stats={data?.stats ?? null} className="mt-4" />
         </div>
         <div className={overlapCoverSecond}>
-          <TabsPanel isOwner={isOwner} tab={tab} onTab={onTab} className="mt-4" />
+          <TabButtons {...props} className={`mt-4 rounded-2xl ${glass}`} />
+          <div role="tabpanel" className={`mt-4 rounded-2xl p-3 ${glass}`}>
+            <TabContent {...props} />
+          </div>
         </div>
       </div>
     </>
@@ -81,38 +82,66 @@ function MobileLayout({ profile, isOwner, actions, tab, onTab }: LayoutProps) {
 
 /**
  * Computador: o mesmo fundo do login (PhotoShell). O perfil fica no painel da direita, no lugar
- * do formulário de entrar, e as sessões aparecem em cartões de vidro sobre a parte de baixo da foto.
+ * do formulário de entrar, e as sessões aparecem em cartões sobre a parte de baixo da foto.
  */
-function DesktopLayout({ profile, isOwner, actions, tab, onTab }: LayoutProps) {
+function DesktopLayout(props: LayoutProps) {
+  const { profile, isOwner, data } = props
+  const card = 'rounded-3xl border border-white/15 bg-abyss/55 backdrop-blur-md'
   return (
-    <PhotoShell withNav overPhoto={<SessionsOverPhoto isOwner={isOwner} tab={tab} onTab={onTab} />}>
+    <PhotoShell
+      withNav
+      overPhoto={
+        <div>
+          <TabButtons {...props} className={`inline-flex w-[30rem] max-w-full rounded-2xl ${card}`} />
+          <div role="tabpanel" className={`no-scrollbar mt-3 max-h-[42vh] overflow-y-auto p-3 ${card}`}>
+            <TabContent {...props} />
+          </div>
+        </div>
+      }
+    >
       <ProfileAvatar profile={profile} isOwner={isOwner} size={96} neon />
       <Identity profile={profile} isOwner={isOwner} large />
-      <Stats className="mt-6" />
-      <div className="mt-4 flex gap-2 [&>*]:flex-1 [&>*]:justify-center">
-        <ProfileButtons isOwner={isOwner} actions={actions} />
+      <Stats stats={data?.stats ?? null} className="mt-6" />
+      <div className="mt-4 flex flex-wrap gap-2 [&>*]:flex-1 [&>*]:justify-center">
+        <ProfileButtons {...props} />
       </div>
     </PhotoShell>
   )
 }
 
-/** Abas e cartões de sessões sobre a foto (computador). */
-function SessionsOverPhoto({ isOwner, tab, onTab }: { isOwner: boolean; tab: Tab; onTab(tab: Tab): void }) {
-  const activeTab = TABS.find((t) => t.id === tab)!
-  const card = 'rounded-3xl border border-white/15 bg-abyss/55 backdrop-blur-md'
+/** O que aparece dentro da aba escolhida. */
+function TabContent({ tab, isOwner, data, reload }: LayoutProps) {
+  if (!data) return <div className="h-32" aria-busy="true" />
+
+  if (tab === 'praias') {
+    return data.sessions.length ? <SpotsVisited sessions={data.sessions} /> : <Empty icon={MapPin} text="As praias aparecem aqui conforme as sessões forem registradas." />
+  }
+  if (tab === 'pedidos') {
+    return data.requests.length ? (
+      <FriendRequests requests={data.requests} onChanged={reload} />
+    ) : (
+      <Empty icon={UserPlus} text="Nenhum pedido de amizade agora." />
+    )
+  }
+  return data.sessions.length ? (
+    <SessionGrid sessions={data.sessions} />
+  ) : (
+    <Empty icon={Waves} text={isOwner ? 'Você ainda não registrou nenhuma sessão.' : 'Nenhuma sessão publicada ainda.'}>
+      {isOwner && (
+        <Link to="/sessoes/nova" className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-sky-500 px-4 py-2 text-sm font-bold hover:bg-sky-400">
+          <Plus className="size-4" /> Registrar sessão
+        </Link>
+      )}
+    </Empty>
+  )
+}
+
+function Empty({ icon: Icon, text, children }: { icon: LucideIcon; text: string; children?: ReactNode }) {
   return (
-    <div>
-      <TabButtons tab={tab} onTab={onTab} className={`inline-flex w-[26rem] max-w-full ${card} rounded-2xl`} />
-      <div className="mt-3 grid grid-cols-3 gap-4">
-        <div role="tabpanel" className={`flex h-40 flex-col items-center justify-center px-4 text-center ${card}`}>
-          <activeTab.icon className="size-7 text-swell/80" />
-          <p className="mt-2 text-sm text-white/75">{activeTab.empty}</p>
-          {isOwner && tab === 'sessoes' && <p className="mt-0.5 text-xs text-white/45">Em breve.</p>}
-        </div>
-        {/* Lugares das próximas sessões */}
-        <div aria-hidden="true" className="h-40 rounded-3xl border border-dashed border-white/15 bg-abyss/20" />
-        <div aria-hidden="true" className="h-40 rounded-3xl border border-dashed border-white/10 bg-abyss/10" />
-      </div>
+    <div className="flex flex-col items-center justify-center px-4 py-8 text-center">
+      <Icon className="size-8 text-swell/70" />
+      <p className="mt-3 text-sm text-white/70">{text}</p>
+      {children}
     </div>
   )
 }
@@ -153,15 +182,18 @@ function Identity({ profile, isOwner, large }: { profile: Profile; isOwner: bool
   )
 }
 
-/** Estatísticas: os números chegam com o registro de sessões. */
-function Stats({ className = '' }: { className?: string }) {
+/** Números do perfil. */
+function Stats({ stats, className = '' }: { stats: UserStats | null; className?: string }) {
+  const items: [string, number | undefined][] = [
+    ['Sessões', stats?.sessions],
+    ['Seguidores', stats?.followers],
+    ['Amigos', stats?.friends],
+  ]
   return (
     <dl className={`grid grid-cols-3 gap-2 ${className}`}>
-      {['Sessões', 'Praias', 'Publicações'].map((label) => (
+      {items.map(([label, value]) => (
         <div key={label} className={`rounded-2xl px-2 py-3 text-center ${glassFlat}`}>
-          <dd className="text-2xl font-bold text-white/45" title="Disponível quando o registro de sessões estiver pronto">
-            —
-          </dd>
+          <dd className={`font-display text-2xl font-bold tabular-nums ${value == null ? 'text-white/45' : ''}`}>{value ?? '—'}</dd>
           <dt className="mt-1 text-xs text-white/60">{label}</dt>
         </div>
       ))}
@@ -169,10 +201,17 @@ function Stats({ className = '' }: { className?: string }) {
   )
 }
 
-function TabButtons({ tab, onTab, className = '' }: { tab: Tab; onTab(tab: Tab): void; className?: string }) {
+function TabButtons({ tab, onTab, isOwner, data, className = '' }: LayoutProps & { className?: string }) {
+  const tabs: { id: Tab; label: string; icon: LucideIcon }[] = [
+    { id: 'sessoes', label: 'Sessões', icon: Waves },
+    { id: 'praias', label: 'Praias', icon: MapPin },
+  ]
+  const requests = data?.requests.length ?? 0
+  if (isOwner) tabs.push({ id: 'pedidos', label: requests ? `Pedidos (${requests})` : 'Pedidos', icon: UserPlus })
+
   return (
     <div role="tablist" className={`flex gap-1 p-1 ${className}`}>
-      {TABS.map(({ id, label, icon: Icon }) => (
+      {tabs.map(({ id, label, icon: Icon }) => (
         <button
           key={id}
           role="tab"
@@ -191,36 +230,17 @@ function TabButtons({ tab, onTab, className = '' }: { tab: Tab; onTab(tab: Tab):
   )
 }
 
-function TabsPanel({ isOwner, tab, onTab, className = '' }: { isOwner: boolean; tab: Tab; onTab(tab: Tab): void; className?: string }) {
-  const activeTab = TABS.find((t) => t.id === tab)!
-  return (
-    <div className={`flex flex-col ${className}`}>
-      <TabButtons tab={tab} onTab={onTab} className={`rounded-2xl ${glass}`} />
-
-      <div
-        role="tabpanel"
-        className={`mt-4 flex flex-1 flex-col items-center justify-center rounded-2xl px-6 py-10 text-center ${glass}`}
-      >
-        <activeTab.icon className="size-8 text-swell/70" />
-        <p className="mt-3 text-sm text-white/70">{activeTab.empty}</p>
-        {isOwner && tab === 'sessoes' && <p className="mt-1 text-xs text-white/45">O registro de sessões chega em breve.</p>}
-      </div>
-    </div>
-  )
-}
-
-function ProfileButtons({ isOwner, actions }: { isOwner: boolean; actions?: ReactNode }) {
+function ProfileButtons({ profile, isOwner, actions, data, reload }: LayoutProps) {
+  if (!isOwner) return <RelationshipButtons username={profile.username} relationship={data?.relationship ?? null} onChanged={reload} />
   return (
     <>
-      {isOwner && (
-        <Link
-          to="/perfil/editar"
-          className="flex items-center gap-1.5 rounded-full bg-linear-to-r from-sky-400 to-sky-500 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-sky-500/25 hover:from-sky-300 hover:to-sky-400"
-        >
-          <PencilLine className="size-4" />
-          Editar perfil
-        </Link>
-      )}
+      <Link
+        to="/perfil/editar"
+        className="flex items-center gap-1.5 rounded-full bg-linear-to-r from-sky-400 to-sky-500 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-sky-500/25 hover:from-sky-300 hover:to-sky-400"
+      >
+        <PencilLine className="size-4" />
+        Editar perfil
+      </Link>
       {actions}
     </>
   )
