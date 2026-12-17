@@ -186,7 +186,8 @@ public sealed class ForecastService(
                 h.SwellHeightM, h.SwellPeriodS, h.SwellDirectionDeg,
                 h.WindSpeedKmh, h.WindDirectionDeg, h.WindGustKmh,
                 seaLevel[i] is { } level ? Math.Round(level, 2) : null,
-                WaveEnergy.JoulesPerSquareMeter(h.WaveHeightM)))
+                WaveEnergy.JoulesPerSquareMeter(h.WaveHeightM),
+                WindRelation.Classify(h.WindDirectionDeg, spot.BeachFacingDeg)))
             .Where(h => h.TimeUtc >= from)
             .ToList();
 

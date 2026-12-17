@@ -5,7 +5,7 @@ import { Compass } from '../forecast/Compass'
 import { tideAt } from '../forecast/tide'
 import { TideClock } from '../forecast/TideClock'
 import type { ForecastHour, MapForecast, TideExtreme } from '../forecast/forecastApi'
-import { cardinal, formatHour, formatNumber, niceScale } from '../forecast/forecastFormat'
+import { WIND_KINDS, cardinal, formatHour, formatNumber, niceScale } from '../forecast/forecastFormat'
 import type { Spot } from '../spots/useSpots'
 
 interface Props {
@@ -85,7 +85,14 @@ export function SpotForecastCard(props: Props) {
                 </dd>
               </div>
               <div>
-                <dt className="text-[11px] font-bold tracking-widest text-orange-300 uppercase">● Vento</dt>
+                <dt className="text-[11px] font-bold tracking-widest text-orange-300 uppercase">
+                  ● Vento{' '}
+                  {hour?.windKind && (
+                    <span title={WIND_KINDS[hour.windKind].hint} className={`font-semibold tracking-normal normal-case ${WIND_KINDS[hour.windKind].className}`}>
+                      {WIND_KINDS[hour.windKind].label}
+                    </span>
+                  )}
+                </dt>
                 <dd className="min-h-10 font-semibold lg:min-h-0 lg:truncate lg:whitespace-nowrap">
                   {hour ? `${formatNumber(hour.windSpeedKmh, 0)} km/h · ${cardinal(hour.windDirectionDeg)} · raj. ${formatNumber(hour.windGustKmh, 0)}` : '…'}
                 </dd>

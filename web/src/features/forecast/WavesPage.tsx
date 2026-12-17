@@ -1,12 +1,12 @@
 import { Star, Waves, Wind } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import { PageBackdrop } from '../../components/PageBackdrop'
 import { useFavorites } from '../spots/useFavorites'
 import { useSpots, type Spot } from '../spots/useSpots'
 import { DirectionArrow } from './ForecastBits'
 import { useSpotForecast, type ForecastHour, type TideExtreme } from './forecastApi'
-import { cardinal, formatHour, formatNumber } from './forecastFormat'
+import { WIND_KINDS, cardinal, formatHour, formatNumber } from './forecastFormat'
 import { tideAt } from './tide'
 import { EnergyChart } from './EnergyChart'
 import { TideChart } from './TideChart'
@@ -105,7 +105,20 @@ export function WavesPage() {
             <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
               <Detail label="Período · direção" value={`${formatNumber(hour.wavePeriodS, 0)} s · ${cardinal(hour.waveDirectionDeg)}`} degrees={hour.waveDirectionDeg} />
               <Detail label="Swell" value={`${formatNumber(hour.swellHeightM)} m · ${formatNumber(hour.swellPeriodS, 0)} s`} degrees={hour.swellDirectionDeg} />
-              <Detail label="Vento" value={`${formatNumber(hour.windSpeedKmh, 0)} km/h · ${cardinal(hour.windDirectionDeg)}`} degrees={hour.windDirectionDeg} />
+              <Detail
+                label={
+                  <>
+                    Vento{' '}
+                    {hour.windKind && (
+                      <span title={WIND_KINDS[hour.windKind].hint} className={`tracking-normal normal-case ${WIND_KINDS[hour.windKind].className}`}>
+                        {WIND_KINDS[hour.windKind].label}
+                      </span>
+                    )}
+                  </>
+                }
+                value={`${formatNumber(hour.windSpeedKmh, 0)} km/h · ${cardinal(hour.windDirectionDeg)}`}
+                degrees={hour.windDirectionDeg}
+              />
               <Detail label="Rajadas" value={`${formatNumber(hour.windGustKmh, 0)} km/h`} degrees={null} />
               <Detail
                 label="Maré estimada"
@@ -147,7 +160,7 @@ export function WavesPage() {
   )
 }
 
-function Detail({ label, value, degrees, labelClass = 'text-white/55' }: { label: string; value: string; degrees: number | null; labelClass?: string }) {
+function Detail({ label, value, degrees, labelClass = 'text-white/55' }: { label: ReactNode; value: string; degrees: number | null; labelClass?: string }) {
   return (
     <div className="min-w-0 rounded-2xl border border-white/12 bg-abyss/50 px-4 py-3">
       <p className={`truncate text-[11px] font-semibold tracking-wide uppercase ${labelClass}`}>{label}</p>
@@ -170,6 +183,7 @@ function WindStrip({ hours }: { hours: ForecastHour[] }) {
             <span>{formatHour(h.timeUtc).slice(0, 2)}h</span>
             <DirectionArrow degrees={h.windDirectionDeg} className="my-0.5 size-3.5 text-swell" />
             <span className="font-semibold text-white/80">{formatNumber(h.windSpeedKmh, 0)}</span>
+            {h.windKind && <span className={`text-[9px] ${WIND_KINDS[h.windKind].className}`}>{WIND_KINDS[h.windKind].label}</span>}
           </div>
         ))}
     </div>
@@ -179,6 +193,13 @@ function WindStrip({ hours }: { hours: ForecastHour[] }) {
       {row(12, 'flex sm:hidden')}
       {row(6, 'hidden sm:flex')}
       <p className="mt-1 text-[10px] text-white/40">Vento em km/h · a seta aponta para onde ele sopra.</p>
+      <p className="mt-0.5 flex flex-wrap gap-x-3 text-[10px] text-white/45">
+        {Object.values(WIND_KINDS).map((k) => (
+          <span key={k.label}>
+            <b className={`font-semibold ${k.className}`}>{k.hint.split(':')[0]}</b>:{k.hint.slice(k.hint.indexOf(':') + 1)}
+          </span>
+        ))}
+      </p>
     </>
   )
 }

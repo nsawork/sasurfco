@@ -1,3 +1,5 @@
+import type { WindKind } from './forecastApi'
+
 const CARDINALS = ['N', 'NNE', 'NE', 'ENE', 'L', 'ESE', 'SE', 'SSE', 'S', 'SSO', 'SO', 'OSO', 'O', 'ONO', 'NO', 'NNO']
 
 /** Graus (de onde vem) → ponto cardeal em português (ex.: 171 → "S"). */
@@ -28,3 +30,10 @@ export function niceScale(maxHeight: number) {
 /** Hora no fuso de quem está vendo (ex.: "15:00"). */
 export const formatHour = (iso: string) => hourFormat.format(new Date(iso))
 export const formatDay = (iso: string) => dayFormat.format(new Date(iso))
+
+/** Gíria do surf para o vento em relação à praia: nome, cor e explicação curta. */
+export const WIND_KINDS: Record<WindKind, { label: string; className: string; hint: string }> = {
+  terral: { label: 'terral', className: 'text-emerald-300', hint: 'Terral: vem da terra e sopra para o mar, contra a onda. Segura a onda e deixa ela lisa (o melhor).' },
+  lateral: { label: 'lateral', className: 'text-amber-300', hint: 'Lateral: sopra de lado, ao longo da praia. Deixa a onda um pouco mexida.' },
+  maral: { label: 'maral', className: 'text-rose-300', hint: 'Maral: vem do mar, no mesmo sentido das ondas. Bagunça a onda.' },
+}

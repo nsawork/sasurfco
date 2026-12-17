@@ -1,3 +1,5 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using SurfCompany.API.Auth;
 using SurfCompany.API.ErrorHandling;
 using SurfCompany.Application;
@@ -7,7 +9,9 @@ using SurfCompany.Infrastructure;
 var builder = WebApplication.CreateBuilder(args);
 
 // ---- Serviços (injeção de dependência) ----
-builder.Services.AddControllers();
+// Enums viram texto no JSON ("terral" em vez de 0): mais fácil de ler no front e na documentação.
+builder.Services.AddControllers()
+    .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase)));
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();

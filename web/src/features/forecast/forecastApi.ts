@@ -17,7 +17,11 @@ export interface ForecastHour {
   seaLevelM: number | null
   /** Energia das ondas em joules por m² (calculada na API a partir da altura). */
   energyJm2: number | null
+  /** Vento em relação à praia (gíria do surf), calculado na API. */
+  windKind: WindKind | null
 }
+
+export type WindKind = 'terral' | 'lateral' | 'maral'
 
 /** Uma cheia (isHigh) ou seca estimada. */
 export interface TideExtreme {

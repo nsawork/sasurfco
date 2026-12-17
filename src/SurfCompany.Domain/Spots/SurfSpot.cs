@@ -30,6 +30,12 @@ public class SurfSpot : Entity
     public double? ForecastLatitude { get; private set; }
     public double? ForecastLongitude { get; private set; }
 
+    /// <summary>
+    /// Para onde a praia "olha" (de frente para o mar), em graus: 0 = norte, 90 = leste, 180 = sul.
+    /// Serve para dizer se o vento é terral, lateral ou maral.
+    /// </summary>
+    public double? BeachFacingDeg { get; private set; }
+
     public double ForecastPointLatitude => ForecastLatitude ?? Latitude;
     public double ForecastPointLongitude => ForecastLongitude ?? Longitude;
 

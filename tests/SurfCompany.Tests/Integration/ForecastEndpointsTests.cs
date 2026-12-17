@@ -11,7 +11,7 @@ public sealed class ForecastEndpointsTests(ApiFactory factory) : IClassFixture<A
     [Fact]
     public async Task Previsao_do_pico_comeca_na_hora_atual_e_traz_os_dados()
     {
-        var forecast = await _client.GetFromJsonAsync<SpotForecastDto>("/api/spots/maresias/forecast?days=2");
+        var forecast = await _client.GetFromJsonAsync<SpotForecastDto>("/api/spots/maresias/forecast?days=2", ApiJson.Options);
 
         Assert.NotNull(forecast);
         Assert.Equal("maresias", forecast.Slug);
@@ -40,7 +40,7 @@ public sealed class ForecastEndpointsTests(ApiFactory factory) : IClassFixture<A
     [Fact]
     public async Task Mapa_traz_todos_os_picos_com_as_alturas_alinhadas_as_horas()
     {
-        var map = await _client.GetFromJsonAsync<MapForecastDto>("/api/forecast/map?hours=12");
+        var map = await _client.GetFromJsonAsync<MapForecastDto>("/api/forecast/map?hours=12", ApiJson.Options);
 
         Assert.NotNull(map);
         Assert.Equal(12, map.TimesUtc.Count);
@@ -64,7 +64,7 @@ public sealed class ForecastEndpointsTests(ApiFactory factory) : IClassFixture<A
     {
         await _client.GetAsync("/api/spots/itamambuca/forecast");
 
-        var history = await _client.GetFromJsonAsync<SpotForecastDto>("/api/spots/itamambuca/forecast/history?days=1");
+        var history = await _client.GetFromJsonAsync<SpotForecastDto>("/api/spots/itamambuca/forecast/history?days=1", ApiJson.Options);
 
         Assert.NotNull(history);
         Assert.All(history.Hours, h => Assert.True(h.TimeUtc <= DateTime.UtcNow));
@@ -115,7 +115,7 @@ public sealed class ForecastProviderDownTests(ApiFactory factory) : IClassFixtur
         factory.Clock.Offset = TimeSpan.FromHours(2); // a previsão guardada passou do prazo de 1 h
         try
         {
-            var forecast = await _client.GetFromJsonAsync<SpotForecastDto>("/api/spots/maresias/forecast");
+            var forecast = await _client.GetFromJsonAsync<SpotForecastDto>("/api/spots/maresias/forecast", ApiJson.Options);
 
             Assert.NotNull(forecast);
             Assert.True(forecast.IsStale);

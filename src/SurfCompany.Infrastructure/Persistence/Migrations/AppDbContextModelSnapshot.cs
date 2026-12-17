@@ -245,6 +245,9 @@ namespace SurfCompany.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<double?>("BeachFacingDeg")
+                        .HasColumnType("float");
+
                     b.Property<string>("Country")
                         .IsRequired()
                         .HasMaxLength(80)
@@ -295,6 +298,7 @@ namespace SurfCompany.Infrastructure.Persistence.Migrations
                         new
                         {
                             Id = new Guid("8f6d2a1e-0b1c-4c5e-9a10-000000000003"),
+                            BeachFacingDeg = 180.0,
                             Country = "Brasil",
                             CreatedAtUtc = new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Utc),
                             Latitude = -23.793113900000002,
@@ -306,6 +310,7 @@ namespace SurfCompany.Infrastructure.Persistence.Migrations
                         new
                         {
                             Id = new Guid("8f6d2a1e-0b1c-4c5e-9a10-000000000004"),
+                            BeachFacingDeg = 110.0,
                             Country = "Brasil",
                             CreatedAtUtc = new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Utc),
                             Latitude = -23.401146900000001,
@@ -317,6 +322,7 @@ namespace SurfCompany.Infrastructure.Persistence.Migrations
                         new
                         {
                             Id = new Guid("8f6d2a1e-0b1c-4c5e-9a10-000000000005"),
+                            BeachFacingDeg = 95.0,
                             Country = "Brasil",
                             CreatedAtUtc = new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Utc),
                             ForecastLatitude = -27.640000000000001,
@@ -330,6 +336,7 @@ namespace SurfCompany.Infrastructure.Persistence.Migrations
                         new
                         {
                             Id = new Guid("8f6d2a1e-0b1c-4c5e-9a10-000000000006"),
+                            BeachFacingDeg = 170.0,
                             Country = "Brasil",
                             CreatedAtUtc = new DateTime(2026, 12, 15, 0, 0, 0, 0, DateTimeKind.Utc),
                             Latitude = -22.9359818,

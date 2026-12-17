@@ -29,7 +29,8 @@ public sealed record ForecastHourDto(
     double? WindDirectionDeg,
     double? WindGustKmh,
     double? SeaLevelM,
-    double? EnergyJm2);
+    double? EnergyJm2,
+    WindKind? WindKind);
 
 /// <summary>
 /// Previsão de um pico. IsStale = o provedor falhou e estes são os últimos dados guardados.
