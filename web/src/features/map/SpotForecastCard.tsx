@@ -36,13 +36,13 @@ export function SpotForecastCard(props: Props) {
   const tide = selectedTime ? tideAt(props.tides, selectedTime) : null
 
   return (
-    <div className="glass rounded-[26px] p-4 shadow-2xl shadow-black/40 lg:px-6 lg:py-5">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:gap-4">
+    <div className="glass rounded-[24px] p-3.5 shadow-2xl shadow-black/40 lg:rounded-[26px] lg:px-6 lg:py-5">
+      <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:gap-4">
         {/* Pico */}
         <div className="flex items-start justify-between gap-3 lg:w-44 lg:shrink-0 lg:flex-col lg:justify-start">
           <div className="min-w-0">
-            <h1 className="truncate text-2xl font-bold tracking-tight">{spot.name}</h1>
-            <p className="truncate text-sm text-white/60">{spot.region}</p>
+            <h1 className="truncate text-xl font-bold tracking-tight lg:text-2xl">{spot.name}</h1>
+            <p className="truncate text-xs text-white/60 lg:text-sm">{spot.region}</p>
           </div>
           {props.canFavorite && (
             <button
@@ -50,9 +50,9 @@ export function SpotForecastCard(props: Props) {
               onClick={props.onToggleFavorite}
               aria-pressed={props.isFavorite}
               aria-label={props.isFavorite ? 'Tirar dos favoritos' : 'Marcar como favorito'}
-              className="grid size-10 shrink-0 place-items-center rounded-full bg-white/10 transition hover:bg-white/20"
+              className="grid size-8 shrink-0 place-items-center rounded-full bg-white/10 transition hover:bg-white/20 lg:size-10"
             >
-              <Star className={`size-5 ${props.isFavorite ? 'fill-amber-300 text-amber-300' : 'text-white/70'}`} />
+              <Star className={`size-4 lg:size-5 ${props.isFavorite ? 'fill-amber-300 text-amber-300' : 'text-white/70'}`} />
             </button>
           )}
         </div>
@@ -61,19 +61,19 @@ export function SpotForecastCard(props: Props) {
         {forecastError ? (
           <p className="rounded-xl bg-white/5 px-3 py-2.5 text-sm text-white/70 lg:flex-1">{forecastError}</p>
         ) : (
-          <NowConditions hour={hour} tide={tide} when={whenLabel(selectedTime, hourIndex)} />
+          <NowConditions hour={hour} tide={tide} when={whenLabel(selectedTime, hourIndex)} compactOnPhone />
         )}
 
         {/* Próximas 24 h: tocar ou arrastar escolhe a hora */}
         {times.length > 1 && (
           <div className="min-w-0 lg:flex-1">
-            <p className="mb-1 text-[11px] font-bold tracking-widest text-white/50 uppercase">Próximas 24 h</p>
-            <MiniChart heights={heights} times={times} index={hourIndex} onChange={onHourChange} />
+            <p className="mb-1 hidden text-[11px] font-bold tracking-widest text-white/50 uppercase lg:block">Próximas 24 h</p>
+            <MiniChart heights={heights} times={times} index={hourIndex} onChange={onHourChange} compactOnPhone />
           </div>
         )}
       </div>
 
-      <div className="mt-3 flex items-center justify-between gap-3 border-t border-white/10 pt-3">
+      <div className="mt-2 flex items-center justify-between gap-3 border-t border-white/10 pt-2 lg:mt-3 lg:pt-3">
         <div className="flex min-w-0 items-center gap-3">
           {mapForecast?.isStale && <p className="text-[11px] text-amber-200/80">Previsão pode estar desatualizada.</p>}
         </div>

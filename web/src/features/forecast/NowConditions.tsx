@@ -9,6 +9,11 @@ interface Props {
   tide: TideState | null
   /** Texto da hora mostrada: "agora" ou "qui, 14:00". */
   when: string
+  /**
+   * Versão enxuta no celular (cartão do mapa): reloginhos pequenos ao lado do número e textos menores,
+   * para o cartão cobrir menos o mapa. No computador não muda nada.
+   */
+  compactOnPhone?: boolean
 }
 
 /**
@@ -16,38 +21,46 @@ interface Props {
  * vento e maré. Usado no cartão do mapa e no "Hoje" da página Ondas.
  * Larguras fixas: trocar de hora muda os números, mas nada muda de tamanho.
  */
-export function NowConditions({ hour, tide, when }: Props) {
+export function NowConditions({ hour, tide, when, compactOnPhone = false }: Props) {
+  const c = compactOnPhone
+  // Classes que só mudam no celular; a partir de "lg" (computador) as duas versões são iguais.
+  const layout = c ? 'grid-cols-[1fr_auto_auto] gap-x-2.5 gap-y-2.5' : 'grid-cols-3 gap-x-3 gap-y-3'
+  const dial = c ? '[&_svg]:size-14' : '[&_svg]:size-24'
+  const label = c ? 'text-[9.5px]' : 'text-[11px]'
+  const value = c ? 'text-[12.5px] whitespace-nowrap' : 'min-h-10 text-sm'
+
   return (
     // Celular: ondas em cima; embaixo, bússola em cima do Swell e relógio de maré em cima da Maré (colunas alinhadas).
+    // Celular compacto: ondas, bússola e relógio numa linha só, textos embaixo.
     // Computador: tudo numa linha (ondas, bússola, relógio, textos).
-    <div className="grid grid-cols-3 items-center gap-x-3 gap-y-3 lg:flex lg:flex-nowrap lg:gap-x-4 lg:border-l lg:border-white/10 lg:pl-6">
-      <div className="col-span-3 whitespace-nowrap lg:w-36 lg:shrink-0">
-        <p className="text-[11px] font-bold tracking-widest text-white/50 uppercase">Ondas · {when}</p>
-        <p className="font-display text-5xl leading-none font-semibold tracking-tight">
+    <div className={`grid items-center ${layout} lg:flex lg:flex-nowrap lg:gap-x-4 lg:border-l lg:border-white/10 lg:pl-6`}>
+      <div className={`whitespace-nowrap lg:col-span-1 lg:w-36 lg:shrink-0 ${c ? '' : 'col-span-3'}`}>
+        <p className={`${label} font-bold tracking-widest text-white/50 uppercase lg:text-[11px]`}>Ondas · {when}</p>
+        <p className={`font-display leading-none font-semibold tracking-tight lg:text-5xl ${c ? 'text-[2.6rem]' : 'text-5xl'}`}>
           {hour ? formatNumber(hour.waveHeightM) : '…'}
           <span className="ml-1 text-lg font-medium text-white/55">m</span>
         </p>
-        <p className="mt-1 text-xs text-white/60 tabular-nums">
+        <p className={`mt-1 text-white/60 tabular-nums lg:text-xs ${c ? 'text-[11px]' : 'text-xs'}`}>
           {hour ? `${formatNumber(hour.wavePeriodS, 0)} s · ${cardinal(hour.waveDirectionDeg)} · ` : ''}
           {hour && <span className="text-violet-200/90">{formatNumber(hour.energyJm2, 0)} J/m²</span>}
         </p>
       </div>
-      {/* No celular os reloginhos ficam maiores (96 px); no computador, 80 px. */}
-      <div className="[&_svg]:size-24 lg:[&_svg]:size-20">
+      {/* Reloginhos: 96 px no "Hoje" do celular, 56 px no cartão compacto, 80 px no computador. */}
+      <div className={`${dial} lg:[&_svg]:size-20`}>
         <Compass swellFromDeg={hour?.swellDirectionDeg ?? hour?.waveDirectionDeg ?? null} windFromDeg={hour?.windDirectionDeg ?? null} size={80} />
       </div>
-      <div className="col-start-3 [&_svg]:size-24 lg:[&_svg]:size-20">
+      <div className={`${dial} lg:[&_svg]:size-20 ${c ? '' : 'col-start-3'}`}>
         <TideClock angle={tide?.angle ?? null} size={80} />
       </div>
-      <dl className="col-span-3 grid min-w-0 grid-cols-3 gap-x-3 gap-y-2 text-sm tabular-nums lg:w-36 lg:shrink-0 lg:grid-cols-1">
-        <div>
-          <dt className="text-[11px] font-bold tracking-widest text-cyan-300 uppercase">● Swell</dt>
-          <dd className="min-h-10 font-semibold lg:min-h-0 lg:truncate lg:whitespace-nowrap">
+      <dl className={`col-span-3 grid min-w-0 grid-cols-3 gap-x-3 gap-y-2 tabular-nums lg:w-36 lg:shrink-0 lg:grid-cols-1 lg:text-sm`}>
+        <div className="min-w-0">
+          <dt className={`${label} font-bold tracking-widest text-cyan-300 uppercase lg:text-[11px]`}>● Swell</dt>
+          <dd className={`${value} font-semibold lg:min-h-0 lg:truncate lg:text-sm lg:whitespace-nowrap`}>
             {hour ? `${formatNumber(hour.swellHeightM)} m · ${formatNumber(hour.swellPeriodS, 0)} s · ${cardinal(hour.swellDirectionDeg)}` : '…'}
           </dd>
         </div>
-        <div>
-          <dt className="text-[11px] font-bold tracking-widest text-orange-300 uppercase">
+        <div className="min-w-0">
+          <dt className={`${label} font-bold tracking-widest whitespace-nowrap text-orange-300 uppercase lg:text-[11px]`}>
             ● Vento{' '}
             {hour?.windKind && (
               <span title={WIND_KINDS[hour.windKind].hint} className={`font-semibold tracking-normal normal-case ${WIND_KINDS[hour.windKind].className}`}>
@@ -55,15 +68,17 @@ export function NowConditions({ hour, tide, when }: Props) {
               </span>
             )}
           </dt>
-          <dd className="min-h-10 font-semibold lg:min-h-0 lg:truncate lg:whitespace-nowrap">
-            {hour ? `${formatNumber(hour.windSpeedKmh, 0)} km/h · ${cardinal(hour.windDirectionDeg)} · raj. ${formatNumber(hour.windGustKmh, 0)}` : '…'}
+          <dd className={`${value} font-semibold lg:min-h-0 lg:truncate lg:text-sm lg:whitespace-nowrap`}>
+            {hour ? `${formatNumber(hour.windSpeedKmh, 0)} km/h · ${cardinal(hour.windDirectionDeg)}` : '…'}
+            {/* No cartão compacto do celular as rajadas ficam de fora (não cabem numa linha). */}
+            {hour && <span className={c ? 'hidden lg:inline' : ''}> · raj. {formatNumber(hour.windGustKmh, 0)}</span>}
           </dd>
         </div>
-        <div>
-          <dt className="text-[11px] font-bold tracking-widest text-emerald-300 uppercase">
-            ● Maré <span className="font-semibold tracking-normal normal-case text-white/40">estimada</span>
+        <div className="min-w-0">
+          <dt className={`${label} font-bold tracking-widest text-emerald-300 uppercase lg:text-[11px]`}>
+            ● Maré <span className={`font-semibold tracking-normal normal-case text-white/40 ${c ? 'hidden lg:inline' : ''}`}>estimada</span>
           </dt>
-          <dd className="min-h-10 font-semibold lg:min-h-0 lg:truncate lg:whitespace-nowrap">
+          <dd className={`${value} font-semibold lg:min-h-0 lg:truncate lg:text-sm lg:whitespace-nowrap`}>
             {tide ? `${tide.rising ? '▲' : '▼'} ${tide.next.isHigh ? 'cheia' : 'seca'} ${formatHour(tide.next.timeUtc)}` : '—'}
           </dd>
         </div>

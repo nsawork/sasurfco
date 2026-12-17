@@ -6,10 +6,12 @@ interface Props {
   times: string[]
   index: number
   onChange(index: number): void
+  /** Mais baixo no celular (cartão do mapa); no computador continua igual. */
+  compactOnPhone?: boolean
 }
 
 /** Gráfico das próximas horas com régua a partir do zero; passar o dedo/mouse escolhe a hora. */
-export function MiniChart({ heights, times, index, onChange }: Props) {
+export function MiniChart({ heights, times, index, onChange, compactOnPhone = false }: Props) {
   const gradientId = useId()
   const W = 400
   const H = 64
@@ -29,7 +31,7 @@ export function MiniChart({ heights, times, index, onChange }: Props) {
   return (
     <div>
       <div
-        className="relative h-16 touch-pan-y select-none"
+        className={`relative touch-pan-y select-none lg:h-16 ${compactOnPhone ? 'h-10' : 'h-16'}`}
         onPointerMove={pick}
         onPointerDown={pick}
         role="slider"
