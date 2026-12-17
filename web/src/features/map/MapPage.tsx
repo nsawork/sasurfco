@@ -7,8 +7,9 @@ import { satelliteConfig } from '../../lib/mapConfig'
 import { clearMarkerDirections, createMarkerElement, labelGoesLeft, setMarkerDirections, setMarkerValue } from './markers'
 import { useMapForecast, useSpotForecast } from '../forecast/forecastApi'
 import { useFavorites } from '../spots/useFavorites'
-import { useSpots, type Spot } from '../spots/useSpots'
+import { useSpots } from '../spots/useSpots'
 import { SpotForecastCard } from './SpotForecastCard'
+import { SpotPicker } from './SpotPicker'
 
 const DEFAULT_SLUG = 'maresias'
 const MARESIAS_CENTER: [number, number] = [-45.557, -23.8]
@@ -180,11 +181,14 @@ export function MapPage() {
     }
   }, [selected, selectedSlug])
 
-  const spotsByCountry = useMemo(() => {
-    const groups = new Map<string, Spot[]>()
-    for (const spot of spots) groups.set(spot.country, [...(groups.get(spot.country) ?? []), spot])
-    return [...groups.entries()]
-  }, [spots])
+  // Altura das ondas de cada pico na hora mostrada no mapa (para a lista de picos).
+  const currentHeights = useMemo(
+    () =>
+      new Map(
+        mapForecast.status === 'ready' ? mapForecast.data.spots.map((s) => [s.slug, s.waveHeightsM[hourIndex] ?? null] as const) : [],
+      ),
+    [mapForecast, hourIndex],
+  )
 
   const place = selected ? `${selected.region.split(',')[0]}, ${selected.country}` : 'Carregando…'
 
@@ -198,6 +202,11 @@ export function MapPage() {
       {/* Degradês que dão profundidade e legibilidade aos controles */}
       <div className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-linear-to-b from-abyss/45 to-transparent" />
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-48 bg-linear-to-t from-abyss/70 via-abyss/20 to-transparent" />
+
+      {/* Com a lista de picos aberta, o mapa escurece atrás; tocar fora fecha a lista. */}
+      {pickerOpen && (
+        <div className="absolute inset-0 z-10 bg-abyss/55 backdrop-blur-[2px]" onClick={() => setPickerOpen(false)} aria-hidden="true" />
+      )}
 
       {/* Barra superior */}
       <header className="absolute inset-x-0 top-0 z-20 mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 pt-[max(1rem,env(safe-area-inset-top))]">
@@ -218,24 +227,13 @@ export function MapPage() {
           </button>
 
           {pickerOpen && (
-            <div className="glass absolute right-0 mt-2 w-64 overflow-hidden rounded-2xl py-2 shadow-2xl">
-              {spotsByCountry.map(([country, list]) => (
-                <div key={country}>
-                  <p className="px-4 pt-2 pb-1 text-[11px] font-bold tracking-widest text-swell/80 uppercase">{country}</p>
-                  {list.map((spot) => (
-                    <button
-                      key={spot.id}
-                      type="button"
-                      onClick={() => selectSpot(spot.slug)}
-                      className={`block w-full px-4 py-2 text-left text-sm hover:bg-white/10 ${spot.slug === selectedSlug ? 'text-swell' : ''}`}
-                    >
-                      {spot.name}
-                      <span className="ml-1 text-white/50">· {spot.region.split(',')[0]}</span>
-                    </button>
-                  ))}
-                </div>
-              ))}
-            </div>
+            <SpotPicker
+              spots={spots}
+              selectedSlug={selectedSlug}
+              heights={currentHeights}
+              onSelect={selectSpot}
+              onClose={() => setPickerOpen(false)}
+            />
           )}
         </div>
       </header>
