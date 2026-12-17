@@ -344,6 +344,18 @@ namespace SurfCompany.Infrastructure.Persistence.Migrations
                             Name = "Itaúna",
                             Region = "Saquarema, RJ",
                             Slug = "itauna"
+                        },
+                        new
+                        {
+                            Id = new Guid("8f6d2a1e-0b1c-4c5e-9a10-000000000007"),
+                            BeachFacingDeg = 225.0,
+                            Country = "Brasil",
+                            CreatedAtUtc = new DateTime(2026, 12, 17, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Latitude = -23.9180815,
+                            Longitude = -45.344222799999997,
+                            Name = "Bonete",
+                            Region = "Ilhabela, SP",
+                            Slug = "bonete"
                         });
                 });
 

@@ -32,7 +32,11 @@ public sealed class SurfSpotConfiguration : IEntityTypeConfiguration<SurfSpot>
             Spot("8f6d2a1e-0b1c-4c5e-9a10-000000000005", "Joaquina", "joaquina", "Florianópolis, SC", "Brasil",
                 -27.6342805, -48.4543517, null, seededAt, forecastLat: -27.64, forecastLon: -48.35, facing: 95),
             Spot("8f6d2a1e-0b1c-4c5e-9a10-000000000006", "Itaúna", "itauna", "Saquarema, RJ", "Brasil",
-                -22.9359818, -42.4825457, null, seededAt, facing: 170));
+                -22.9359818, -42.4825457, null, seededAt, facing: 170),
+            // Bonete: coordenada do OpenStreetMap (Nominatim, 2026-12-17). Praia virada para sudoeste: linha da areia
+            // no rumo 137° e o mar a SO no satélite. A grade do modelo cai em mar aberto ao sul de Ilhabela (conferido na API).
+            Spot("8f6d2a1e-0b1c-4c5e-9a10-000000000007", "Bonete", "bonete", "Ilhabela, SP", "Brasil",
+                -23.9180815, -45.3442228, null, new DateTime(2026, 12, 17, 0, 0, 0, DateTimeKind.Utc), facing: 225));
     }
 
     // HasData exige valores fixos (Id e data), senão cada migration geraria dados diferentes.

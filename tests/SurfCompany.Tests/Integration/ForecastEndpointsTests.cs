@@ -45,7 +45,7 @@ public sealed class ForecastEndpointsTests(ApiFactory factory) : IClassFixture<A
 
         Assert.NotNull(map);
         Assert.Equal(12, map.TimesUtc.Count);
-        Assert.Equal(4, map.Spots.Count);
+        Assert.Equal(5, map.Spots.Count);
         Assert.All(map.Spots, s =>
         {
             Assert.Equal(12, s.WaveHeightsM.Count);
