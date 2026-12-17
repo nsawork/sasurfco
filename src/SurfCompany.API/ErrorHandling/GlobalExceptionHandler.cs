@@ -25,6 +25,7 @@ public sealed class GlobalExceptionHandler(
             },
             DomainException e => Problem(StatusCodes.Status400BadRequest, "Requisição inválida", e.Message),
             UnauthorizedException e => Problem(StatusCodes.Status401Unauthorized, "Não autorizado", e.Message),
+            ForbiddenException e => Problem(StatusCodes.Status403Forbidden, "Proibido", e.Message),
             NotFoundException e => Problem(StatusCodes.Status404NotFound, "Não encontrado", e.Message),
             ConflictException e => Problem(StatusCodes.Status409Conflict, "Conflito", e.Message),
             BadHttpRequestException e => Problem(e.StatusCode, "Requisição inválida", "Requisição inválida ou grande demais."),

@@ -32,6 +32,13 @@ public class SurfSession : Entity
 
     public Guid UserId { get; private set; }
     public Guid SpotId { get; private set; }
+
+    /// <summary>
+    /// Número crescente gerado pelo banco (1, 2, 3...). Ordena o feed sem empate e serve de "marcador"
+    /// da página seguinte: "me dê as sessões com número menor que X".
+    /// </summary>
+    public long Sequence { get; private set; }
+
     public DateTime StartedAtUtc { get; private set; }
     public int? DurationMinutes { get; private set; }
 

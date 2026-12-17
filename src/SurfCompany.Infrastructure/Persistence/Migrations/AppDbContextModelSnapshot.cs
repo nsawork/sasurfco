@@ -384,6 +384,12 @@ namespace SurfCompany.Infrastructure.Persistence.Migrations
                     b.Property<int?>("DurationMinutes")
                         .HasColumnType("int");
 
+                    b.Property<long>("Sequence")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Sequence"));
+
                     b.Property<Guid>("SpotId")
                         .HasColumnType("uniqueidentifier");
 
@@ -406,11 +412,14 @@ namespace SurfCompany.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Sequence")
+                        .IsUnique();
+
                     b.HasIndex("SpotId");
 
-                    b.HasIndex("UserId", "CreatedAtUtc");
+                    b.HasIndex("UserId", "Sequence");
 
-                    b.HasIndex("Visibility", "CreatedAtUtc", "Id");
+                    b.HasIndex("Visibility", "Sequence");
 
                     b.ToTable("SurfSessions", (string)null);
                 });

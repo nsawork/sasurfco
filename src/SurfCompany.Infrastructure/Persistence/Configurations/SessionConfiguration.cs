@@ -19,6 +19,8 @@ public sealed class SurfSessionConfiguration : IEntityTypeConfiguration<SurfSess
         builder.HasKey(s => s.Id);
         builder.Property(s => s.Caption).HasMaxLength(SurfSession.CaptionMaxLength);
         builder.Property(s => s.Visibility).HasConversion<string>().HasMaxLength(16);
+        builder.Property(s => s.Sequence).UseIdentityColumn(); // o banco numera: 1, 2, 3...
+        builder.HasIndex(s => s.Sequence).IsUnique();
 
         // Condições da previsão copiadas para a própria tabela (colunas Conditions_...), sem tabela extra.
         builder.OwnsOne(s => s.Conditions, c =>
@@ -34,8 +36,8 @@ public sealed class SurfSessionConfiguration : IEntityTypeConfiguration<SurfSess
         builder.HasOne<SurfSpot>().WithMany().HasForeignKey(s => s.SpotId).OnDelete(DeleteBehavior.Restrict);
 
         // Feed (públicas, mais novas primeiro) e perfil (sessões de uma pessoa, mais novas primeiro).
-        builder.HasIndex(s => new { s.Visibility, s.CreatedAtUtc, s.Id });
-        builder.HasIndex(s => new { s.UserId, s.CreatedAtUtc });
+        builder.HasIndex(s => new { s.Visibility, s.Sequence });
+        builder.HasIndex(s => new { s.UserId, s.Sequence });
     }
 }
 

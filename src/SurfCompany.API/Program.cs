@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using SurfCompany.API.Auth;
@@ -5,6 +6,11 @@ using SurfCompany.API.ErrorHandling;
 using SurfCompany.Application;
 using SurfCompany.Application.Common.Interfaces;
 using SurfCompany.Infrastructure;
+
+// Números e datas sempre no formato padrão (ponto decimal), seja qual for o idioma do Windows do servidor:
+// num Windows em português, o formulário com "1.5" viraria 15. Os textos para o usuário já são fixos em português.
+CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
+CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.InvariantCulture;
 
 var builder = WebApplication.CreateBuilder(args);
 
