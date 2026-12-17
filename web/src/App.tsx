@@ -1,13 +1,12 @@
-import { Newspaper } from 'lucide-react'
 import { Route, Routes, useLocation } from 'react-router'
 import { AppBackdrop, type BackdropMode } from './components/AppBackdrop'
 import { BottomNav } from './components/BottomNav'
-import { ComingSoon } from './components/ComingSoon'
 import { LoginPage } from './features/auth/LoginPage'
 import { ForgotPasswordPage, ResetPasswordPage } from './features/auth/PasswordPages'
 import { RegisterPage } from './features/auth/RegisterPage'
 import { RequireAuth } from './features/auth/RequireAuth'
 import { CreditsPage } from './features/about/CreditsPage'
+import { FeedPage } from './features/feed/FeedPage'
 import { WavesPage } from './features/forecast/WavesPage'
 import { MapPage } from './features/map/MapPage'
 import { EditProfilePage } from './features/profile/EditProfilePage'
@@ -35,10 +34,7 @@ export default function App() {
         <Route path="picos" element={<SpotsPage />} />
         <Route path="ondas" element={<WavesPage />} />
         <Route path="creditos" element={<CreditsPage />} />
-        <Route
-          path="feed"
-          element={<ComingSoon icon={Newspaper} title="Surf Feed" description="Sessões publicadas pela comunidade, com fotos, curtidas e comentários." />}
-        />
+        <Route path="feed" element={<FeedPage />} />
 
         <Route path="entrar" element={<LoginPage />} />
         <Route path="cadastro" element={<RegisterPage />} />
