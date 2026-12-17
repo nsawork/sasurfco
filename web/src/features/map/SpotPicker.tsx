@@ -70,7 +70,7 @@ export function SpotPicker({ spots, selectedSlug, now, favorites, canFavorite, o
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Buscar pico ou cidade…"
-          className="w-full bg-transparent text-sm outline-none placeholder:text-white/40"
+          className="w-full bg-transparent text-base outline-none placeholder:text-white/40 sm:text-sm"
           aria-label="Buscar pico ou cidade"
         />
       </label>

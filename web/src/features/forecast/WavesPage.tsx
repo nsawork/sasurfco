@@ -197,34 +197,39 @@ function Detail({ label, value, degrees, labelClass = 'text-white/55' }: { label
   )
 }
 
-/** Vento embaixo do gráfico: de 12 em 12 h no celular e de 6 em 6 h em telas maiores. */
+/**
+ * Vento embaixo do gráfico, em horas redondas: 00h e 12h no celular, 00h/06h/12h/18h em telas maiores.
+ * Cada horário fica exatamente embaixo do ponto da sua hora no gráfico (mesma conta de posição dele).
+ */
 function WindStrip({ hours }: { hours: ForecastHour[] }) {
-  const row = (step: number, className: string) => (
-    <div className={`mt-2 justify-between border-t border-white/10 pt-2 pl-11 ${className}`}>
-      {hours
-        .filter((_, i) => i % step === 0)
-        .map((h) => (
-          <div key={h.timeUtc} className="flex w-9 flex-col items-center text-[10px] text-white/55">
+  const last = Math.max(1, hours.length - 1)
+  const row = (every: number, className: string) => (
+    // ml-11 = largura da régua do gráfico (w-9) + o espaço entre elas (gap-2)
+    <div className={`relative mt-2 ml-11 h-[4.5rem] border-t border-white/10 ${className}`}>
+      {hours.map((h, i) => {
+        const pct = (i / last) * 100
+        // Pula as horas que não são redondas e as que ficariam cortadas nas bordas.
+        if (new Date(h.timeUtc).getHours() % every !== 0 || pct < 2 || pct > 98) return null
+        return (
+          <div
+            key={h.timeUtc}
+            className="absolute top-2 flex w-9 -translate-x-1/2 flex-col items-center text-[10px] text-white/55"
+            style={{ left: `${pct}%` }}
+          >
             <span>{formatHour(h.timeUtc).slice(0, 2)}h</span>
             <DirectionArrow degrees={h.windDirectionDeg} className="my-0.5 size-3.5 text-swell" />
             <span className="font-semibold text-white/80">{formatNumber(h.windSpeedKmh, 0)}</span>
             {h.windKind && <span className={`text-[9px] ${WIND_KINDS[h.windKind].className}`}>{WIND_KINDS[h.windKind].label}</span>}
           </div>
-        ))}
+        )
+      })}
     </div>
   )
   return (
     <>
-      {row(12, 'flex sm:hidden')}
-      {row(6, 'hidden sm:flex')}
+      {row(12, 'sm:hidden')}
+      {row(6, 'hidden sm:block')}
       <p className="mt-1 text-[10px] text-white/40">Vento em km/h · a seta aponta para onde ele sopra.</p>
-      <p className="mt-0.5 flex flex-wrap gap-x-3 text-[10px] text-white/45">
-        {Object.values(WIND_KINDS).map((k) => (
-          <span key={k.label}>
-            <b className={`font-semibold ${k.className}`}>{k.hint.split(':')[0]}</b>:{k.hint.slice(k.hint.indexOf(':') + 1)}
-          </span>
-        ))}
-      </p>
     </>
   )
 }
