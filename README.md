@@ -1,11 +1,23 @@
-# SurfCompany
+# SaSurf Co.
 
-Plataforma web de previsão do mar, registro de sessões de surf e comunidade de surfistas.
+Plataforma web de previsão do mar, registro de sessões de surf e comunidade de surfistas
+(o nome interno do código é **SurfCompany**).
 
 Backend em **C# / .NET 10 (LTS)** com ASP.NET Core, Entity Framework Core e SQL Server.
 Frontend em **React + TypeScript + Vite + Tailwind CSS**, com mapa em MapLibre GL.
 
-> Projeto em desenvolvimento, construído por fases. Status atual: **Fase 2 (autenticação + perfil)**.
+> Projeto em desenvolvimento, construído por fases. Status atual: **Fase 4 concluída (sessões, feed e rede social)**.
+
+## O que o app faz
+
+- **Previsão do mar** por pico (Open-Meteo: NOAA GFS Wave + vento GFS): ondas, swell, vento classificado como
+  **terral / cruzado / maral** conforme a orientação da praia, **maré estimada** (cheias e secas calculadas no
+  backend) e **energia das ondas** em J/m² (E = ρ·g·Hs²/16). Mapa de satélite, página de 7 dias, favoritos.
+- **Sessões de surf**: pico, horário, duração, legenda, até 5 fotos (Cloudinary) e as condições do mar daquela
+  hora copiadas da previsão. Pública ou "só eu".
+- **Feed** com abas **Explore** (todas as públicas) e **Seguindo**, curtidas, comentários, denúncias e
+  **nota dos "juízes"**: quem vê a sessão dá de 0 a 10 (uma casa decimal) e o app mostra a média com duas casas.
+- **Rede social**: seguir e amizade (pedido → aceitar; amigos passam a se seguir).
 
 ## Arquitetura
 
@@ -41,9 +53,28 @@ Dependências entre camadas: `API → Application + Infrastructure`, `Infrastruc
 | GET | `/api/profiles/{username}` | público | Perfil público (sem e-mail) |
 | GET/PUT | `/api/me/profile` | logado | Ver/editar o próprio perfil |
 | PUT | `/api/me/avatar` | logado | Trocar a foto (JPG/PNG/WEBP até 5 MB) |
+| GET | `/api/spots/{slug}/forecast?days=` | público | Previsão hora a hora (ondas, vento, maré, energia, tipo de vento) + cheias/secas |
+| GET | `/api/spots/{slug}/forecast/history?days=` | público | Previsões passadas guardadas |
+| GET | `/api/forecast/map?hours=` | público | Altura, direções e tipo de vento de todos os picos (mapa) |
+| GET/PUT/DELETE | `/api/me/favorites[/{slug}]` | logado | Picos favoritos |
+| POST | `/api/sessions` | logado** | Registrar sessão (multipart: dados + até 5 fotos) |
+| GET/PUT/DELETE | `/api/sessions/{id}` | público / dono | Ver (privada só o dono) / editar / apagar |
+| GET | `/api/profiles/{username}/sessions?cursor=` | público | Sessões de um surfista (paginação por marcador) |
+| GET | `/api/profiles/{username}/stats` | público | Sessões, praias visitadas, seguidores, seguindo, amigos |
+| GET | `/api/feed?tab=explore\|following&cursor=` | público / logado | Feed (Seguindo exige login) |
+| PUT/DELETE | `/api/sessions/{id}/like` | logado** | Curtir / descurtir (1 por pessoa) |
+| GET/POST | `/api/sessions/{id}/comments` | público / logado** | Comentários (com nota opcional) |
+| PUT/DELETE | `/api/comments/{id}` | autor / autor ou dono da sessão | Editar / apagar comentário |
+| PUT/DELETE | `/api/sessions/{id}/score` | logado** | Nota de juiz 0–10 (o dono não vota) |
+| POST | `/api/reports` | logado** | Denunciar sessão ou comentário |
+| GET | `/api/users/{username}/relationship` | público | Seguir/amizade entre mim e a pessoa |
+| PUT/DELETE | `/api/users/{username}/follow` | logado** | Seguir / deixar de seguir |
+| POST / DELETE | `/api/users/{username}/friend-request` · `/friend` | logado** | Pedir amizade / desfazer, cancelar ou recusar |
+| GET | `/api/me/friend-requests` | logado | Pedidos de amizade recebidos |
+| POST | `/api/friend-requests/{id}/accept\|decline` | quem recebeu** | Aceitar / recusar |
 | GET | `/health` | público | Saúde da API e conexão com o banco |
 
-\* com limite de tentativas por IP.
+\* com limite de tentativas por IP. \*\* com limite anti-spam por usuário (política `social`).
 
 ## Segurança da autenticação
 
@@ -57,6 +88,18 @@ Dependências entre camadas: `API → Application + Infrastructure`, `Infrastruc
 - **Propriedade**: rotas `/api/me/*` usam o id do token, nunca um id enviado pelo cliente.
 - **Upload**: o formato da imagem é verificado pelos bytes do arquivo (não pela extensão); o Cloudinary regrava a imagem, descartando metadados como GPS.
 - **Dependências**: auditoria do NuGet ativa e tratando vulnerabilidades como erro de build.
+
+## Segurança das sessões e da parte social
+
+- **Propriedade conferida no servidor**: editar/apagar sessão só o dono (403 para os outros); sessão privada de
+  outra pessoa responde 404 (nem revela que existe); comentário: autor edita, autor ou dono da sessão apaga.
+- **Duplicidade impossível**: índices únicos no banco para curtida, nota, seguir, amizade e denúncia
+  (`(SessaoId, UsuarioId)` etc.); pedidos repetidos ao mesmo tempo não criam linhas a mais.
+- **Anti-spam**: política de rate limit `social` por usuário (id do token) nas ações sociais.
+- **Fotos**: até 5 por sessão, validadas pelos bytes antes de qualquer envio; se algo falhar no meio, as que já
+  subiram são apagadas; apagar a sessão apaga as fotos do Cloudinary.
+- **Privacidade de localização**: a sessão guarda só o pico público, nunca a posição do usuário.
+- **XSS**: textos (legenda, comentários) são guardados como texto puro e o React sempre escapa ao exibir.
 
 ## Segredos (nunca no repositório)
 
@@ -113,13 +156,22 @@ criado pelas migrations no início e apagado no fim. A variável `SURFCOMPANY_TE
 - **Erros em ProblemDetails (RFC 9457)**; erros inesperados viram 500 genérico, detalhes só no log.
 - **CORS restrito** às origens configuradas.
 - **Mapa**: imagens de satélite Esri World Imagery com atribuição. Antes do deploy, revisar os termos de uso das imagens.
+- **Previsão desacoplada** (`IForecastProvider`) com cache no banco (1 h), resiliência no HttpClient e dados antigos
+  marcados como desatualizados se o provedor cair. Uso gratuito da Open-Meteo é não comercial.
+- **Maré e energia calculadas no backend** (`TideAnalyzer`, `WaveEnergy`, `WindRelation`): funções puras, testadas.
+- **Feed sem tabela de posts**: é uma consulta sobre as sessões públicas (regra do projeto: não duplicar dados).
+- **Paginação por marcador**: cada sessão tem um número sequencial gerado pelo banco; a próxima página é
+  "número menor que X". Não repete nem pula itens quando chegam posts novos (ao contrário de página 1, 2, 3).
+- **Condições copiadas na sessão** (owned type do EF): a previsão guardada muda com o tempo; a sessão precisa
+  lembrar como o mar estava.
+- **Cultura invariante** na API: números de formulário sempre com ponto decimal, seja qual for o idioma do servidor.
 
 ## Roadmap
 
 1. Estrutura + primeira API com banco ✅
 2. Autenticação (Identity + JWT + refresh token) e perfil do usuário ✅
-3. Previsão do mar (Open-Meteo Marine), favoritos e histórico
-4. Sessões de surf, fotos (Cloudinary), feed, curtidas e comentários
+3. Previsão do mar (Open-Meteo Marine), maré, energia, favoritos e histórico ✅
+4. Sessões de surf, fotos (Cloudinary), feed Explore/Seguindo, curtidas, comentários, nota dos juízes, seguir e amizade ✅
 5. Dashboard e notificações
 6. Qualidade e segurança
 7. Deploy, CI/CD e documentação final
