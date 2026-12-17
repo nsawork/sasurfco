@@ -154,7 +154,7 @@ function Detail({ label, value, degrees }: { label: string; value: string; degre
 /** Vento embaixo do gráfico: de 12 em 12 h no celular e de 6 em 6 h em telas maiores. */
 function WindStrip({ hours }: { hours: ForecastHour[] }) {
   const row = (step: number, className: string) => (
-    <div className={`mt-2 justify-between border-t border-white/10 pt-2 ${className}`}>
+    <div className={`mt-2 justify-between border-t border-white/10 pt-2 pl-11 ${className}`}>
       {hours
         .filter((_, i) => i % step === 0)
         .map((h) => (

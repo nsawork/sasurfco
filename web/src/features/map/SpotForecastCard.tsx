@@ -1,14 +1,15 @@
-import { ChevronRight, Star, Waves, Wind } from 'lucide-react'
-import { useEffect, useRef, type ReactNode } from 'react'
+import { ChevronRight, Star } from 'lucide-react'
+import { useId, type PointerEvent } from 'react'
 import { Link } from 'react-router'
-import { DirectionArrow, ForecastCredit } from '../forecast/ForecastBits'
-import { cardinal, formatHour, formatNumber } from '../forecast/forecastFormat'
+import { Compass } from '../forecast/Compass'
+import { ForecastCredit } from '../forecast/ForecastBits'
 import type { ForecastHour, MapForecast } from '../forecast/forecastApi'
+import { cardinal, formatHour, formatNumber, niceScale } from '../forecast/forecastFormat'
 import type { Spot } from '../spots/useSpots'
 
 interface Props {
   spot: Spot
-  /** Previsão de todos os picos (para a linha do tempo); null enquanto carrega ou se falhar. */
+  /** Previsão de todos os picos (para o gráfico das 24 h); null enquanto carrega ou se falhar. */
   mapForecast: MapForecast | null
   /** Previsão detalhada do pico escolhido. */
   hours: ForecastHour[] | null
@@ -21,69 +22,81 @@ interface Props {
   credits: string
 }
 
-/** Cartão do pico no mapa: previsão da hora escolhida e a linha do tempo das próximas horas. */
+/**
+ * Cartão do pico no mapa: uma barra larga e baixa (no celular, em linhas) com a altura da onda,
+ * a bússola do swell/vento e o gráfico das próximas 24 h, que também serve para escolher a hora.
+ */
 export function SpotForecastCard(props: Props) {
   const { spot, mapForecast, hours, forecastError, hourIndex, onHourChange } = props
   const times = mapForecast?.timesUtc ?? []
   const heights = mapForecast?.spots.find((s) => s.slug === spot.slug)?.waveHeightsM ?? []
   const selectedTime = times[hourIndex]
   const hour = selectedTime ? hours?.find((h) => sameTime(h.timeUtc, selectedTime)) : undefined
+  const when = !selectedTime || hourIndex === 0 ? 'agora' : `${weekday(selectedTime)}, ${formatHour(selectedTime)}`
 
   return (
-    <div className="glass rounded-3xl p-5">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="truncate text-2xl font-bold tracking-tight">{spot.name}</h1>
-          <p className="text-sm text-white/60">
-            {spot.region} · {spot.country}
-          </p>
+    <div className="glass rounded-[26px] p-4 shadow-2xl shadow-black/40 lg:px-6 lg:py-5">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:gap-6">
+        {/* Pico */}
+        <div className="flex items-start justify-between gap-3 lg:w-44 lg:shrink-0 lg:flex-col lg:justify-start">
+          <div className="min-w-0">
+            <h1 className="truncate text-2xl font-bold tracking-tight">{spot.name}</h1>
+            <p className="truncate text-sm text-white/60">{spot.region}</p>
+          </div>
+          {props.canFavorite && (
+            <button
+              type="button"
+              onClick={props.onToggleFavorite}
+              aria-pressed={props.isFavorite}
+              aria-label={props.isFavorite ? 'Tirar dos favoritos' : 'Marcar como favorito'}
+              className="grid size-10 shrink-0 place-items-center rounded-full bg-white/10 transition hover:bg-white/20"
+            >
+              <Star className={`size-5 ${props.isFavorite ? 'fill-amber-300 text-amber-300' : 'text-white/70'}`} />
+            </button>
+          )}
         </div>
-        {props.canFavorite && (
-          <button
-            type="button"
-            onClick={props.onToggleFavorite}
-            aria-pressed={props.isFavorite}
-            aria-label={props.isFavorite ? 'Tirar dos favoritos' : 'Marcar como favorito'}
-            className="grid size-10 shrink-0 place-items-center rounded-full bg-white/10 transition hover:bg-white/20"
-          >
-            <Star className={`size-5 ${props.isFavorite ? 'fill-amber-300 text-amber-300' : 'text-white/70'}`} />
-          </button>
+
+        {/* Ondas + bússola + swell e vento */}
+        {forecastError ? (
+          <p className="rounded-xl bg-white/5 px-3 py-2.5 text-sm text-white/70 lg:flex-1">{forecastError}</p>
+        ) : (
+          <div className="flex items-center gap-4 lg:border-l lg:border-white/10 lg:pl-6">
+            <div className="shrink-0">
+              <p className="text-[11px] font-bold tracking-widest text-white/50 uppercase">Ondas · {when}</p>
+              <p className="font-display text-5xl leading-none font-semibold tracking-tight">
+                {hour ? formatNumber(hour.waveHeightM) : '…'}
+                <span className="ml-1 text-lg font-medium text-white/55">m</span>
+              </p>
+              <p className="mt-1 text-xs text-white/60">{hour ? `${formatNumber(hour.wavePeriodS, 0)} s · ${cardinal(hour.waveDirectionDeg)}` : ''}</p>
+            </div>
+            <Compass swellFromDeg={hour?.swellDirectionDeg ?? hour?.waveDirectionDeg ?? null} windFromDeg={hour?.windDirectionDeg ?? null} size={86} />
+            <dl className="min-w-0 space-y-2 text-sm">
+              <div>
+                <dt className="text-[11px] font-bold tracking-widest text-cyan-300 uppercase">● Swell</dt>
+                <dd className="font-semibold whitespace-nowrap">
+                  {hour ? `${formatNumber(hour.swellHeightM)} m · ${formatNumber(hour.swellPeriodS, 0)} s · ${cardinal(hour.swellDirectionDeg)}` : '…'}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-[11px] font-bold tracking-widest text-orange-300 uppercase">● Vento</dt>
+                <dd className="font-semibold whitespace-nowrap">
+                  {hour ? `${formatNumber(hour.windSpeedKmh, 0)} km/h · ${cardinal(hour.windDirectionDeg)} · raj. ${formatNumber(hour.windGustKmh, 0)}` : '…'}
+                </dd>
+              </div>
+            </dl>
+          </div>
+        )}
+
+        {/* Próximas 24 h: tocar ou arrastar escolhe a hora */}
+        {times.length > 1 && (
+          <div className="min-w-0 lg:flex-1">
+            <p className="mb-1 text-[11px] font-bold tracking-widest text-white/50 uppercase">Próximas 24 h</p>
+            <MiniChart heights={heights} times={times} index={hourIndex} onChange={onHourChange} />
+          </div>
         )}
       </div>
 
-      {/* Previsão da hora escolhida */}
-      {forecastError ? (
-        <p className="mt-4 rounded-xl bg-white/5 px-3 py-2.5 text-sm text-white/70">{forecastError}</p>
-      ) : (
-        <div className="mt-4 grid grid-cols-3 gap-2">
-          <Metric
-            label="Ondas"
-            icon={<Waves className="size-3.5" />}
-            value={hour ? `${formatNumber(hour.waveHeightM)} m` : '…'}
-            detail={hour ? `${formatNumber(hour.wavePeriodS, 0)} s · ${cardinal(hour.waveDirectionDeg)}` : ''}
-            degrees={hour?.waveDirectionDeg ?? null}
-          />
-          <Metric
-            label="Swell"
-            icon={<Waves className="size-3.5" />}
-            value={hour ? `${formatNumber(hour.swellHeightM)} m` : '…'}
-            detail={hour ? `${formatNumber(hour.swellPeriodS, 0)} s · ${cardinal(hour.swellDirectionDeg)}` : ''}
-            degrees={hour?.swellDirectionDeg ?? null}
-          />
-          <Metric
-            label="Vento"
-            icon={<Wind className="size-3.5" />}
-            value={hour ? `${formatNumber(hour.windSpeedKmh, 0)} km/h` : '…'}
-            detail={hour ? `${cardinal(hour.windDirectionDeg)} · raj. ${formatNumber(hour.windGustKmh, 0)}` : ''}
-            degrees={hour?.windDirectionDeg ?? null}
-          />
-        </div>
-      )}
-
-      {/* Linha do tempo: toque numa hora para ver a previsão dela no cartão e nos marcadores do mapa */}
-      {times.length > 0 && <Timeline times={times} heights={heights} index={hourIndex} onChange={onHourChange} />}
-
-      <div className="mt-3 flex items-end justify-between gap-3">
+      <div className="mt-3 flex items-end justify-between gap-3 border-t border-white/10 pt-3">
         <div className="min-w-0">
           {mapForecast?.isStale && <p className="mb-1 text-[11px] text-amber-200/80">Previsão pode estar desatualizada.</p>}
           <p className="text-[10px] leading-snug text-white/30">{props.credits}</p>
@@ -101,52 +114,73 @@ export function SpotForecastCard(props: Props) {
   )
 }
 
-function Metric({ label, icon, value, detail, degrees }: { label: string; icon: ReactNode; value: string; detail: string; degrees: number | null }) {
-  return (
-    <div className="rounded-2xl bg-white/[0.06] px-3 py-2.5">
-      <p className="flex items-center gap-1 text-[11px] font-semibold tracking-wide text-white/55 uppercase">
-        {icon}
-        {label}
-      </p>
-      <p className="mt-1 text-lg leading-tight font-bold whitespace-nowrap">{value}</p>
-      <p className="mt-0.5 flex items-center gap-1 text-xs text-white/60">
-        <DirectionArrow degrees={degrees} className="size-3.5 text-swell" />
-        <span className="truncate">{detail}</span>
-      </p>
-    </div>
-  )
-}
+/** Gráfico das próximas horas com régua a partir do zero; passar o dedo/mouse escolhe a hora. */
+function MiniChart({ heights, times, index, onChange }: { heights: (number | null)[]; times: string[]; index: number; onChange(i: number): void }) {
+  const gradientId = useId()
+  const W = 400
+  const H = 64
+  const { top } = niceScale(Math.max(...heights.map((v) => v ?? 0), 0))
+  const pts = heights.map((v, i) => [(i / Math.max(1, heights.length - 1)) * W, H - ((v ?? 0) / top) * (H - 6)])
+  const line = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join(' ')
+  const [sx, sy] = pts[index] ?? pts[0]
 
-function Timeline({ times, heights, index, onChange }: { times: string[]; heights: (number | null)[]; index: number; onChange(i: number): void }) {
-  const selectedRef = useRef<HTMLButtonElement>(null)
-
-  // Mantém a hora escolhida visível quando a linha do tempo rola.
-  useEffect(() => {
-    selectedRef.current?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' })
-  }, [index])
+  function pick(event: PointerEvent<HTMLDivElement>) {
+    const rect = event.currentTarget.getBoundingClientRect()
+    const ratio = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width))
+    onChange(Math.round(ratio * (heights.length - 1)))
+  }
 
   return (
-    <div className="no-scrollbar -mx-1 mt-3 flex gap-1 overflow-x-auto px-1 pb-1" role="listbox" aria-label="Hora da previsão">
-      {times.map((time, i) => (
-        <button
-          key={time}
-          ref={i === index ? selectedRef : undefined}
-          type="button"
-          role="option"
-          aria-selected={i === index}
-          onClick={() => onChange(i)}
-          className={`flex w-14 shrink-0 flex-col items-center rounded-xl py-1.5 transition ${
-            i === index ? 'bg-sky-500 text-white shadow-lg shadow-sky-500/30' : 'text-white/60 hover:bg-white/10'
-          }`}
-        >
-          <span className="text-[11px] font-semibold">{i === 0 ? 'Agora' : formatHour(time).slice(0, 2) + 'h'}</span>
-          <span className="text-sm font-bold">{formatNumber(heights[i] ?? null)}</span>
-        </button>
-      ))}
+    <div>
+      <div
+        className="relative h-16 touch-pan-y select-none"
+        onPointerMove={pick}
+        onPointerDown={pick}
+        role="slider"
+        aria-label="Hora da previsão"
+        aria-valuemin={0}
+        aria-valuemax={heights.length - 1}
+        aria-valuenow={index}
+        aria-valuetext={`${formatHour(times[index])}: ${formatNumber(heights[index] ?? null)} m`}
+        tabIndex={0}
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowRight') onChange(Math.min(heights.length - 1, index + 1))
+          if (e.key === 'ArrowLeft') onChange(Math.max(0, index - 1))
+        }}
+      >
+        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible">
+          <defs>
+            <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#38bdf8" stopOpacity="0.5" />
+              <stop offset="1" stopColor="#38bdf8" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          <line x1={0} y1={H} x2={W} y2={H} stroke="rgb(255 255 255 / 0.25)" vectorEffect="non-scaling-stroke" />
+          <path d={`${line} L${W} ${H} L0 ${H} Z`} fill={`url(#${gradientId})`} />
+          <path d={line} fill="none" stroke="#7dd3fc" strokeWidth={2.5} vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+          <line x1={sx} y1={0} x2={sx} y2={H} stroke="rgb(255 255 255 / 0.3)" vectorEffect="non-scaling-stroke" />
+        </svg>
+        <span
+          className="pointer-events-none absolute size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-[2.5px] border-white bg-sky-500 shadow-[0_0_12px_rgb(56_189_248/0.9)]"
+          style={{ left: `${(sx / W) * 100}%`, top: `${(sy / H) * 100}%` }}
+        />
+        <span className="pointer-events-none absolute top-0 right-0 text-[10px] text-white/40">topo {formatNumber(top)} m</span>
+      </div>
+      <div className="mt-1 flex justify-between text-[10px] text-white/45">
+        {times
+          .filter((_, i) => i % 6 === 0)
+          .map((t, i) => (
+            <span key={t}>{i === 0 ? 'Agora' : `${formatHour(t).slice(0, 2)}h`}</span>
+          ))}
+      </div>
     </div>
   )
 }
 
 function sameTime(a: string, b: string) {
   return new Date(a).getTime() === new Date(b).getTime()
+}
+
+function weekday(iso: string) {
+  return new Date(iso).toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '')
 }

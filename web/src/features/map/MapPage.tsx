@@ -166,7 +166,7 @@ export function MapPage() {
         center: [selected.longitude, selected.latitude] as [number, number],
         zoom: 12.4,
         // Centraliza o pico na área livre entre a barra de cima e o cartão de baixo.
-        padding: { top: 80, bottom: 400, left: 0, right: 0 },
+        padding: { top: 80, bottom: window.innerWidth >= 1024 ? 300 : 460, left: 0, right: 0 },
       }
       if (positionedRef.current) {
         map.flyTo({ ...camera, speed: 0.9, essential: true })
@@ -247,7 +247,7 @@ export function MapPage() {
 
       {/* Cartão do pico escolhido, com a previsão */}
       {selected && (
-        <section className="absolute inset-x-0 bottom-28 mx-auto max-w-md px-4">
+        <section className="absolute inset-x-0 bottom-28 mx-auto max-w-md px-4 lg:max-w-5xl">
           <SpotForecastCard
             spot={selected}
             mapForecast={mapForecast.status === 'ready' ? mapForecast.data : null}
