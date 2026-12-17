@@ -89,12 +89,12 @@ export function setMarkerDirections(svg: SVGSVGElement, { swellFromDeg, windFrom
       { x: 9, delay: -0.9, len: 0.9 },
     ]
       .map(({ x, delay, len }) => {
-        const h = 15 * len
-        return `<path class="wind-gust" style="animation-delay:${delay}s" d="M${x} ${-h} C ${x + 5} ${-h / 3}, ${x - 5} ${h / 3}, ${x} ${h}" fill="none" stroke="#fdba74" stroke-width="2.6" stroke-linecap="round" opacity="${opacity.toFixed(2)}"/>`
+        const h = 21 * len
+        return `<path class="wind-gust" style="animation-delay:${delay}s" d="M${x} ${-h} C ${x + 6} ${-h / 3}, ${x - 6} ${h / 3}, ${x} ${h}" fill="none" stroke="#fed7aa" stroke-width="3" stroke-linecap="round" opacity="${opacity.toFixed(2)}"/>`
       })
       .join('')
-    // Leva o grupo até o lugar ("place", a 36 px do pico) e gira as rajadas para o sentido do vento.
-    parts.push(`<g transform="rotate(${place.toFixed(0)}) translate(0 -36) rotate(${(windFromDeg - place).toFixed(0)})">${gusts}</g>`)
+    // Leva o grupo até o lugar ("place", a 46 px do pico) e gira as rajadas para o sentido do vento.
+    parts.push(`<g transform="rotate(${place.toFixed(0)}) translate(0 -46) rotate(${(windFromDeg - place).toFixed(0)})">${gusts}</g>`)
   }
 
   svg.innerHTML = parts.join('')

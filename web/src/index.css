@@ -239,13 +239,13 @@ body::-webkit-scrollbar {
 }
 /* Rajadas de vento: pedaços do traço correm no sentido em que o vento sopra. */
 .wind-gust {
-  stroke-dasharray: 22 16;
-  filter: drop-shadow(0 0 3px rgb(251 146 60 / 0.9));
+  stroke-dasharray: 30 16;
+  filter: drop-shadow(0 0 4px rgb(251 146 60 / 1)) drop-shadow(0 0 8px rgb(249 115 22 / 0.6));
   animation: wind-blow 1.3s linear infinite;
 }
 @keyframes wind-blow {
   from {
-    stroke-dashoffset: 38;
+    stroke-dashoffset: 46;
   }
   to {
     stroke-dashoffset: 0;
