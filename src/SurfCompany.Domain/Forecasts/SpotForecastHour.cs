@@ -9,7 +9,7 @@ namespace SurfCompany.Domain.Forecasts;
 /// </summary>
 public class SpotForecastHour : Entity
 {
-    public const int SourceMaxLength = 80;
+    public const int SourceMaxLength = 160;
 
     public Guid SpotId { get; private set; }
     public DateTime TimeUtc { get; private set; }
@@ -28,6 +28,12 @@ public class SpotForecastHour : Entity
     public double? WindSpeedKmh { get; private set; }
     public double? WindDirectionDeg { get; private set; }
     public double? WindGustKmh { get; private set; }
+
+    /// <summary>
+    /// Nível do mar em relação ao nível médio (m): a maré ESTIMADA por modelo (inclui também efeitos de vento
+    /// e pressão). Bom para a tendência (enchendo/secando); horários exatos só com tábua oficial.
+    /// </summary>
+    public double? SeaLevelM { get; private set; }
 
     /// <summary>Provedor e modelos de onde os números vieram (ex.: "Open-Meteo · NOAA GFS Wave 0.25°").</summary>
     public string Source { get; private set; } = null!;
@@ -52,6 +58,7 @@ public class SpotForecastHour : Entity
         WindSpeedKmh = values.WindSpeedKmh;
         WindDirectionDeg = values.WindDirectionDeg;
         WindGustKmh = values.WindGustKmh;
+        SeaLevelM = values.SeaLevelM;
         Source = source;
         FetchedAtUtc = fetchedAtUtc;
     }
@@ -67,4 +74,5 @@ public sealed record ForecastValues(
     double? SwellDirectionDeg,
     double? WindSpeedKmh,
     double? WindDirectionDeg,
-    double? WindGustKmh);
+    double? WindGustKmh,
+    double? SeaLevelM = null);

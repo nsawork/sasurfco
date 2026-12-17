@@ -5,8 +5,10 @@ import { PageBackdrop } from '../../components/PageBackdrop'
 import { useFavorites } from '../spots/useFavorites'
 import { useSpots, type Spot } from '../spots/useSpots'
 import { DirectionArrow, ForecastCredit } from './ForecastBits'
-import { useSpotForecast, type ForecastHour } from './forecastApi'
+import { useSpotForecast, type ForecastHour, type TideExtreme } from './forecastApi'
 import { cardinal, formatHour, formatNumber } from './forecastFormat'
+import { tideAt } from './tide'
+import { TideChart } from './TideChart'
 import { WaveChart } from './WaveChart'
 
 const DAYS = 7
@@ -25,7 +27,9 @@ export function WavesPage() {
   const forecast = useSpotForecast(slug, DAYS)
   const hours = useMemo(() => (forecast.status === 'ready' ? forecast.data.hours : []), [forecast])
   const [selected, setSelected] = useState(0)
+  const tides = useMemo(() => (forecast.status === 'ready' ? forecast.data.tides : []), [forecast])
   const hour = hours[Math.min(selected, hours.length - 1)]
+  const tide = hour ? tideAt(tides, hour.timeUtc) : null
 
   const spots = useMemo(() => {
     const list = spotsState.status === 'ready' ? [...spotsState.spots] : []
@@ -97,11 +101,19 @@ export function WavesPage() {
         {hour && (
           <>
             {/* Detalhes da hora escolhida */}
-            <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-5">
               <Detail label="Período · direção" value={`${formatNumber(hour.wavePeriodS, 0)} s · ${cardinal(hour.waveDirectionDeg)}`} degrees={hour.waveDirectionDeg} />
               <Detail label="Swell" value={`${formatNumber(hour.swellHeightM)} m · ${formatNumber(hour.swellPeriodS, 0)} s`} degrees={hour.swellDirectionDeg} />
               <Detail label="Vento" value={`${formatNumber(hour.windSpeedKmh, 0)} km/h · ${cardinal(hour.windDirectionDeg)}`} degrees={hour.windDirectionDeg} />
               <Detail label="Rajadas" value={`${formatNumber(hour.windGustKmh, 0)} km/h`} degrees={null} />
+              {tide && (
+                <div className="col-span-2 rounded-2xl border border-emerald-300/25 bg-abyss/50 px-4 py-3 sm:col-span-4 lg:col-span-1">
+                  <p className="text-[11px] font-semibold tracking-wide text-emerald-200/80 uppercase">Maré estimada</p>
+                  <p className="mt-1 font-semibold">
+                    {tide.rising ? '▲ subindo' : '▼ baixando'} · {tide.next.isHigh ? 'cheia' : 'seca'} {formatHour(tide.next.timeUtc)}
+                  </p>
+                </div>
+              )}
             </div>
 
             {/* Gráfico dos 7 dias */}
@@ -114,12 +126,13 @@ export function WavesPage() {
               </div>
               <WaveChart hours={hours} selected={Math.min(selected, hours.length - 1)} onSelect={setSelected} />
               <WindStrip hours={hours} />
+              <TideChart hours={hours} tides={tides} selected={Math.min(selected, hours.length - 1)} />
             </section>
 
             {/* Um cartão por dia */}
             <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {groupByDay(hours).map((day, i) => (
-                <DayCard key={day.key} index={i} hours={day.hours} />
+                <DayCard key={day.key} index={i} hours={day.hours} tides={tides.filter((t) => new Date(t.timeUtc).toDateString() === day.key)} />
               ))}
             </div>
 
@@ -175,7 +188,7 @@ function WindStrip({ hours }: { hours: ForecastHour[] }) {
   )
 }
 
-function DayCard({ index, hours }: { index: number; hours: ForecastHour[] }) {
+function DayCard({ index, hours, tides }: { index: number; hours: ForecastHour[]; tides: TideExtreme[] }) {
   const heights = hours.map((h) => h.waveHeightM).filter((v): v is number => v != null)
   const winds = hours.map((h) => h.windSpeedKmh).filter((v): v is number => v != null)
   const avgWind = winds.length ? winds.reduce((a, b) => a + b, 0) / winds.length : null
@@ -198,6 +211,16 @@ function DayCard({ index, hours }: { index: number; hours: ForecastHour[] }) {
         <DirectionArrow degrees={first.swellDirectionDeg} className="size-3 text-swell" />
         {cardinal(first.swellDirectionDeg)} · vento médio {formatNumber(avgWind, 0)} km/h
       </p>
+      {tides.length > 0 && (
+        <p className="mt-2 flex flex-wrap gap-x-2.5 gap-y-0.5 text-xs text-emerald-100/75">
+          <span className="text-emerald-200/60">maré</span>
+          {tides.map((t) => (
+            <span key={t.timeUtc}>
+              {t.isHigh ? '▲' : '▼'} {formatHour(t.timeUtc)}
+            </span>
+          ))}
+        </p>
+      )}
       {shown.length > 0 && (
         <ul className="mt-3 space-y-1.5">
           {shown.map((h) => (

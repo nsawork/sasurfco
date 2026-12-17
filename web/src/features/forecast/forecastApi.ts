@@ -13,6 +13,15 @@ export interface ForecastHour {
   windSpeedKmh: number | null
   windDirectionDeg: number | null
   windGustKmh: number | null
+  /** Maré estimada: nível do mar (m) em relação ao nível médio, já suavizado pela API. */
+  seaLevelM: number | null
+}
+
+/** Uma cheia (isHigh) ou seca estimada. */
+export interface TideExtreme {
+  timeUtc: string
+  heightM: number
+  isHigh: boolean
 }
 
 export interface SpotForecast {
@@ -22,6 +31,7 @@ export interface SpotForecast {
   fetchedAtUtc: string | null
   isStale: boolean
   hours: ForecastHour[]
+  tides: TideExtreme[]
 }
 
 export interface MapForecast {

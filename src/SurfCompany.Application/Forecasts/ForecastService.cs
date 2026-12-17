@@ -169,22 +169,33 @@ public sealed class ForecastService(
 
     private async Task<SpotForecastDto> BuildSpotDtoAsync(SurfSpot spot, DateTime from, DateTime to, bool stale, CancellationToken cancellationToken)
     {
+        // Busca umas horas a mais antes de "from": a maré precisa saber qual foi a última cheia/seca.
         var rows = await db.SpotForecastHours.AsNoTracking()
-            .Where(h => h.SpotId == spot.Id && h.TimeUtc >= from && h.TimeUtc <= to)
+            .Where(h => h.SpotId == spot.Id && h.TimeUtc >= from.Add(-TideLookBack) && h.TimeUtc <= to)
             .OrderBy(h => h.TimeUtc)
             .ToListAsync(cancellationToken);
 
+        var times = rows.Select(r => DateTime.SpecifyKind(r.TimeUtc, DateTimeKind.Utc)).ToList();
+        var seaLevel = TideAnalyzer.Smooth(rows.Select(r => r.SeaLevelM).ToList());
+        var tides = TideAnalyzer.FindExtremes(times, seaLevel);
+
         var hours = rows
-            .Select(h => new ForecastHourDto(
-                DateTime.SpecifyKind(h.TimeUtc, DateTimeKind.Utc),
+            .Select((h, i) => new ForecastHourDto(
+                times[i],
                 h.WaveHeightM, h.WavePeriodS, h.WaveDirectionDeg,
                 h.SwellHeightM, h.SwellPeriodS, h.SwellDirectionDeg,
-                h.WindSpeedKmh, h.WindDirectionDeg, h.WindGustKmh))
+                h.WindSpeedKmh, h.WindDirectionDeg, h.WindGustKmh,
+                seaLevel[i] is { } level ? Math.Round(level, 2) : null))
+            .Where(h => h.TimeUtc >= from)
             .ToList();
 
-        var fetchedAt = rows.Count > 0 ? rows.Max(r => r.FetchedAtUtc) : (DateTime?)null;
-        return new SpotForecastDto(spot.Slug, spot.Name, rows.LastOrDefault()?.Source, fetchedAt, stale, hours);
+        var shown = rows.Where(r => r.TimeUtc >= from).ToList();
+        var fetchedAt = shown.Count > 0 ? shown.Max(r => r.FetchedAtUtc) : (DateTime?)null;
+        return new SpotForecastDto(spot.Slug, spot.Name, shown.LastOrDefault()?.Source, fetchedAt, stale, hours, tides);
     }
+
+    /// <summary>Quanto olhar para trás para achar a última cheia/seca (a maré troca a cada ~6 h).</summary>
+    private static readonly TimeSpan TideLookBack = TimeSpan.FromHours(12);
 
     private async Task<SurfSpot> FindSpotAsync(string slug, CancellationToken cancellationToken)
     {

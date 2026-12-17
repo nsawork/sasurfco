@@ -24,6 +24,13 @@ public sealed class OpenMeteoForecastProviderTests
         } }
         """;
 
+    private const string TideJson = """
+        { "hourly": {
+            "time": ["2026-12-16T00:00", "2026-12-16T01:00", "2026-12-16T02:00"],
+            "sea_level_height_msl": [-0.37, -0.3, 0.08]
+        } }
+        """;
+
     [Fact]
     public async Task Junta_ondas_e_vento_por_hora_em_UTC()
     {
@@ -38,6 +45,20 @@ public sealed class OpenMeteoForecastProviderTests
         Assert.Equal(0.52, hours[0].Values.SwellHeightM);
         Assert.Equal(3.1, hours[0].Values.WindSpeedKmh);
         Assert.Equal(130, hours[2].Values.WindDirectionDeg);
+        Assert.Equal(-0.37, hours[0].Values.SeaLevelM);
+        Assert.Equal(0.08, hours[2].Values.SeaLevelM);
+    }
+
+    [Fact]
+    public async Task Se_so_a_mare_falhar_as_ondas_e_o_vento_continuam()
+    {
+        var (provider, _) = CreateProvider(tideFails: true);
+
+        var hours = await provider.GetHourlyAsync(-23.7931, -45.5572, 1, CancellationToken.None);
+
+        Assert.Equal(0.74, hours[0].Values.WaveHeightM);
+        Assert.Equal(3.1, hours[0].Values.WindSpeedKmh);
+        Assert.All(hours, h => Assert.Null(h.Values.SeaLevelM));
     }
 
     [Fact]
@@ -68,7 +89,7 @@ public sealed class OpenMeteoForecastProviderTests
             CultureInfo.CurrentCulture = original;
         }
 
-        Assert.Equal(2, requests.Count);
+        Assert.Equal(3, requests.Count);
         Assert.All(requests, url =>
         {
             Assert.Contains("latitude=-23.7931&longitude=-45.5572", url);
@@ -78,15 +99,22 @@ public sealed class OpenMeteoForecastProviderTests
         });
         Assert.Contains(requests, url => url.Contains("/v1/marine") && url.Contains("models=ncep_gfswave025"));
         Assert.Contains(requests, url => url.Contains("/v1/forecast") && url.Contains("wind_speed_unit=kmh"));
+        Assert.Contains(requests, url => url.Contains("/v1/marine") && url.Contains("sea_level_height_msl"));
     }
 
-    private static (OpenMeteoForecastProvider Provider, List<string> Requests) CreateProvider(string? apiKey = null)
+    private static (OpenMeteoForecastProvider Provider, List<string> Requests) CreateProvider(string? apiKey = null, bool tideFails = false)
     {
         var requests = new List<string>();
         var handler = new StubHandler(request =>
         {
             var url = request.RequestUri!.ToString();
             lock (requests) requests.Add(url);
+            if (url.Contains("sea_level_height_msl"))
+            {
+                return tideFails
+                    ? new HttpResponseMessage(HttpStatusCode.InternalServerError)
+                    : new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(TideJson, Encoding.UTF8, "application/json") };
+            }
             var body = url.Contains("/v1/marine") ? MarineJson : WindJson;
             return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
         });

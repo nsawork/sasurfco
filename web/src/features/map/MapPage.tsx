@@ -247,11 +247,12 @@ export function MapPage() {
 
       {/* Cartão do pico escolhido, com a previsão */}
       {selected && (
-        <section className="absolute inset-x-0 bottom-28 mx-auto max-w-md px-4 lg:max-w-5xl">
+        <section className="absolute inset-x-0 bottom-28 mx-auto max-w-md px-4 lg:max-w-6xl">
           <SpotForecastCard
             spot={selected}
             mapForecast={mapForecast.status === 'ready' ? mapForecast.data : null}
             hours={spotForecast.status === 'ready' ? spotForecast.data.hours : null}
+            tides={spotForecast.status === 'ready' ? spotForecast.data.tides : []}
             forecastError={spotForecast.status === 'error' ? spotForecast.message : null}
             hourIndex={hourIndex}
             onHourChange={setHourIndex}

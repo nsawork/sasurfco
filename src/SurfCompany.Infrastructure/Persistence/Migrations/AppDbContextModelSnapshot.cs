@@ -165,10 +165,13 @@ namespace SurfCompany.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("FetchedAtUtc")
                         .HasColumnType("datetime2");
 
+                    b.Property<double?>("SeaLevelM")
+                        .HasColumnType("float");
+
                     b.Property<string>("Source")
                         .IsRequired()
-                        .HasMaxLength(80)
-                        .HasColumnType("nvarchar(80)");
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)");
 
                     b.Property<Guid>("SpotId")
                         .HasColumnType("uniqueidentifier");

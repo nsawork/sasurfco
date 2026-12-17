@@ -27,16 +27,21 @@ public sealed record ForecastHourDto(
     double? SwellDirectionDeg,
     double? WindSpeedKmh,
     double? WindDirectionDeg,
-    double? WindGustKmh);
+    double? WindGustKmh,
+    double? SeaLevelM);
 
-/// <summary>Previsão de um pico. IsStale = o provedor falhou e estes são os últimos dados guardados.</summary>
+/// <summary>
+/// Previsão de um pico. IsStale = o provedor falhou e estes são os últimos dados guardados.
+/// Tides: cheias e secas ESTIMADAS (inclui a anterior a "agora", para saber em que ponto do ciclo estamos).
+/// </summary>
 public sealed record SpotForecastDto(
     string Slug,
     string Name,
     string? Source,
     DateTime? FetchedAtUtc,
     bool IsStale,
-    IReadOnlyList<ForecastHourDto> Hours);
+    IReadOnlyList<ForecastHourDto> Hours,
+    IReadOnlyList<TideExtremeDto> Tides);
 
 /// <summary>Altura das ondas de todos os picos, hora a hora, para o mapa e a linha do tempo.</summary>
 public sealed record MapForecastDto(

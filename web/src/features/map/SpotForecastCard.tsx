@@ -3,7 +3,9 @@ import { useId, type PointerEvent } from 'react'
 import { Link } from 'react-router'
 import { Compass } from '../forecast/Compass'
 import { ForecastCredit } from '../forecast/ForecastBits'
-import type { ForecastHour, MapForecast } from '../forecast/forecastApi'
+import { tideAt } from '../forecast/tide'
+import { TideClock } from '../forecast/TideClock'
+import type { ForecastHour, MapForecast, TideExtreme } from '../forecast/forecastApi'
 import { cardinal, formatHour, formatNumber, niceScale } from '../forecast/forecastFormat'
 import type { Spot } from '../spots/useSpots'
 
@@ -13,6 +15,8 @@ interface Props {
   mapForecast: MapForecast | null
   /** Previsão detalhada do pico escolhido. */
   hours: ForecastHour[] | null
+  /** Cheias e secas estimadas do pico escolhido. */
+  tides: TideExtreme[]
   forecastError: string | null
   hourIndex: number
   onHourChange(index: number): void
@@ -32,6 +36,7 @@ export function SpotForecastCard(props: Props) {
   const heights = mapForecast?.spots.find((s) => s.slug === spot.slug)?.waveHeightsM ?? []
   const selectedTime = times[hourIndex]
   const hour = selectedTime ? hours?.find((h) => sameTime(h.timeUtc, selectedTime)) : undefined
+  const tide = selectedTime ? tideAt(props.tides, selectedTime) : null
   const when = !selectedTime || hourIndex === 0 ? 'agora' : `${weekday(selectedTime)}, ${formatHour(selectedTime)}`
 
   return (
@@ -60,7 +65,7 @@ export function SpotForecastCard(props: Props) {
         {forecastError ? (
           <p className="rounded-xl bg-white/5 px-3 py-2.5 text-sm text-white/70 lg:flex-1">{forecastError}</p>
         ) : (
-          <div className="flex items-center gap-4 lg:border-l lg:border-white/10 lg:pl-6">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-3 lg:flex-nowrap lg:border-l lg:border-white/10 lg:pl-6">
             <div className="shrink-0">
               <p className="text-[11px] font-bold tracking-widest text-white/50 uppercase">Ondas · {when}</p>
               <p className="font-display text-5xl leading-none font-semibold tracking-tight">
@@ -69,18 +74,25 @@ export function SpotForecastCard(props: Props) {
               </p>
               <p className="mt-1 text-xs text-white/60">{hour ? `${formatNumber(hour.wavePeriodS, 0)} s · ${cardinal(hour.waveDirectionDeg)}` : ''}</p>
             </div>
-            <Compass swellFromDeg={hour?.swellDirectionDeg ?? hour?.waveDirectionDeg ?? null} windFromDeg={hour?.windDirectionDeg ?? null} size={86} />
-            <dl className="min-w-0 space-y-2 text-sm">
+            <Compass swellFromDeg={hour?.swellDirectionDeg ?? hour?.waveDirectionDeg ?? null} windFromDeg={hour?.windDirectionDeg ?? null} size={80} />
+            {tide && <TideClock angle={tide.angle} size={80} />}
+            <dl className="grid min-w-0 basis-full grid-cols-3 gap-x-3 gap-y-2 text-sm lg:basis-auto lg:grid-cols-1">
               <div>
                 <dt className="text-[11px] font-bold tracking-widest text-cyan-300 uppercase">● Swell</dt>
-                <dd className="font-semibold whitespace-nowrap">
+                <dd className="font-semibold lg:whitespace-nowrap">
                   {hour ? `${formatNumber(hour.swellHeightM)} m · ${formatNumber(hour.swellPeriodS, 0)} s · ${cardinal(hour.swellDirectionDeg)}` : '…'}
                 </dd>
               </div>
               <div>
                 <dt className="text-[11px] font-bold tracking-widest text-orange-300 uppercase">● Vento</dt>
-                <dd className="font-semibold whitespace-nowrap">
+                <dd className="font-semibold lg:whitespace-nowrap">
                   {hour ? `${formatNumber(hour.windSpeedKmh, 0)} km/h · ${cardinal(hour.windDirectionDeg)} · raj. ${formatNumber(hour.windGustKmh, 0)}` : '…'}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-[11px] font-bold tracking-widest text-emerald-300 uppercase">● Maré <span className="font-semibold tracking-normal normal-case text-white/40">estimada</span></dt>
+                <dd className="font-semibold lg:whitespace-nowrap">
+                  {tide ? `${tide.rising ? '▲ subindo' : '▼ baixando'} · ${tide.next.isHigh ? 'cheia' : 'seca'} ${formatHour(tide.next.timeUtc)}` : '—'}
                 </dd>
               </div>
             </dl>

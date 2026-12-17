@@ -24,17 +24,21 @@ public sealed class OpenMeteoOptions
     /// <summary>Modelo de vento: GFS da NOAA.</summary>
     public string WindModel { get; set; } = "gfs_seamless";
     public string WindModelLabel { get; set; } = "NOAA GFS";
+
+    /// <summary>Maré (nível do mar): sem "models", a Open-Meteo usa o modelo de correntes da Météo-France (~8 km).</summary>
+    public string TideModelLabel { get; set; } = "maré Météo-France (estimada)";
 }
 
 /// <summary>
-/// Busca ondas (Marine API) e vento (Forecast API) na Open-Meteo, em paralelo, e junta tudo por hora.
+/// Busca ondas e maré (Marine API) e vento (Forecast API) na Open-Meteo, em paralelo, e junta tudo por hora.
 /// Dados CC BY 4.0: o app exibe o crédito (SourceName). Uso gratuito apenas não comercial.
 /// </summary>
 public sealed class OpenMeteoForecastProvider(HttpClient http, IOptions<OpenMeteoOptions> options) : IForecastProvider
 {
     private readonly OpenMeteoOptions _options = options.Value;
 
-    public string SourceName => $"Open-Meteo.com · {_options.WaveModelLabel} · vento {_options.WindModelLabel}";
+    public string SourceName =>
+        $"Open-Meteo.com · {_options.WaveModelLabel} · vento {_options.WindModelLabel} · {_options.TideModelLabel}";
 
     public async Task<IReadOnlyList<ForecastHourData>> GetHourlyAsync(double latitude, double longitude, int days, CancellationToken cancellationToken)
     {
@@ -45,19 +49,25 @@ public sealed class OpenMeteoForecastProvider(HttpClient http, IOptions<OpenMete
 
         var marineUrl = $"{_options.MarineBaseUrl.TrimEnd('/')}/v1/marine?latitude={lat}&longitude={lon}" +
                         "&hourly=wave_height,wave_direction,wave_period,swell_wave_height,swell_wave_direction,swell_wave_period" +
-                        $"&models={_options.WaveModel}&timezone=UTC&forecast_days={days}{key}";
+                        $"&models={_options.WaveModel}&timezone=UTC&past_days=1&forecast_days={days}{key}";
         var windUrl = $"{_options.WeatherBaseUrl.TrimEnd('/')}/v1/forecast?latitude={lat}&longitude={lon}" +
                       "&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m" +
-                      $"&models={_options.WindModel}&wind_speed_unit=kmh&timezone=UTC&forecast_days={days}{key}";
+                      $"&models={_options.WindModel}&wind_speed_unit=kmh&timezone=UTC&past_days=1&forecast_days={days}{key}";
 
-        // As duas chamadas saem ao mesmo tempo (como Promise.all no JavaScript).
+        var tideUrl = $"{_options.MarineBaseUrl.TrimEnd('/')}/v1/marine?latitude={lat}&longitude={lon}" +
+                      $"&hourly=sea_level_height_msl&timezone=UTC&past_days=1&forecast_days={days}{key}";
+
+        // As três chamadas saem ao mesmo tempo (como Promise.all no JavaScript).
         var marineTask = http.GetFromJsonAsync<OpenMeteoResponse>(marineUrl, cancellationToken);
         var windTask = http.GetFromJsonAsync<OpenMeteoResponse>(windUrl, cancellationToken);
-        await Task.WhenAll(marineTask, windTask);
+        var tideTask = GetTideAsync(tideUrl, cancellationToken);
+        await Task.WhenAll(marineTask, windTask, tideTask);
 
         var marine = Hourly.From(await marineTask);
         var wind = Hourly.From(await windTask);
+        var tide = await tideTask;
         var windIndex = wind.Times.Select((t, i) => (t, i)).ToDictionary(x => x.t, x => x.i);
+        var tideIndex = tide?.Times.Select((t, i) => (t, i)).ToDictionary(x => x.t, x => x.i);
 
         return marine.Times
             .Select((time, i) =>
@@ -78,9 +88,23 @@ public sealed class OpenMeteoForecastProvider(HttpClient http, IOptions<OpenMete
                     SwellDirectionDeg: marine.Get("swell_wave_direction", i),
                     WindSpeedKmh: wind.Get("wind_speed_10m", w),
                     WindDirectionDeg: wind.Get("wind_direction_10m", w),
-                    WindGustKmh: wind.Get("wind_gusts_10m", w)));
+                    WindGustKmh: wind.Get("wind_gusts_10m", w),
+                    SeaLevelM: tide is not null && tideIndex!.TryGetValue(time, out var k) ? tide.Get("sea_level_height_msl", k) : null));
             })
             .ToList();
+    }
+
+    /// <summary>A maré é um extra: se só ela falhar, a previsão das ondas e do vento continua valendo (sem maré).</summary>
+    private async Task<Hourly?> GetTideAsync(string url, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return Hourly.From(await http.GetFromJsonAsync<OpenMeteoResponse>(url, cancellationToken));
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException or InvalidOperationException)
+        {
+            return null;
+        }
     }
 
     /// <summary>Formato da resposta: { "hourly": { "time": [...], "wave_height": [...], ... } }.</summary>
