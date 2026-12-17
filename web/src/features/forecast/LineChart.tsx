@@ -1,4 +1,4 @@
-import { useId, type PointerEvent, type ReactNode } from 'react'
+import { useId, useState, type PointerEvent, type ReactNode } from 'react'
 
 const W = 1000
 const H = 100
@@ -28,14 +28,18 @@ interface Props {
   ariaLabel: string
   /** Enfeites por cima (ex.: cheias e secas). position(i, v) devolve onde fica o índice i (pode ser fracionado) e o valor v. */
   overlay?(position: (index: number, value: number) => ChartPoint): ReactNode
+  /** Se vier, mostra um balãozinho com o valor da hora escolhida em cima do ponto (ex.: "465 J/m²"). */
+  formatValue?(value: number): string
 }
 
 /**
  * Gráfico de linha com régua à esquerda. Passar o dedo/mouse escolhe a hora, igual ao gráfico das ondas,
  * e a hora escolhida aparece como uma linha vertical: assim todos os gráficos andam juntos.
  */
-export function LineChart({ values, selected, onSelect, ticks, low, high, formatTick, strongTick, stroke, fill, ariaLabel, overlay }: Props) {
+export function LineChart({ values, selected, onSelect, ticks, low, high, formatTick, strongTick, stroke, fill, ariaLabel, overlay, formatValue }: Props) {
   const gradientId = useId()
+  // O balãozinho do valor só aparece com o mouse/dedo em cima (ou com o gráfico em foco pelo teclado).
+  const [hovering, setHovering] = useState(false)
   const last = Math.max(1, values.length - 1)
   const x = (i: number) => (i / last) * W
   const y = (v: number) => H - BOTTOM_GAP - ((v - low) / (high - low)) * (H - TOP_GAP - BOTTOM_GAP)
@@ -71,6 +75,10 @@ export function LineChart({ values, selected, onSelect, ticks, low, high, format
         className="relative h-28 min-w-0 flex-1 touch-pan-y select-none"
         onPointerMove={pick}
         onPointerDown={pick}
+        onPointerEnter={() => setHovering(true)}
+        onPointerLeave={() => setHovering(false)}
+        onFocus={() => setHovering(true)}
+        onBlur={() => setHovering(false)}
         role="slider"
         aria-label={ariaLabel}
         aria-valuemin={0}
@@ -110,6 +118,19 @@ export function LineChart({ values, selected, onSelect, ticks, low, high, format
             className="pointer-events-none absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white"
             style={{ ...position(selected, values[selected]!), backgroundColor: stroke }}
           />
+        )}
+        {formatValue && hovering && values[selected] != null && (
+          <span
+            className="pointer-events-none absolute z-10 rounded-lg border bg-[#1e1b4b]/95 px-2 py-0.5 font-display text-[13px] font-semibold whitespace-nowrap tabular-nums shadow-lg shadow-black/40"
+            style={{
+              ...position(selected, values[selected]!),
+              borderColor: stroke,
+              // Fica em cima do ponto; perto das bordas encosta para dentro para não sair do gráfico.
+              transform: `translate(${selected / last < 0.08 ? '-10%' : selected / last > 0.92 ? '-90%' : '-50%'}, calc(-100% - 10px))`,
+            }}
+          >
+            {formatValue(values[selected]!)}
+          </span>
         )}
         {overlay?.(position)}
       </div>

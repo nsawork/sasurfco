@@ -38,6 +38,7 @@ export function EnergyChart({ hours, selected, onSelect }: Props) {
         stroke="#c4b5fd"
         fill="#8b5cf6"
         ariaLabel="Escolher a hora pela energia"
+        formatValue={(v) => `${formatNumber(v, 0)} J/m²`}
       />
     </ChartSection>
   )
