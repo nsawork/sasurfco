@@ -28,9 +28,9 @@ public sealed class WindRelationTests
     [Theory]
     [InlineData(90)]  // leste: de lado
     [InlineData(270)] // oeste: do outro lado
-    public void Vento_de_lado_e_lateral(double windFrom)
+    public void Vento_de_lado_e_cruzado(double windFrom)
     {
-        Assert.Equal(WindKind.Lateral, WindRelation.Classify(windFrom, Maresias));
+        Assert.Equal(WindKind.Cruzado, WindRelation.Classify(windFrom, Maresias));
     }
 
     [Fact]

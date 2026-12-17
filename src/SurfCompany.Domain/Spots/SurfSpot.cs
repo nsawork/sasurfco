@@ -32,7 +32,7 @@ public class SurfSpot : Entity
 
     /// <summary>
     /// Para onde a praia "olha" (de frente para o mar), em graus: 0 = norte, 90 = leste, 180 = sul.
-    /// Serve para dizer se o vento é terral, lateral ou maral.
+    /// Serve para dizer se o vento é terral, cruzado ou maral.
     /// </summary>
     public double? BeachFacingDeg { get; private set; }
 

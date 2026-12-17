@@ -40,6 +40,6 @@ export function whenLabel(iso: string | undefined, index: number) {
 /** Gíria do surf para o vento em relação à praia: nome, cor e explicação curta. */
 export const WIND_KINDS: Record<WindKind, { label: string; className: string; hint: string }> = {
   terral: { label: 'terral', className: 'text-emerald-300', hint: 'Terral: vem da terra e sopra para o mar, contra a onda. Segura a onda e deixa ela lisa (o melhor).' },
-  lateral: { label: 'lateral', className: 'text-sky-300', hint: 'Lateral: sopra de lado, ao longo da praia. Deixa a onda um pouco mexida.' },
+  cruzado: { label: 'cruzado', className: 'text-sky-300', hint: 'Cruzado: sopra de lado, ao longo da praia. Deixa a onda um pouco mexida.' },
   maral: { label: 'maral', className: 'text-rose-300', hint: 'Maral: vem do mar, no mesmo sentido das ondas. Bagunça a onda.' },
 }

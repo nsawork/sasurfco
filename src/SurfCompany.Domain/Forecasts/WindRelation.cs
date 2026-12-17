@@ -7,7 +7,7 @@ public enum WindKind
     Terral,
 
     /// <summary>Sopra de lado, ao longo da praia.</summary>
-    Lateral,
+    Cruzado,
 
     /// <summary>Vem do mar, no mesmo sentido das ondas: bagunça a onda.</summary>
     Maral
@@ -18,7 +18,7 @@ public static class WindRelation
     /// <summary>
     /// Compara de onde vem o vento com para onde a praia olha.
     /// Vento vindo do lado do mar (até 45° da frente da praia) = maral; vindo de trás (até 45° das costas) = terral;
-    /// o resto = lateral. Sem um dos dois números, não dá para dizer.
+    /// o resto = cruzado. Sem um dos dois números, não dá para dizer.
     /// </summary>
     public static WindKind? Classify(double? windFromDeg, double? beachFacingDeg)
     {
@@ -29,7 +29,7 @@ public static class WindRelation
         {
             <= 45 => WindKind.Maral,
             >= 135 => WindKind.Terral,
-            _ => WindKind.Lateral
+            _ => WindKind.Cruzado
         };
     }
 }

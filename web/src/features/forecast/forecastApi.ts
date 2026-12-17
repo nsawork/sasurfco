@@ -21,7 +21,7 @@ export interface ForecastHour {
   windKind: WindKind | null
 }
 
-export type WindKind = 'terral' | 'lateral' | 'maral'
+export type WindKind = 'terral' | 'cruzado' | 'maral'
 
 /** Uma cheia (isHigh) ou seca estimada. */
 export interface TideExtreme {
@@ -50,7 +50,7 @@ export interface MapForecast {
     /** De onde vem o vento (graus). */
     windDirectionsDeg: (number | null)[]
     windSpeedsKmh: (number | null)[]
-    /** Terral, lateral ou maral em cada hora (depende da praia). */
+    /** Terral, cruzado ou maral em cada hora (depende da praia). */
     windKinds: (WindKind | null)[]
   }[]
   source: string | null
