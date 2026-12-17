@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SurfCompany.Domain.Forecasts;
+using SurfCompany.Domain.Sessions;
+using SurfCompany.Domain.Social;
 using SurfCompany.Domain.Spots;
 using SurfCompany.Domain.Users;
 
@@ -16,6 +18,14 @@ public interface IAppDbContext
     DbSet<SpotForecastHour> SpotForecastHours { get; }
     DbSet<UserProfile> UserProfiles { get; }
     DbSet<RefreshToken> RefreshTokens { get; }
+    DbSet<SurfSession> SurfSessions { get; }
+    DbSet<SessionPhoto> SessionPhotos { get; }
+    DbSet<SessionLike> SessionLikes { get; }
+    DbSet<SessionComment> SessionComments { get; }
+    DbSet<SessionScore> SessionScores { get; }
+    DbSet<ContentReport> ContentReports { get; }
+    DbSet<Follow> Follows { get; }
+    DbSet<Friendship> Friendships { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

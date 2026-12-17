@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using SurfCompany.Application.Common.Interfaces;
 using SurfCompany.Domain.Forecasts;
+using SurfCompany.Domain.Sessions;
+using SurfCompany.Domain.Social;
 using SurfCompany.Domain.Spots;
 using SurfCompany.Domain.Users;
 using SurfCompany.Infrastructure.Identity;
@@ -20,6 +22,14 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<SpotForecastHour> SpotForecastHours => Set<SpotForecastHour>();
     public DbSet<UserProfile> UserProfiles => Set<UserProfile>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<SurfSession> SurfSessions => Set<SurfSession>();
+    public DbSet<SessionPhoto> SessionPhotos => Set<SessionPhoto>();
+    public DbSet<SessionLike> SessionLikes => Set<SessionLike>();
+    public DbSet<SessionComment> SessionComments => Set<SessionComment>();
+    public DbSet<SessionScore> SessionScores => Set<SessionScore>();
+    public DbSet<ContentReport> ContentReports => Set<ContentReport>();
+    public DbSet<Follow> Follows => Set<Follow>();
+    public DbSet<Friendship> Friendships => Set<Friendship>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
