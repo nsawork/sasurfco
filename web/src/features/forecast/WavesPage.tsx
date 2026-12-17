@@ -62,21 +62,29 @@ export function WavesPage() {
       <PageBackdrop />
 
       <div className="mx-auto max-w-6xl px-4 pt-[max(1.25rem,env(safe-area-inset-top))] pb-32 lg:px-10 lg:pt-10">
-        {/* Picos */}
-        <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:px-0">
-          {spots.map((s) => (
-            <button
-              key={s.slug}
-              type="button"
-              onClick={() => chooseSpot(s)}
-              className={`flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold transition ${
-                s.slug === slug ? 'bg-sky-500 text-white shadow-lg shadow-sky-500/30' : 'border border-white/12 bg-abyss/45 text-white/75 hover:bg-abyss/65'
-              }`}
-            >
-              {favorites.has(s.slug) && <Star className="size-3.5 fill-current" />}
-              {s.name}
-            </button>
-          ))}
+        {/* Picos: abas só com o nome; a escolhida fica branca com uma linha azul brilhante embaixo. */}
+        <div className="no-scrollbar -mx-4 flex gap-6 overflow-x-auto border-b border-white/15 px-4 lg:mx-0 lg:px-0" role="tablist">
+          {spots.map((s) => {
+            const active = s.slug === slug
+            return (
+              <button
+                key={s.slug}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => chooseSpot(s)}
+                className={`relative flex shrink-0 items-center gap-1.5 pt-1 pb-2.5 text-[15px] font-bold transition ${
+                  active ? 'text-white' : 'text-white/55 hover:text-white/85'
+                }`}
+              >
+                {favorites.has(s.slug) && <Star className="size-3.5 fill-amber-300 text-amber-300" />}
+                {s.name}
+                {active && (
+                  <span className="absolute inset-x-0 -bottom-px h-[3px] rounded-full bg-sky-400 shadow-[0_0_10px_rgb(56_189_248/0.9)]" />
+                )}
+              </button>
+            )
+          })}
         </div>
 
         {/* Cabeçalho: pico + hora escolhida no gráfico */}
