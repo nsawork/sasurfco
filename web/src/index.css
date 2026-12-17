@@ -137,16 +137,19 @@ body::-webkit-scrollbar {
   top: 50%;
   transform: translateY(-50%);
   white-space: nowrap;
-  font-size: 14px;
-  font-weight: 600;
-  text-shadow: 0 1px 8px rgb(0 0 0 / 0.8);
-  opacity: 0.9;
-  /* Pílula escura discreta: o nome fica legível mesmo quando as linhas do swell passam por trás. */
-  padding: 2px 9px;
-  border-radius: 9999px;
-  background: rgb(4 18 31 / 0.5);
-  backdrop-filter: blur(3px);
-  -webkit-backdrop-filter: blur(3px);
+  /* "Neon fino": fonte Outfit leve, azul-clarinho com brilho, combinando com o anel do marcador.
+     A sombra escura por baixo mantém o nome legível sobre areia e casas. */
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 300;
+  letter-spacing: 0.01em;
+  color: #e0f2fe;
+  text-shadow:
+    0 1px 2px rgb(0 0 0 / 0.95),
+    0 0 4px rgb(0 0 0 / 0.6),
+    0 0 8px #38bdf8,
+    0 0 20px rgb(14 165 233 / 0.65);
+  opacity: 0.92;
   transition: font-size 0.25s ease, opacity 0.25s ease;
 }
 /* Altura da onda dentro do anel, na fonte Outfit: azul-clarinho com brilho. */
@@ -211,8 +214,8 @@ body::-webkit-scrollbar {
   }
 }
 .spot-marker.is-selected .spot-marker__label {
-  font-size: 22px;
-  font-weight: 700;
+  font-size: 26px;
+  font-weight: 400;
   opacity: 1;
   left: calc(100% + 16px);
 }

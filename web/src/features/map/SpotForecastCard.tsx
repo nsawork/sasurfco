@@ -39,7 +39,7 @@ export function SpotForecastCard(props: Props) {
 
   return (
     <div className="glass rounded-[26px] p-4 shadow-2xl shadow-black/40 lg:px-6 lg:py-5">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:gap-6">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:gap-4">
         {/* Pico */}
         <div className="flex items-start justify-between gap-3 lg:w-44 lg:shrink-0 lg:flex-col lg:justify-start">
           <div className="min-w-0">
@@ -77,7 +77,7 @@ export function SpotForecastCard(props: Props) {
             </div>
             <Compass swellFromDeg={hour?.swellDirectionDeg ?? hour?.waveDirectionDeg ?? null} windFromDeg={hour?.windDirectionDeg ?? null} size={80} />
             <TideClock angle={tide?.angle ?? null} size={80} />
-            <dl className="grid min-w-0 basis-full grid-cols-3 gap-x-3 gap-y-2 text-sm tabular-nums lg:w-52 lg:shrink-0 lg:basis-auto lg:grid-cols-1">
+            <dl className="grid min-w-0 basis-full grid-cols-3 gap-x-3 gap-y-2 text-sm tabular-nums lg:w-36 lg:shrink-0 lg:basis-auto lg:grid-cols-1">
               <div>
                 <dt className="text-[11px] font-bold tracking-widest text-cyan-300 uppercase">● Swell</dt>
                 <dd className="min-h-10 font-semibold lg:min-h-0 lg:truncate lg:whitespace-nowrap">
@@ -131,7 +131,9 @@ function MiniChart({ heights, times, index, onChange }: { heights: (number | nul
   const W = 400
   const H = 64
   const { top } = niceScale(Math.max(...heights.map((v) => v ?? 0), 0))
-  const pts = heights.map((v, i) => [(i / Math.max(1, heights.length - 1)) * W, H - ((v ?? 0) / top) * (H - 6)])
+  const y = (v: number) => H - (v / top) * (H - 6)
+  const pts = heights.map((v, i) => [(i / Math.max(1, heights.length - 1)) * W, y(v ?? 0)])
+  const oneMeterY = y(1)
   const line = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join(' ')
   const [sx, sy] = pts[index] ?? pts[0]
 
@@ -167,6 +169,8 @@ function MiniChart({ heights, times, index, onChange }: { heights: (number | nul
             </linearGradient>
           </defs>
           <line x1={0} y1={H} x2={W} y2={H} stroke="rgb(255 255 255 / 0.25)" vectorEffect="non-scaling-stroke" />
+          {/* Referência quase invisível no 1 m, para ter noção do tamanho. */}
+          <line x1={0} y1={oneMeterY} x2={W} y2={oneMeterY} stroke="rgb(255 255 255 / 0.14)" strokeDasharray="3 5" vectorEffect="non-scaling-stroke" />
           <path d={`${line} L${W} ${H} L0 ${H} Z`} fill={`url(#${gradientId})`} />
           <path d={line} fill="none" stroke="#7dd3fc" strokeWidth={2.5} vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
           <line x1={sx} y1={0} x2={sx} y2={H} stroke="rgb(255 255 255 / 0.3)" vectorEffect="non-scaling-stroke" />
@@ -175,7 +179,12 @@ function MiniChart({ heights, times, index, onChange }: { heights: (number | nul
           className="pointer-events-none absolute size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-[2.5px] border-white bg-sky-500 shadow-[0_0_12px_rgb(56_189_248/0.9)]"
           style={{ left: `${(sx / W) * 100}%`, top: `${(sy / H) * 100}%` }}
         />
-        <span className="pointer-events-none absolute top-0 right-0 text-[10px] text-white/40">topo {formatNumber(top)} m</span>
+        <span
+          className="pointer-events-none absolute right-0 -translate-y-full pb-0.5 text-[10px] text-white/30"
+          style={{ top: `${(oneMeterY / H) * 100}%` }}
+        >
+          1 m
+        </span>
       </div>
       <div className="mt-1 flex justify-between text-[10px] text-white/45">
         {times
