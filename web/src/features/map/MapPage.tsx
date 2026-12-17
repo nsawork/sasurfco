@@ -209,7 +209,7 @@ export function MapPage() {
       )}
 
       {/* Barra superior */}
-      <header className="absolute inset-x-0 top-0 z-20 mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 pt-[max(1rem,env(safe-area-inset-top))]">
+      <header className="absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-3 px-4 pt-[max(1rem,env(safe-area-inset-top))] lg:px-6">
         <div className="flex min-w-0 items-center gap-2 text-[15px] font-semibold">
           <Navigation className="size-4 shrink-0 fill-white" />
           <span className="truncate">{place}</span>
@@ -246,7 +246,7 @@ export function MapPage() {
 
       {/* Cartão do pico escolhido, com a previsão */}
       {selected && (
-        <section className="absolute inset-x-0 bottom-28 mx-auto max-w-md px-4 lg:max-w-6xl">
+        <section className="absolute inset-x-0 bottom-28 z-[5] mx-auto max-w-md px-4 lg:max-w-6xl">
           <SpotForecastCard
             spot={selected}
             mapForecast={mapForecast.status === 'ready' ? mapForecast.data : null}
