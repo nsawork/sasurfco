@@ -1,6 +1,5 @@
 import { ChevronRight, MapPin } from 'lucide-react'
 import { Link } from 'react-router'
-import { PageBackdrop } from '../../components/PageBackdrop'
 import { useSpots } from './useSpots'
 
 export function SpotsPage() {
@@ -8,7 +7,6 @@ export function SpotsPage() {
 
   return (
     <main className="relative isolate min-h-full">
-      <PageBackdrop />
 
       <div className="mx-auto max-w-2xl px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-32 lg:pt-12">
         <p className="text-xs font-bold tracking-widest text-swell uppercase">SaSurf Co.</p>

@@ -1,7 +1,6 @@
 import { Star, Waves, Wind } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
-import { PageBackdrop } from '../../components/PageBackdrop'
 import { useFavorites } from '../spots/useFavorites'
 import { useSpots, type Spot } from '../spots/useSpots'
 import { DirectionArrow } from './ForecastBits'
@@ -59,7 +58,6 @@ export function WavesPage() {
 
   return (
     <main className="relative isolate min-h-full">
-      <PageBackdrop />
 
       <div className="mx-auto max-w-6xl px-4 pt-[max(1.25rem,env(safe-area-inset-top))] pb-32 lg:px-10 lg:pt-10">
         {/* Picos: abas só com o nome; a escolhida fica branca com uma linha azul brilhante embaixo. */}

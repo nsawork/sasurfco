@@ -1,12 +1,9 @@
 import type { ReactNode } from 'react'
 import { Brand } from './Brand'
-// Foto: Jeremy Bishop no Unsplash (Unsplash License: uso livre, inclusive comercial, crédito opcional).
-// https://unsplash.com/photos/barrel-wave-in-newport-beach-iftBhUFfecE
-import loginPhoto from '../assets/login-barrel.jpg'
 
 /**
- * Moldura com a foto da onda, compartilhada por login, perfil e edição de perfil:
- * o fundo é exatamente o mesmo nas três telas, só o conteúdo do painel muda.
+ * Moldura das telas com a foto da onda nítida (login, perfil e edição de perfil).
+ * A foto em si vem do AppBackdrop (fundo único do app); aqui ficam só a marca e o painel.
  * Computador: foto ocupando a tela e o conteúdo num painel escuro à direita.
  * Celular: foto no topo, que se funde no fundo escuro onde fica o conteúdo.
  */
@@ -18,17 +15,7 @@ export function PhotoShell({ children, overPhoto, withNav = false }: {
   withNav?: boolean
 }) {
   return (
-    <main className="relative min-h-full overflow-hidden bg-abyss">
-      {/* Foto */}
-      {/* No computador a foto fica fixa: se a tela for baixa e a página rolar, a imagem não se mexe. */}
-      <div aria-hidden="true" className="absolute inset-x-0 top-0 h-[38rem] sm:h-[44rem] lg:fixed lg:inset-0 lg:h-auto">
-        <img src={loginPhoto} alt="" className="size-full object-cover object-[60%_center]" />
-        {/* Celular: a foto desce até sumir no fundo. Computador: escurece em direção ao painel. */}
-        <div className="absolute inset-0 bg-[linear-gradient(180deg,rgb(4_18_31/0.15)_0%,rgb(4_18_31/0.55)_40%,rgb(4_18_31/0.8)_70%,rgb(4_18_31)_100%)] lg:hidden" />
-        {/* Degradê longo: a onda continua visível atrás do painel, só mais escura. */}
-        <div className="absolute inset-0 hidden bg-[linear-gradient(90deg,transparent_0%,transparent_30%,rgb(4_18_31/0.45)_55%,rgb(4_18_31/0.78)_75%,rgb(4_18_31/0.88)_100%)] lg:block" />
-      </div>
-
+    <main className="page-in relative min-h-full overflow-hidden">
       <Brand className="absolute top-[max(1rem,env(safe-area-inset-top))] left-5 z-20 lg:top-7 lg:left-10" />
 
       {overPhoto && <div className="absolute right-[32rem] bottom-28 left-10 z-10 hidden lg:block">{overPhoto}</div>}

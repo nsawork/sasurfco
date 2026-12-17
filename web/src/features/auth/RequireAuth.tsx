@@ -7,9 +7,8 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   const { state } = useAuth()
   const location = useLocation()
 
-  if (state.status === 'loading') {
-    return <div className="grid h-full place-items-center text-sm text-white/50">Carregando…</div>
-  }
+  // Conferindo o login (é rapidinho): só o fundo, sem texto piscando no meio da tela.
+  if (state.status === 'loading') return <div className="h-full" aria-busy="true" />
   if (state.status === 'anonymous') {
     return <Navigate to="/entrar" replace state={{ from: location.pathname }} />
   }

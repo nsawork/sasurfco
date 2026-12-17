@@ -1,6 +1,5 @@
 import { ChevronLeft } from 'lucide-react'
 import { useNavigate } from 'react-router'
-import { PageBackdrop } from '../../components/PageBackdrop'
 import { satelliteConfig } from '../../lib/mapConfig'
 
 const SOURCES = [
@@ -42,7 +41,6 @@ export function CreditsPage() {
 
   return (
     <main className="relative isolate min-h-full">
-      <PageBackdrop />
       <div className="mx-auto max-w-2xl px-4 pt-[max(1.25rem,env(safe-area-inset-top))] pb-32 lg:pt-10">
         <button
           type="button"

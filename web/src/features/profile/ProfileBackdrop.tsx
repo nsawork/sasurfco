@@ -1,5 +1,3 @@
-import coverPhoto from '../../assets/login-barrel.jpg'
-
 /** Classes do vidro usado nos cartões das telas de perfil. */
 export const glass = 'border border-white/15 bg-white/[0.07] backdrop-blur-md'
 
@@ -11,25 +9,11 @@ export const glass = 'border border-white/15 bg-white/[0.07] backdrop-blur-md'
 export const glassFlat = 'border border-white/15 bg-white/[0.07]'
 
 /**
- * Fundo das telas de perfil: a foto da onda borrada cobrindo a tela e, no topo, a mesma foto nítida
- * (capa de ponta a ponta) que se dissolve no fundo graças a uma máscara de transparência.
- * A altura da capa acompanha a altura da tela, para o conteúdo caber sem rolar.
+ * Espaço da "capa" no topo do perfil (celular): a foto nítida aparece aqui por trás, vinda do AppBackdrop,
+ * e o cartão do perfil sobe por cima dela.
  */
 export function ProfileBackdrop() {
-  return (
-    <>
-      <div aria-hidden="true" className="fixed inset-0 -z-10 overflow-hidden">
-        <img src={coverPhoto} alt="" className="size-full scale-125 object-cover blur-2xl saturate-125" />
-        <div className="absolute inset-0 bg-[linear-gradient(180deg,rgb(4_18_31/0.35)_0%,rgb(4_18_31/0.7)_45%,rgb(4_18_31/0.9)_100%)]" />
-      </div>
-      <div
-        aria-hidden="true"
-        className="relative h-48 overflow-hidden [mask-image:linear-gradient(180deg,#000_40%,transparent_100%)] sm:h-56 lg:h-[max(13rem,30vh)]"
-      >
-        <img src={coverPhoto} alt="" className="size-full object-cover object-[60%_40%]" />
-      </div>
-    </>
-  )
+  return <div aria-hidden="true" className="h-48 sm:h-56 lg:h-[max(13rem,30vh)]" />
 }
 
 /**

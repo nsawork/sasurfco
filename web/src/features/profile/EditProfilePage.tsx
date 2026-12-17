@@ -75,9 +75,9 @@ export function EditProfilePage() {
   }
 
   if (!profile) {
-    return (
-      <div className="grid h-full place-items-center text-sm text-white/60">{error ? error.message : 'Carregando…'}</div>
-    )
+    // Carregando: só o fundo (sem texto piscando). Se der erro, mostra a mensagem.
+    if (!error) return <div className="h-full" aria-busy="true" />
+    return <div className="grid h-full place-items-center text-sm text-white/60">{error.message}</div>
   }
 
   const hasFieldErrors = error && Object.keys(error.fieldErrors).length > 0

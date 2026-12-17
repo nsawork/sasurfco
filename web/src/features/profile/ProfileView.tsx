@@ -40,7 +40,7 @@ export function ProfileView(props: ViewProps) {
   const [tab, setTab] = useState<Tab>('sessoes')
 
   return (
-    <div className="relative isolate min-h-full overflow-hidden">
+    <div className="page-in relative isolate min-h-full overflow-hidden">
       <main className="lg:hidden">
         <MobileLayout {...props} tab={tab} onTab={setTab} />
       </main>

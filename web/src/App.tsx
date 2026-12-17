@@ -1,5 +1,6 @@
 import { Newspaper } from 'lucide-react'
 import { Route, Routes, useLocation } from 'react-router'
+import { AppBackdrop, type BackdropMode } from './components/AppBackdrop'
 import { BottomNav } from './components/BottomNav'
 import { ComingSoon } from './components/ComingSoon'
 import { LoginPage } from './features/auth/LoginPage'
@@ -16,12 +17,19 @@ import { SpotsPage } from './features/spots/SpotsPage'
 // Telas de login/cadastro ocupam a tela toda, sem a barra de navegação.
 const AUTH_ROUTES = ['/entrar', '/cadastro', '/esqueci-senha', '/redefinir-senha']
 
+/** Login, cadastro e perfil usam a foto nítida; o resto, a foto borrada. */
+function backdropMode(pathname: string): BackdropMode {
+  return AUTH_ROUTES.includes(pathname) || pathname.startsWith('/perfil') || pathname.startsWith('/u/') ? 'photo' : 'blur'
+}
+
 export default function App() {
   const { pathname } = useLocation()
   const showNav = !AUTH_ROUTES.includes(pathname)
 
   return (
     <div className="h-full">
+      {/* Fundo fora das rotas: continua montado ao trocar de página (sem piscar preto nem recarregar a foto). */}
+      <AppBackdrop mode={backdropMode(pathname)} />
       <Routes>
         <Route index element={<MapPage />} />
         <Route path="picos" element={<SpotsPage />} />

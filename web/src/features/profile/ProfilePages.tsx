@@ -28,7 +28,7 @@ export function MyProfilePage() {
     return () => controller.abort()
   }, [authRequest])
 
-  if (state.status === 'loading') return <StateMessage>Carregando…</StateMessage>
+  if (state.status === 'loading') return <div className="h-full" aria-busy="true" />
   if (state.status === 'error') return <StateMessage>Não foi possível carregar o perfil. {state.message}</StateMessage>
 
   return (
@@ -76,7 +76,7 @@ export function PublicProfilePage() {
     return () => controller.abort()
   }, [username])
 
-  if (state.status === 'loading') return <StateMessage>Carregando…</StateMessage>
+  if (state.status === 'loading') return <div className="h-full" aria-busy="true" />
   if (state.status === 'error') return <StateMessage>{state.message}</StateMessage>
 
   const isOwner = auth.status === 'authenticated' && auth.user.username === state.profile.username
