@@ -200,7 +200,7 @@ export function MapPage() {
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-48 bg-linear-to-t from-abyss/70 via-abyss/20 to-transparent" />
 
       {/* Barra superior */}
-      <header className="absolute inset-x-0 top-0 mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 pt-[max(1rem,env(safe-area-inset-top))]">
+      <header className="absolute inset-x-0 top-0 z-20 mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 pt-[max(1rem,env(safe-area-inset-top))]">
         <div className="flex min-w-0 items-center gap-2 text-[15px] font-semibold">
           <Navigation className="size-4 shrink-0 fill-white" />
           <span className="truncate">{place}</span>
