@@ -164,7 +164,8 @@ export function MapPage() {
     if (selected && map) {
       const camera = {
         center: [selected.longitude, selected.latitude] as [number, number],
-        zoom: 12.4,
+        // Perto o bastante para ver a praia e a arrebentação (antes 12,4 mostrava a região inteira).
+        zoom: 14.6,
         // Centraliza o pico na área livre entre a barra de cima e o cartão de baixo.
         padding: { top: 80, bottom: window.innerWidth >= 1024 ? 300 : 460, left: 0, right: 0 },
       }
