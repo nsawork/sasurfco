@@ -1,5 +1,4 @@
 import { ArrowUp } from 'lucide-react'
-import { Link } from 'react-router'
 
 /**
  * Seta que aponta para ONDE a onda/o vento vai. A direção dos dados é de onde VEM
@@ -16,14 +15,3 @@ export function DirectionArrow({ degrees, className = 'size-4' }: { degrees: num
   )
 }
 
-/**
- * Link discreto para a página de créditos. As licenças (Open-Meteo CC BY 4.0, imagens da Esri)
- * exigem que o crédito esteja acessível no app: ele fica em /creditos em vez de ocupar a tela.
- */
-export function SourcesLink({ className = '' }: { className?: string }) {
-  return (
-    <Link to="/creditos" className={`text-[11px] text-white/35 underline-offset-2 hover:text-white/70 hover:underline ${className}`}>
-      Fontes
-    </Link>
-  )
-}

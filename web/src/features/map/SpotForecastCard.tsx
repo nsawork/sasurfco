@@ -2,7 +2,6 @@ import { ChevronRight, Star } from 'lucide-react'
 import { useId, type PointerEvent } from 'react'
 import { Link } from 'react-router'
 import { Compass } from '../forecast/Compass'
-import { SourcesLink } from '../forecast/ForecastBits'
 import { tideAt } from '../forecast/tide'
 import { TideClock } from '../forecast/TideClock'
 import type { ForecastHour, MapForecast, TideExtreme } from '../forecast/forecastApi'
@@ -109,7 +108,6 @@ export function SpotForecastCard(props: Props) {
 
       <div className="mt-3 flex items-center justify-between gap-3 border-t border-white/10 pt-3">
         <div className="flex min-w-0 items-center gap-3">
-          <SourcesLink />
           {mapForecast?.isStale && <p className="text-[11px] text-amber-200/80">Previsão pode estar desatualizada.</p>}
         </div>
         <Link

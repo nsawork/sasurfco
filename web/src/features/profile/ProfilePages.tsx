@@ -1,6 +1,6 @@
 import { LogOut } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 import { ApiError, apiGet } from '../../lib/api'
 import { useAuth } from '../auth/authContext'
 import { ProfileView, type Profile } from './ProfileView'
@@ -36,17 +36,23 @@ export function MyProfilePage() {
       profile={state.profile}
       isOwner
       actions={
-        <button
-          type="button"
-          onClick={async () => {
-            await logout()
-            navigate('/', { replace: true })
-          }}
-          className="flex items-center gap-1.5 rounded-full border border-white/20 bg-white/5 px-4 py-2 text-sm font-semibold hover:bg-white/10"
-        >
-          <LogOut className="size-4" />
-          Sair
-        </button>
+        <>
+          <button
+            type="button"
+            onClick={async () => {
+              await logout()
+              navigate('/', { replace: true })
+            }}
+            className="flex items-center gap-1.5 rounded-full border border-white/20 bg-white/5 px-4 py-2 text-sm font-semibold hover:bg-white/10"
+          >
+            <LogOut className="size-4" />
+            Sair
+          </button>
+          {/* Créditos dos dados e imagens (exigidos pelas licenças) */}
+          <Link to="/creditos" className="flex items-center px-2 py-2 text-sm text-white/45 underline-offset-2 hover:text-white/80 hover:underline">
+            Fontes
+          </Link>
+        </>
       }
     />
   )
