@@ -62,7 +62,8 @@ public sealed record MapSpotForecastDto(
     IReadOnlyList<double?> WaveHeightsM,
     IReadOnlyList<double?> SwellDirectionsDeg,
     IReadOnlyList<double?> WindDirectionsDeg,
-    IReadOnlyList<double?> WindSpeedsKmh);
+    IReadOnlyList<double?> WindSpeedsKmh,
+    IReadOnlyList<WindKind?> WindKinds);
 
 public interface IForecastService
 {

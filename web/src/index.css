@@ -270,3 +270,17 @@ body::-webkit-scrollbar {
   left: auto;
   right: calc(100% + 16px);
 }
+
+/* Botão "Picos" do mapa: borda em degradê azul brilhante (mesmo clima do anel dos marcadores e do nome em neon). */
+.neon-pill {
+  border: 1.5px solid transparent;
+  background:
+    linear-gradient(rgb(6 25 43 / 0.92), rgb(6 25 43 / 0.92)) padding-box,
+    conic-gradient(from 0deg, #7dd3fc, #2563eb, #0ea5e9, #7dd3fc) border-box;
+  box-shadow: 0 0 16px rgb(56 189 248 / 0.35);
+  transition: box-shadow 0.2s ease;
+}
+.neon-pill:hover,
+.neon-pill[aria-expanded='true'] {
+  box-shadow: 0 0 22px rgb(56 189 248 / 0.6);
+}

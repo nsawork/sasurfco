@@ -98,7 +98,8 @@ public sealed class ForecastService(
                     times.Select(t => byTime.TryGetValue(t, out var r) ? r.WaveHeightM : null).ToList(),
                     times.Select(t => byTime.TryGetValue(t, out var r) ? r.SwellDirectionDeg : null).ToList(),
                     times.Select(t => byTime.TryGetValue(t, out var r) ? r.WindDirectionDeg : null).ToList(),
-                    times.Select(t => byTime.TryGetValue(t, out var r) ? r.WindSpeedKmh : null).ToList());
+                    times.Select(t => byTime.TryGetValue(t, out var r) ? r.WindSpeedKmh : null).ToList(),
+                    times.Select(t => WindRelation.Classify(byTime.TryGetValue(t, out var r) ? r.WindDirectionDeg : null, spot.BeachFacingDeg)).ToList());
             })
             .ToList();
 

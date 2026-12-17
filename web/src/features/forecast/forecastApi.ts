@@ -50,6 +50,8 @@ export interface MapForecast {
     /** De onde vem o vento (graus). */
     windDirectionsDeg: (number | null)[]
     windSpeedsKmh: (number | null)[]
+    /** Terral, lateral ou maral em cada hora (depende da praia). */
+    windKinds: (WindKind | null)[]
   }[]
   source: string | null
   isStale: boolean

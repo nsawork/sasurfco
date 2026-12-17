@@ -1,60 +1,69 @@
-import { Search } from 'lucide-react'
+import { Search, Star } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { formatNumber } from '../forecast/forecastFormat'
+import type { WindKind } from '../forecast/forecastApi'
+import { WIND_KINDS, formatNumber } from '../forecast/forecastFormat'
 import type { Spot } from '../spots/useSpots'
+
+export interface SpotNow {
+  heightM: number | null
+  windKind: WindKind | null
+}
 
 interface Props {
   spots: Spot[]
   selectedSlug: string | null
-  /** Altura das ondas de cada pico na hora mostrada no mapa (slug → metros). */
-  heights: Map<string, number | null>
+  /** Ondas e vento de cada pico na hora mostrada no mapa (por slug). */
+  now: Map<string, SpotNow>
+  favorites: Set<string>
+  canFavorite: boolean
+  onToggleFavorite(slug: string): void
   onSelect(slug: string): void
   onClose(): void
 }
 
-const STATES: Record<string, string> = {
-  SP: 'São Paulo',
-  RJ: 'Rio de Janeiro',
-  SC: 'Santa Catarina',
-  PR: 'Paraná',
-  RS: 'Rio Grande do Sul',
-  ES: 'Espírito Santo',
-  BA: 'Bahia',
-  PE: 'Pernambuco',
-  RN: 'Rio Grande do Norte',
-  CE: 'Ceará',
-}
-
-/** "São Sebastião, SP" → { city: "São Sebastião", state: "São Paulo" }. */
+/** "São Sebastião, SP" → { city: "São Sebastião", uf: "SP" }. */
 function splitRegion(region: string) {
   const [city, uf = ''] = region.split(',').map((s) => s.trim())
-  return { city, state: STATES[uf] ?? (uf || 'Outros') }
+  return { city, uf }
 }
 
 /** Sem acento e minúsculo: "Itaúna" e "itauna" viram a mesma coisa na busca. */
 const normalize = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
 
-/** Lista de picos do mapa: busca por nome ou cidade, agrupada por estado, com a altura das ondas. */
-export function SpotPicker({ spots, selectedSlug, heights, onSelect, onClose }: Props) {
+/**
+ * Lista de picos do mapa: busca, abas por estado e um cartãozinho por pico (★ favorito, altura e vento).
+ * Os favoritos ficam sempre em cima.
+ */
+export function SpotPicker({ spots, selectedSlug, now, favorites, canFavorite, onToggleFavorite, onSelect, onClose }: Props) {
   const [query, setQuery] = useState('')
+  const [uf, setUf] = useState<string | null>(null)
 
-  const groups = useMemo(() => {
+  const states = useMemo(() => [...new Set(spots.map((s) => splitRegion(s.region).uf).filter(Boolean))].sort(), [spots])
+
+  const list = useMemo(() => {
     const q = normalize(query.trim())
-    const found = spots.filter((s) => !q || normalize(`${s.name} ${s.region}`).includes(q))
-    const byState = new Map<string, Spot[]>()
-    for (const spot of found) {
-      const { state } = splitRegion(spot.region)
-      byState.set(state, [...(byState.get(state) ?? []), spot])
-    }
-    return [...byState.entries()].sort(([a], [b]) => a.localeCompare(b))
-  }, [spots, query])
+    return spots
+      .filter((s) => (!uf || splitRegion(s.region).uf === uf) && (!q || normalize(`${s.name} ${s.region}`).includes(q)))
+      .sort((a, b) => Number(favorites.has(b.slug)) - Number(favorites.has(a.slug)) || a.name.localeCompare(b.name))
+  }, [spots, query, uf, favorites])
+
+  const tab = (label: string, value: string | null) => (
+    <button
+      key={label}
+      type="button"
+      onClick={() => setUf(value)}
+      className={`rounded-full px-3 py-1 text-xs font-bold transition ${uf === value ? 'bg-sky-500 text-white' : 'bg-white/10 text-white/80 hover:bg-white/15'}`}
+    >
+      {label}
+    </button>
+  )
 
   return (
     <div
-      className="glass absolute right-0 mt-2 w-[min(19rem,calc(100vw-2rem))] overflow-hidden rounded-2xl pb-2 shadow-2xl"
+      className="glass absolute right-0 mt-2 w-[min(20rem,calc(100vw-2rem))] overflow-hidden rounded-2xl p-3 shadow-2xl"
       onKeyDown={(e) => e.key === 'Escape' && onClose()}
     >
-      <label className="m-3 flex items-center gap-2 rounded-xl border border-white/12 bg-white/[0.07] px-3 py-2 focus-within:border-sky-400/60">
+      <label className="flex items-center gap-2 rounded-xl border border-white/12 bg-white/[0.07] px-3 py-2 focus-within:border-sky-400/60">
         <Search className="size-4 shrink-0 text-white/50" />
         <input
           autoFocus
@@ -66,32 +75,53 @@ export function SpotPicker({ spots, selectedSlug, heights, onSelect, onClose }: 
         />
       </label>
 
-      <div className="no-scrollbar max-h-[60vh] overflow-y-auto">
-        {groups.length === 0 && <p className="px-4 py-3 text-sm text-white/55">Nenhum pico encontrado.</p>}
-        {groups.map(([state, list]) => (
-          <div key={state}>
-            <p className="px-4 pt-2 pb-1 text-[11px] font-bold tracking-widest text-swell/80 uppercase">{state}</p>
-            {list.map((spot) => {
-              const height = heights.get(spot.slug) ?? null
-              return (
+      <div className="no-scrollbar mt-2.5 flex gap-1.5 overflow-x-auto">
+        {tab('Todos', null)}
+        {states.map((s) => tab(s, s))}
+      </div>
+
+      <div className="no-scrollbar mt-2 max-h-[55vh] space-y-1.5 overflow-y-auto">
+        {list.length === 0 && <p className="px-1 py-3 text-sm text-white/55">Nenhum pico encontrado.</p>}
+        {list.map((spot) => {
+          const info = now.get(spot.slug)
+          const isFavorite = favorites.has(spot.slug)
+          const isSelected = spot.slug === selectedSlug
+          const kind = info?.windKind ? WIND_KINDS[info.windKind] : null
+          return (
+            <div
+              key={spot.id}
+              className={`flex items-center gap-2.5 rounded-xl border px-2.5 py-2 transition ${
+                isSelected ? 'border-sky-400/60 bg-sky-500/20' : 'border-transparent bg-white/[0.05] hover:bg-white/10'
+              }`}
+            >
+              {canFavorite ? (
                 <button
-                  key={spot.id}
                   type="button"
-                  onClick={() => onSelect(spot.slug)}
-                  className={`flex w-full items-center gap-2 px-4 py-2 text-left text-sm hover:bg-white/10 ${spot.slug === selectedSlug ? 'text-swell' : ''}`}
+                  onClick={() => onToggleFavorite(spot.slug)}
+                  aria-pressed={isFavorite}
+                  aria-label={isFavorite ? `Tirar ${spot.name} dos favoritos` : `Favoritar ${spot.name}`}
+                  className="grid size-7 shrink-0 place-items-center rounded-full hover:bg-white/10"
                 >
-                  <span className="truncate">
-                    {spot.name}
-                    <span className="ml-1 text-white/50">· {splitRegion(spot.region).city}</span>
-                  </span>
-                  <span className="ml-auto shrink-0 font-display font-semibold tabular-nums">
-                    {height == null ? '—' : `${formatNumber(height)} m`}
-                  </span>
+                  <Star className={`size-4 ${isFavorite ? 'fill-amber-300 text-amber-300' : 'text-white/30'}`} />
                 </button>
-              )
-            })}
-          </div>
-        ))}
+              ) : (
+                <span className="w-1" />
+              )}
+              <button type="button" onClick={() => onSelect(spot.slug)} className="flex min-w-0 flex-1 items-center gap-2 text-left">
+                <span className="min-w-0 flex-1">
+                  <span className={`block truncate text-sm font-bold ${isSelected ? 'text-sky-200' : ''}`}>{spot.name}</span>
+                  <span className="block truncate text-xs text-white/55">{spot.region}</span>
+                </span>
+                <span className="shrink-0 text-right">
+                  <span className="block font-display text-[17px] leading-tight font-semibold tabular-nums">
+                    {info?.heightM == null ? '—' : `${formatNumber(info.heightM)} m`}
+                  </span>
+                  {kind && <span className={`block text-[11px] font-bold ${kind.className}`}>{kind.label}</span>}
+                </span>
+              </button>
+            </div>
+          )
+        })}
       </div>
     </div>
   )

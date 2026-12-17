@@ -1,5 +1,5 @@
 import { Map as MapLibreMap, Marker, type StyleSpecification } from 'maplibre-gl'
-import { ChevronDown, Navigation } from 'lucide-react'
+import { Navigation, Waves } from 'lucide-react'
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import '../../lib/maplibre'
@@ -9,7 +9,7 @@ import { useMapForecast, useSpotForecast } from '../forecast/forecastApi'
 import { useFavorites } from '../spots/useFavorites'
 import { useSpots } from '../spots/useSpots'
 import { SpotForecastCard } from './SpotForecastCard'
-import { SpotPicker } from './SpotPicker'
+import { SpotPicker, type SpotNow } from './SpotPicker'
 
 const DEFAULT_SLUG = 'maresias'
 const MARESIAS_CENTER: [number, number] = [-45.557, -23.8]
@@ -181,11 +181,13 @@ export function MapPage() {
     }
   }, [selected, selectedSlug])
 
-  // Altura das ondas de cada pico na hora mostrada no mapa (para a lista de picos).
-  const currentHeights = useMemo(
+  // Ondas e vento de cada pico na hora mostrada no mapa (para a lista de picos).
+  const spotsNow = useMemo(
     () =>
-      new Map(
-        mapForecast.status === 'ready' ? mapForecast.data.spots.map((s) => [s.slug, s.waveHeightsM[hourIndex] ?? null] as const) : [],
+      new Map<string, SpotNow>(
+        mapForecast.status === 'ready'
+          ? mapForecast.data.spots.map((s) => [s.slug, { heightM: s.waveHeightsM[hourIndex] ?? null, windKind: s.windKinds[hourIndex] ?? null }])
+          : [],
       ),
     [mapForecast, hourIndex],
   )
@@ -216,21 +218,30 @@ export function MapPage() {
         </div>
 
         <div className="relative">
+          {/* Botão "Picos": borda neon em degradê (combina com o nome das praias) e a quantidade de picos. */}
           <button
             type="button"
             onClick={() => setPickerOpen((open) => !open)}
-            className="glass flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold"
+            className="neon-pill flex items-center gap-2 rounded-full px-3.5 py-2 text-sm font-extrabold"
             aria-expanded={pickerOpen}
           >
+            <Waves className="size-4 text-sky-300" />
             Picos
-            <ChevronDown className={`size-4 transition-transform ${pickerOpen ? 'rotate-180' : ''}`} />
+            {spots.length > 0 && (
+              <span className="grid h-5 min-w-5 place-items-center rounded-full bg-sky-400 px-1.5 text-[11px] font-extrabold text-abyss">
+                {spots.length}
+              </span>
+            )}
           </button>
 
           {pickerOpen && (
             <SpotPicker
               spots={spots}
               selectedSlug={selectedSlug}
-              heights={currentHeights}
+              now={spotsNow}
+              favorites={favorites}
+              canFavorite={canFavorite}
+              onToggleFavorite={toggleFavorite}
               onSelect={selectSpot}
               onClose={() => setPickerOpen(false)}
             />

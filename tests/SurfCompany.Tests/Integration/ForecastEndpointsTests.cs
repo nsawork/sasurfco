@@ -1,3 +1,4 @@
+using SurfCompany.Domain.Forecasts;
 using System.Net;
 using System.Net.Http.Json;
 using SurfCompany.Application.Forecasts;
@@ -51,12 +52,14 @@ public sealed class ForecastEndpointsTests(ApiFactory factory) : IClassFixture<A
             Assert.Equal(12, s.SwellDirectionsDeg.Count);
             Assert.Equal(12, s.WindDirectionsDeg.Count);
             Assert.Equal(12, s.WindSpeedsKmh.Count);
+            Assert.Equal(12, s.WindKinds.Count);
         });
         var joaquina = map.Spots.Single(s => s.Slug == "joaquina");
         Assert.Equal(1.2, joaquina.WaveHeightsM[0]);
         Assert.Equal(165, joaquina.SwellDirectionsDeg[0]); // direção do swell (não a da onda total, 170)
         Assert.Equal(90, joaquina.WindDirectionsDeg[0]);
         Assert.Equal(8, joaquina.WindSpeedsKmh[0]);
+        Assert.Equal(WindKind.Maral, joaquina.WindKinds[0]); // Joaquina olha para o leste (95°): vento leste vem do mar
     }
 
     [Fact]
