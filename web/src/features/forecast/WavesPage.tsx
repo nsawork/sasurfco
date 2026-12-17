@@ -10,9 +10,13 @@ import { WIND_KINDS, cardinal, formatHour, formatNumber } from './forecastFormat
 import { tideAt } from './tide'
 import { EnergyChart } from './EnergyChart'
 import { TideChart } from './TideChart'
+import { TodayCard } from './TodayCard'
 import { WaveChart } from './WaveChart'
+import { useMediaQuery } from '../../lib/useMediaQuery'
 
 const DAYS = 7
+/** Dias no gráfico grande quando a tela é de celular. */
+const PHONE_CHART_DAYS = 3
 /** A partir deste dia (contando hoje como 1) a previsão é mostrada como tendência. */
 const TREND_FROM_DAY = 6
 /** Horários mostrados em cada cartão de dia. */
@@ -31,6 +35,15 @@ export function WavesPage() {
   const tides = useMemo(() => (forecast.status === 'ready' ? forecast.data.tides : []), [forecast])
   const hour = hours[Math.min(selected, hours.length - 1)]
   const tide = hour ? tideAt(tides, hour.timeUtc) : null
+
+  // No celular o gráfico grande mostra só 3 dias (7 ficaria apertado demais); os outros dias estão nos cartões.
+  const isPhone = useMediaQuery('(max-width: 639px)')
+  const chartDays = isPhone ? PHONE_CHART_DAYS : DAYS
+  const chartHours = useMemo(() => hours.slice(0, chartDays * 24), [hours, chartDays])
+  const chartSelected = Math.min(selected, chartHours.length - 1)
+
+  const days = useMemo(() => groupByDay(hours), [hours])
+  const tidesOf = (dayKey: string) => tides.filter((t) => new Date(t.timeUtc).toDateString() === dayKey)
 
   const spots = useMemo(() => {
     const list = spotsState.status === 'ready' ? [...spotsState.spots] : []
@@ -133,20 +146,32 @@ export function WavesPage() {
             <section className="mt-4 rounded-3xl border border-white/12 bg-abyss/50 p-4 sm:p-5">
               <div className="mb-2 flex items-center justify-between text-xs text-white/55">
                 <span className="flex items-center gap-1.5 font-semibold tracking-wide uppercase">
-                  <Waves className="size-3.5" /> Altura das ondas · {DAYS} dias
+                  <Waves className="size-3.5" /> Altura das ondas · {chartDays} dias
                 </span>
                 <span className="hidden sm:inline">Passe o dedo ou o mouse no gráfico</span>
               </div>
-              <WaveChart hours={hours} selected={Math.min(selected, hours.length - 1)} onSelect={setSelected} />
-              <WindStrip hours={hours} />
-              <TideChart hours={hours} tides={tides} selected={Math.min(selected, hours.length - 1)} onSelect={setSelected} />
-              <EnergyChart hours={hours} selected={Math.min(selected, hours.length - 1)} onSelect={setSelected} />
+              <WaveChart hours={chartHours} selected={chartSelected} onSelect={setSelected} />
+              <WindStrip hours={chartHours} />
+              <TideChart hours={chartHours} tides={tides} selected={chartSelected} onSelect={setSelected} />
+              <EnergyChart hours={chartHours} selected={chartSelected} onSelect={setSelected} />
             </section>
 
-            {/* Um cartão por dia */}
-            <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {groupByDay(hours).map((day, i) => (
-                <DayCard key={day.key} index={i} hours={day.hours} tides={tides.filter((t) => new Date(t.timeUtc).toDateString() === day.key)} />
+            {/* Hoje grande (igual ao cartão do mapa) e os outros 6 dias em grade: 3 + 3 no computador, 2 + 2 + 2 no tablet */}
+            {days.length > 0 && (
+              <div className="mt-5">
+                <TodayCard
+                  todayHours={days[0].hours}
+                  next24={hours.slice(0, 24)}
+                  todayTides={tidesOf(days[0].key)}
+                  allTides={tides}
+                  selected={selected}
+                  onSelect={setSelected}
+                />
+              </div>
+            )}
+            <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {days.slice(1).map((day, i) => (
+                <DayCard key={day.key} index={i + 1} hours={day.hours} tides={tidesOf(day.key)} />
               ))}
             </div>
 

@@ -31,6 +31,12 @@ export function niceScale(maxHeight: number) {
 export const formatHour = (iso: string) => hourFormat.format(new Date(iso))
 export const formatDay = (iso: string) => dayFormat.format(new Date(iso))
 
+/** Texto da hora escolhida: "agora" na primeira hora; depois "qui, 14:00". */
+export function whenLabel(iso: string | undefined, index: number) {
+  if (!iso || index === 0) return 'agora'
+  return `${new Date(iso).toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '')}, ${formatHour(iso)}`
+}
+
 /** Gíria do surf para o vento em relação à praia: nome, cor e explicação curta. */
 export const WIND_KINDS: Record<WindKind, { label: string; className: string; hint: string }> = {
   terral: { label: 'terral', className: 'text-emerald-300', hint: 'Terral: vem da terra e sopra para o mar, contra a onda. Segura a onda e deixa ela lisa (o melhor).' },

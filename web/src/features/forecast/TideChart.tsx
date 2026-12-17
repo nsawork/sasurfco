@@ -71,7 +71,7 @@ export function ChartSection({ title, hint, color, children }: { title: string; 
     <div className="mt-3 border-t border-white/10 pt-3">
       <p className={`mb-1 flex items-center gap-2 pl-11 text-xs font-semibold tracking-wide uppercase ${color}`}>
         {title}
-        <span className="truncate font-normal tracking-normal text-white/40 normal-case">{hint}</span>
+        <span className="hidden truncate font-normal tracking-normal text-white/40 normal-case sm:inline">{hint}</span>
       </p>
       {children}
     </div>

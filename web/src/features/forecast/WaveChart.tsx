@@ -107,7 +107,8 @@ export function WaveChart({ hours, selected, onSelect }: Props) {
           style={{ left: `${(sx / W) * 100}%`, top: `${(sy / H) * 100}%` }}
         />
 
-        {midnights.map(({ i, date }) => (
+        {/* Nome do dia só se couber (perto da borda direita ele sairia da tela) */}
+        {midnights.filter(({ i }) => points[i][0] / W < 0.9).map(({ i, date }) => (
           <span
             key={i}
             className="pointer-events-none absolute top-0 pl-1.5 text-[11px] font-semibold text-white/55 capitalize"
