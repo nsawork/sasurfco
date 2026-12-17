@@ -8,6 +8,7 @@ import { DirectionArrow } from './ForecastBits'
 import { useSpotForecast, type ForecastHour, type TideExtreme } from './forecastApi'
 import { cardinal, formatHour, formatNumber } from './forecastFormat'
 import { tideAt } from './tide'
+import { EnergyChart } from './EnergyChart'
 import { TideChart } from './TideChart'
 import { WaveChart } from './WaveChart'
 
@@ -101,19 +102,18 @@ export function WavesPage() {
         {hour && (
           <>
             {/* Detalhes da hora escolhida */}
-            <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-5">
+            <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
               <Detail label="Período · direção" value={`${formatNumber(hour.wavePeriodS, 0)} s · ${cardinal(hour.waveDirectionDeg)}`} degrees={hour.waveDirectionDeg} />
               <Detail label="Swell" value={`${formatNumber(hour.swellHeightM)} m · ${formatNumber(hour.swellPeriodS, 0)} s`} degrees={hour.swellDirectionDeg} />
               <Detail label="Vento" value={`${formatNumber(hour.windSpeedKmh, 0)} km/h · ${cardinal(hour.windDirectionDeg)}`} degrees={hour.windDirectionDeg} />
               <Detail label="Rajadas" value={`${formatNumber(hour.windGustKmh, 0)} km/h`} degrees={null} />
-              {tide && (
-                <div className="col-span-2 rounded-2xl border border-emerald-300/25 bg-abyss/50 px-4 py-3 sm:col-span-4 lg:col-span-1">
-                  <p className="text-[11px] font-semibold tracking-wide text-emerald-200/80 uppercase">Maré estimada</p>
-                  <p className="mt-1 font-semibold">
-                    {tide.rising ? '▲ subindo' : '▼ baixando'} · {tide.next.isHigh ? 'cheia' : 'seca'} {formatHour(tide.next.timeUtc)}
-                  </p>
-                </div>
-              )}
+              <Detail
+                label="Maré estimada"
+                labelClass="text-emerald-200/80"
+                value={tide ? `${tide.rising ? '▲' : '▼'} ${tide.next.isHigh ? 'cheia' : 'seca'} ${formatHour(tide.next.timeUtc)}` : '—'}
+                degrees={null}
+              />
+              <Detail label="Energia" labelClass="text-violet-200/85" value={`${formatNumber(hour.energyJm2, 0)} J/m²`} degrees={null} />
             </div>
 
             {/* Gráfico dos 7 dias */}
@@ -126,7 +126,8 @@ export function WavesPage() {
               </div>
               <WaveChart hours={hours} selected={Math.min(selected, hours.length - 1)} onSelect={setSelected} />
               <WindStrip hours={hours} />
-              <TideChart hours={hours} tides={tides} selected={Math.min(selected, hours.length - 1)} />
+              <TideChart hours={hours} tides={tides} selected={Math.min(selected, hours.length - 1)} onSelect={setSelected} />
+              <EnergyChart hours={hours} selected={Math.min(selected, hours.length - 1)} onSelect={setSelected} />
             </section>
 
             {/* Um cartão por dia */}
@@ -146,13 +147,13 @@ export function WavesPage() {
   )
 }
 
-function Detail({ label, value, degrees }: { label: string; value: string; degrees: number | null }) {
+function Detail({ label, value, degrees, labelClass = 'text-white/55' }: { label: string; value: string; degrees: number | null; labelClass?: string }) {
   return (
-    <div className="rounded-2xl border border-white/12 bg-abyss/50 px-4 py-3">
-      <p className="text-[11px] font-semibold tracking-wide text-white/55 uppercase">{label}</p>
-      <p className="mt-1 flex items-center gap-1.5 font-semibold">
+    <div className="min-w-0 rounded-2xl border border-white/12 bg-abyss/50 px-4 py-3">
+      <p className={`truncate text-[11px] font-semibold tracking-wide uppercase ${labelClass}`}>{label}</p>
+      <p className="mt-1 flex items-center gap-1.5 font-semibold whitespace-nowrap tabular-nums">
         <DirectionArrow degrees={degrees} className="size-4 text-swell" />
-        {value}
+        <span className="truncate">{value}</span>
       </p>
     </div>
   )
@@ -186,6 +187,7 @@ function DayCard({ index, hours, tides }: { index: number; hours: ForecastHour[]
   const heights = hours.map((h) => h.waveHeightM).filter((v): v is number => v != null)
   const winds = hours.map((h) => h.windSpeedKmh).filter((v): v is number => v != null)
   const avgWind = winds.length ? winds.reduce((a, b) => a + b, 0) / winds.length : null
+  const energies = hours.map((h) => h.energyJm2).filter((v): v is number => v != null)
   const first = hours[0]
   const shown = hours.filter((h) => CARD_HOURS.includes(new Date(h.timeUtc).getHours()))
   const isTrend = index + 1 >= TREND_FROM_DAY
@@ -205,6 +207,11 @@ function DayCard({ index, hours, tides }: { index: number; hours: ForecastHour[]
         <DirectionArrow degrees={first.swellDirectionDeg} className="size-3 text-swell" />
         {cardinal(first.swellDirectionDeg)} · vento médio {formatNumber(avgWind, 0)} km/h
       </p>
+      {energies.length > 0 && (
+        <p className="mt-1 text-xs text-violet-100/75">
+          <span className="text-violet-200/60">energia</span> {formatNumber(Math.min(...energies), 0)}–{formatNumber(Math.max(...energies), 0)} J/m²
+        </p>
+      )}
       {tides.length > 0 && (
         <p className="mt-2 flex flex-wrap gap-x-2.5 gap-y-0.5 text-xs text-emerald-100/75">
           <span className="text-emerald-200/60">maré</span>

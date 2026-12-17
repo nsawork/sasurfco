@@ -15,6 +15,8 @@ export interface ForecastHour {
   windGustKmh: number | null
   /** Maré estimada: nível do mar (m) em relação ao nível médio, já suavizado pela API. */
   seaLevelM: number | null
+  /** Energia das ondas em joules por m² (calculada na API a partir da altura). */
+  energyJm2: number | null
 }
 
 /** Uma cheia (isHigh) ou seca estimada. */
