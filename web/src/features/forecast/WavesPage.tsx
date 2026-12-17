@@ -6,7 +6,7 @@ import { useFavorites } from '../spots/useFavorites'
 import { useSpots, type Spot } from '../spots/useSpots'
 import { DirectionArrow } from './ForecastBits'
 import { useSpotForecast, type ForecastHour, type TideExtreme } from './forecastApi'
-import { WIND_KINDS, cardinal, formatHour, formatNumber } from './forecastFormat'
+import { WIND_KINDS, cardinal, formatHour, formatNumber, whenLabel } from './forecastFormat'
 import { tideAt } from './tide'
 import { EnergyChart } from './EnergyChart'
 import { TideChart } from './TideChart'
@@ -80,10 +80,11 @@ export function WavesPage() {
         </div>
 
         {/* Cabeçalho: pico + hora escolhida no gráfico */}
-        <div className="mt-6 flex flex-wrap items-end justify-between gap-4">
-          <div>
+        {/* Sem quebra de linha: o número fica sempre à direita, e o texto da esquerda encolhe se faltar espaço. */}
+        <div className="mt-6 flex items-end justify-between gap-4">
+          <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h1 className="text-3xl font-bold tracking-tight">{spot?.name ?? 'Ondas'}</h1>
+              <h1 className="truncate text-3xl font-bold tracking-tight">{spot?.name ?? 'Ondas'}</h1>
               {canFavorite && spot && (
                 <button
                   type="button"
@@ -96,13 +97,13 @@ export function WavesPage() {
                 </button>
               )}
             </div>
-            <p className="text-sm text-white/60">
+            <p className="truncate text-sm text-white/60">
               {spot ? `${spot.region} · ` : ''}
-              {hour ? (selected === 0 ? 'agora' : `${dayLabel(hour.timeUtc)}, ${formatHour(hour.timeUtc)}`) : 'carregando…'}
+              {hour ? whenLabel(hour.timeUtc, selected) : 'carregando…'}
             </p>
           </div>
           {hour && (
-            <p className="font-display text-6xl leading-none font-bold tracking-tight">
+            <p className="shrink-0 font-display text-6xl leading-none font-bold tracking-tight tabular-nums">
               {formatNumber(hour.waveHeightM)}
               <span className="ml-1 text-2xl font-semibold text-white/60">m</span>
             </p>
