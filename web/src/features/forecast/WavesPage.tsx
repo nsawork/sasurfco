@@ -4,7 +4,7 @@ import { useSearchParams } from 'react-router'
 import { PageBackdrop } from '../../components/PageBackdrop'
 import { useFavorites } from '../spots/useFavorites'
 import { useSpots, type Spot } from '../spots/useSpots'
-import { DirectionArrow, ForecastCredit } from './ForecastBits'
+import { DirectionArrow, SourcesLink } from './ForecastBits'
 import { useSpotForecast, type ForecastHour, type TideExtreme } from './forecastApi'
 import { cardinal, formatHour, formatNumber } from './forecastFormat'
 import { tideAt } from './tide'
@@ -140,9 +140,9 @@ export function WavesPage() {
               {forecast.status === 'ready' && forecast.data.isStale && (
                 <p className="mb-1 text-xs text-amber-200/80">A previsão pode estar desatualizada (o provedor não respondeu).</p>
               )}
-              <ForecastCredit source={forecast.status === 'ready' ? forecast.data.source : null} />
-              <p className="mt-1 text-[10px] text-white/35">
-                Modelo global de ~25 km: perto da costa a precisão é limitada. Dias {TREND_FROM_DAY} e {DAYS} são tendência.
+              <p className="text-[10px] text-white/35">
+                Modelo global de ~25 km: perto da costa a precisão é limitada. Dias {TREND_FROM_DAY} e {DAYS} são tendência.{' '}
+                <SourcesLink className="text-[10px]" />
               </p>
             </div>
           </>

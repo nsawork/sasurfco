@@ -15,11 +15,12 @@ const dayFormat = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'nume
 
 /**
  * Régua em metros para os gráficos de onda: começa SEMPRE no zero (a mesma altura fica sempre
- * na mesma linha) e o topo arredonda para cima em passos de 0,5 m (1 m para ondas grandes), nunca menos de 1 m.
+ * na mesma linha) e o topo arredonda para cima em passos de 0,5 m (1 m para ondas grandes), nunca menos de 2 m
+ * (assim mar pequeno parece pequeno, em vez de a onda "encher" o gráfico).
  */
 export function niceScale(maxHeight: number) {
   const step = maxHeight > 3 ? 1 : 0.5
-  const top = Math.max(1, Math.ceil((maxHeight + 0.05) / step) * step)
+  const top = Math.max(2, Math.ceil((maxHeight + 0.05) / step) * step)
   const ticks = Array.from({ length: Math.round(top / step) + 1 }, (_, i) => i * step)
   return { top, ticks }
 }

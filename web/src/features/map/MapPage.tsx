@@ -259,7 +259,6 @@ export function MapPage() {
             isFavorite={favorites.has(selected.slug)}
             canFavorite={canFavorite}
             onToggleFavorite={() => toggleFavorite(selected.slug)}
-            credits={satelliteConfig.attribution}
           />
         </section>
       )}

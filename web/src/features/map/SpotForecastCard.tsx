@@ -2,7 +2,7 @@ import { ChevronRight, Star } from 'lucide-react'
 import { useId, type PointerEvent } from 'react'
 import { Link } from 'react-router'
 import { Compass } from '../forecast/Compass'
-import { ForecastCredit } from '../forecast/ForecastBits'
+import { SourcesLink } from '../forecast/ForecastBits'
 import { tideAt } from '../forecast/tide'
 import { TideClock } from '../forecast/TideClock'
 import type { ForecastHour, MapForecast, TideExtreme } from '../forecast/forecastApi'
@@ -23,7 +23,6 @@ interface Props {
   isFavorite: boolean
   canFavorite: boolean
   onToggleFavorite(): void
-  credits: string
 }
 
 /**
@@ -108,11 +107,10 @@ export function SpotForecastCard(props: Props) {
         )}
       </div>
 
-      <div className="mt-3 flex items-end justify-between gap-3 border-t border-white/10 pt-3">
-        <div className="min-w-0">
-          {mapForecast?.isStale && <p className="mb-1 text-[11px] text-amber-200/80">Previsão pode estar desatualizada.</p>}
-          <p className="text-[10px] leading-snug text-white/30">{props.credits}</p>
-          <ForecastCredit source={mapForecast?.source ?? null} />
+      <div className="mt-3 flex items-center justify-between gap-3 border-t border-white/10 pt-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <SourcesLink />
+          {mapForecast?.isStale && <p className="text-[11px] text-amber-200/80">Previsão pode estar desatualizada.</p>}
         </div>
         <Link
           to={`/ondas?spot=${encodeURIComponent(spot.slug)}`}

@@ -6,6 +6,7 @@ import { LoginPage } from './features/auth/LoginPage'
 import { ForgotPasswordPage, ResetPasswordPage } from './features/auth/PasswordPages'
 import { RegisterPage } from './features/auth/RegisterPage'
 import { RequireAuth } from './features/auth/RequireAuth'
+import { CreditsPage } from './features/about/CreditsPage'
 import { WavesPage } from './features/forecast/WavesPage'
 import { MapPage } from './features/map/MapPage'
 import { EditProfilePage } from './features/profile/EditProfilePage'
@@ -25,6 +26,7 @@ export default function App() {
         <Route index element={<MapPage />} />
         <Route path="picos" element={<SpotsPage />} />
         <Route path="ondas" element={<WavesPage />} />
+        <Route path="creditos" element={<CreditsPage />} />
         <Route
           path="feed"
           element={<ComingSoon icon={Newspaper} title="Surf Feed" description="Sessões publicadas pela comunidade, com fotos, curtidas e comentários." />}
