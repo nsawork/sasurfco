@@ -11,6 +11,7 @@ import { WavesPage } from './features/forecast/WavesPage'
 import { MapPage } from './features/map/MapPage'
 import { EditProfilePage } from './features/profile/EditProfilePage'
 import { MyProfilePage, PublicProfilePage } from './features/profile/ProfilePages'
+import { MySummaryPage, PublicSummaryPage } from './features/profile/SummaryPage'
 import { NewSessionPage } from './features/sessions/NewSessionPage'
 import { SessionDetailPage } from './features/sessions/SessionDetailPage'
 import { SpotsPage } from './features/spots/SpotsPage'
@@ -47,7 +48,9 @@ export default function App() {
 
         <Route path="perfil" element={<RequireAuth><MyProfilePage /></RequireAuth>} />
         <Route path="perfil/editar" element={<RequireAuth><EditProfilePage /></RequireAuth>} />
+        <Route path="perfil/resumo" element={<RequireAuth><MySummaryPage /></RequireAuth>} />
         <Route path="u/:username" element={<PublicProfilePage />} />
+        <Route path="u/:username/resumo" element={<PublicSummaryPage />} />
       </Routes>
       {showNav && <BottomNav />}
     </div>

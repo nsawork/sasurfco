@@ -1,4 +1,4 @@
-import { CalendarDays, Camera, MapPin, PencilLine, Plus, UserPlus, Waves, type LucideIcon } from 'lucide-react'
+import { BarChart3, CalendarDays, ChevronRight, Camera, MapPin, PencilLine, Plus, UserPlus, Waves, type LucideIcon } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { PhotoShell } from '../../components/PhotoShell'
@@ -68,6 +68,7 @@ function MobileLayout(props: LayoutProps) {
           </div>
           <Identity profile={profile} isOwner={isOwner} />
           <Stats stats={data?.stats ?? null} className="mt-4" />
+          <SummaryLink profile={profile} isOwner={isOwner} />
         </div>
         <div className={overlapCoverSecond}>
           <TabButtons {...props} className={`mt-4 rounded-2xl ${glass}`} />
@@ -109,6 +110,7 @@ function DesktopLayout(props: LayoutProps) {
       </div>
       <Identity profile={profile} isOwner={isOwner} large />
       <Stats stats={data?.stats ?? null} className="mt-6" />
+      <SummaryLink profile={profile} isOwner={isOwner} />
       {!isOwner && (
         <div className="mt-4 flex flex-wrap gap-2 [&>*]:flex-1 [&>*]:justify-center">
           <ProfileButtons {...props} />
@@ -219,6 +221,22 @@ function Stats({ stats, className = '' }: { stats: UserStats | null; className?:
         </div>
       ))}
     </dl>
+  )
+}
+
+/** Atalho para o resumo do surfista (números, praias, mar ideal, recordes). */
+function SummaryLink({ profile, isOwner }: { profile: Profile; isOwner: boolean }) {
+  return (
+    <Link
+      to={isOwner ? '/perfil/resumo' : `/u/${profile.username}/resumo`}
+      className="mt-2 flex items-center justify-between rounded-2xl px-3 py-2.5 text-sm font-semibold text-white/85 hover:bg-white/[0.07] hover:text-white"
+    >
+      <span className="flex items-center gap-2">
+        <BarChart3 className="size-4 text-swell" />
+        {isOwner ? 'Ver meu resumo' : 'Ver resumo'}
+      </span>
+      <ChevronRight className="size-4 text-white/50" />
+    </Link>
   )
 }
 

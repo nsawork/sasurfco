@@ -1,0 +1,425 @@
+import { ArrowLeft, ChevronLeft, ChevronRight, Plus, Sparkles, Timer, Trophy, Waves, Zap, type LucideIcon } from 'lucide-react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Link, useParams } from 'react-router'
+import { ApiError } from '../../lib/api'
+import { useAuth } from '../auth/authContext'
+import { formatHour, formatNumber, WIND_KINDS } from '../forecast/forecastFormat'
+import { formatScore } from '../sessions/sessionApi'
+import type { SummaryRecord, SurfSummary } from './summaryApi'
+
+const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
+const BRAZIL_OFFSET_MS = 3 * 60 * 60 * 1000
+const recordDate = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'America/Sao_Paulo' })
+const weekday = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'short' })
+
+/** Hoje no horário de Brasília ("2026-12-18"). */
+const todayInBrazil = () => new Date(Date.now() - BRAZIL_OFFSET_MS).toISOString().slice(0, 10)
+
+/** /perfil/resumo (o meu) e /u/:username/resumo (de outra pessoa). */
+export function MySummaryPage() {
+  const { state } = useAuth()
+  if (state.status !== 'authenticated') return <div className="h-full" aria-busy="true" />
+  return <SummaryView username={state.user.username} isOwner />
+}
+
+export function PublicSummaryPage() {
+  const { username = '' } = useParams()
+  const { state } = useAuth()
+  const isOwner = state.status === 'authenticated' && state.user.username === username
+  return <SummaryView username={username} isOwner={isOwner} />
+}
+
+type Period = { kind: 'year'; year: number } | { kind: 'all' }
+type LoadState = { key: string; summary: SurfSummary | null; error: string | null }
+
+/**
+ * Resumo do surfista. Visual "sem fundo, sobre a foto": nada de cartões, números grandes direto sobre a
+ * foto da onda, com sombra no texto e linhas finas separando as partes (como as abas do perfil).
+ */
+function SummaryView({ username, isOwner }: { username: string; isOwner: boolean }) {
+  const { authRequest } = useAuth()
+  const currentYear = Number(todayInBrazil().slice(0, 4))
+  const [period, setPeriod] = useState<Period>({ kind: 'year', year: currentYear })
+  const [loaded, setLoaded] = useState<LoadState | null>(null)
+  const query = period.kind === 'year' ? `?year=${period.year}` : ''
+  const key = `${username}${query}`
+
+  useEffect(() => {
+    const controller = new AbortController()
+    authRequest<SurfSummary>(`/api/profiles/${encodeURIComponent(username)}/summary${query}`, { signal: controller.signal })
+      .then((summary) => setLoaded({ key, summary, error: null }))
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return
+        const message = error instanceof ApiError && error.status === 404 ? 'Surfista não encontrado.' : 'Não foi possível carregar o resumo.'
+        setLoaded({ key, summary: null, error: message })
+      })
+    return () => controller.abort()
+  }, [authRequest, username, query, key])
+
+  const current = loaded?.key === key ? loaded : null
+  const summary = current?.summary ?? null
+  const years = summary?.years ?? loaded?.summary?.years ?? []
+  const firstYear = Math.min(currentYear, ...years)
+
+  return (
+    <div className="page-in relative min-h-full">
+      {/* Escurece um pouco a foto inteira (no computador o fundo do perfil só escurece à direita). */}
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 bg-[linear-gradient(180deg,rgb(4_18_31/0.4),rgb(4_18_31/0.85))]" />
+
+      <main className="mx-auto max-w-5xl px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-32 [text-shadow:0_1px_4px_rgb(0_0_0/0.8)] lg:px-10 lg:pt-10">
+        <Link to={isOwner ? '/perfil' : `/u/${username}`} className="inline-flex items-center gap-1.5 text-sm font-semibold text-white/70 hover:text-white">
+          <ArrowLeft className="size-4" /> {isOwner ? 'Meu perfil' : `@${username}`}
+        </Link>
+
+        <div className="mt-6 flex flex-wrap items-end justify-between gap-3">
+          <p className="text-xs font-extrabold tracking-[0.14em] text-swell uppercase">
+            Resumo · {period.kind === 'year' ? period.year : 'desde o começo'}
+          </p>
+          <div className="flex items-center gap-1 text-sm font-semibold [text-shadow:none]">
+            {period.kind === 'year' && (
+              <>
+                <PeriodButton label="Ano anterior" disabled={period.year <= firstYear} onClick={() => setPeriod({ kind: 'year', year: period.year - 1 })}>
+                  <ChevronLeft className="size-4" />
+                </PeriodButton>
+                <PeriodButton label="Próximo ano" disabled={period.year >= currentYear} onClick={() => setPeriod({ kind: 'year', year: period.year + 1 })}>
+                  <ChevronRight className="size-4" />
+                </PeriodButton>
+              </>
+            )}
+            <Toggle active={period.kind === 'year'} onClick={() => setPeriod({ kind: 'year', year: currentYear })}>Ano</Toggle>
+            <Toggle active={period.kind === 'all'} onClick={() => setPeriod({ kind: 'all' })}>Tudo</Toggle>
+          </div>
+        </div>
+
+        {!current ? (
+          <div className="h-80" aria-busy="true" />
+        ) : current.error || !summary ? (
+          <p className="py-20 text-center text-sm text-white/70">{current.error}</p>
+        ) : summary.sessions === 0 ? (
+          <EmptySummary isOwner={isOwner} />
+        ) : (
+          <SummaryContent summary={summary} period={period} />
+        )}
+      </main>
+    </div>
+  )
+}
+
+function SummaryContent({ summary, period }: { summary: SurfSummary; period: Period }) {
+  const big: [string, string][] = [
+    [String(summary.sessions), summary.sessions === 1 ? 'sessão' : 'sessões'],
+    [`${formatNumber(summary.hours, summary.hours % 1 ? 1 : 0)} h`, 'na água'],
+    [String(summary.spots), summary.spots === 1 ? 'praia' : 'praias'],
+    [summary.scoreAverage == null ? '–' : formatScore(summary.scoreAverage), 'nota média'],
+  ]
+
+  return (
+    <>
+      <div className="mt-3 grid grid-cols-2 gap-x-6 gap-y-5 sm:flex sm:flex-wrap sm:gap-10">
+        {big.map(([value, label]) => (
+          <div key={label}>
+            <p className="font-display text-5xl leading-none font-semibold tabular-nums lg:text-6xl">{value}</p>
+            <p className="mt-1.5 text-[11px] font-extrabold tracking-[0.14em] text-white/60 uppercase">{label}</p>
+          </div>
+        ))}
+      </div>
+
+      <Section title="Dias que você surfou">
+        <Heatmap days={summary.days} year={period.kind === 'year' ? period.year : null} />
+      </Section>
+
+      <div className="mt-7 grid gap-8 border-t border-white/20 pt-5 lg:grid-cols-[1.2fr_1fr_1fr] lg:gap-9">
+        <div>
+          <Label>Suas praias</Label>
+          <SpotRanking spots={summary.topSpots} />
+        </div>
+        <div>
+          <Label>Seu mar ideal</Label>
+          <IdealSeaText summary={summary} />
+        </div>
+        <div>
+          <Label>Recordes</Label>
+          <Records records={summary.records} />
+        </div>
+      </div>
+
+      <Section title="Sessões por mês">
+        <MonthsChart months={summary.months} />
+      </Section>
+
+      {summary.nextGoodDay && (
+        <p className="mt-7 flex items-start gap-2 border-t border-white/20 pt-5 font-bold">
+          <Sparkles className="mt-0.5 size-5 shrink-0 text-emerald-300" />
+          <span>
+            <span className="text-emerald-300">Seu próximo bom dia: </span>
+            {capitalize(weekday.format(new Date(summary.nextGoodDay.timeUtc)))}, às {formatHour(summary.nextGoodDay.timeUtc)},{' '}
+            <Link to="/" className="underline-offset-2 hover:underline">{summary.nextGoodDay.spotName}</Link> deve ter{' '}
+            {formatNumber(summary.nextGoodDay.waveHeightM)} m
+            {summary.nextGoodDay.windKind && <> e vento <span className={WIND_KINDS[summary.nextGoodDay.windKind].className}>{WIND_KINDS[summary.nextGoodDay.windKind].label}</span></>}
+            , parecido com os seus dias preferidos.
+          </span>
+        </p>
+      )}
+    </>
+  )
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="mt-7 border-t border-white/20 pt-5">
+      <Label>{title}</Label>
+      <div className="mt-3">{children}</div>
+    </section>
+  )
+}
+
+function Label({ children }: { children: ReactNode }) {
+  return <p className="text-[11px] font-extrabold tracking-[0.14em] text-white/60 uppercase">{children}</p>
+}
+
+function PeriodButton({ label, disabled, onClick, children }: { label: string; disabled: boolean; onClick(): void; children: ReactNode }) {
+  return (
+    <button type="button" aria-label={label} disabled={disabled} onClick={onClick} className="grid size-8 place-items-center rounded-full text-white/80 hover:bg-white/10 disabled:opacity-30 disabled:hover:bg-transparent">
+      {children}
+    </button>
+  )
+}
+
+function Toggle({ active, onClick, children }: { active: boolean; onClick(): void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={`rounded-full px-3.5 py-1.5 transition ${active ? 'bg-white text-abyss' : 'text-white/75 hover:bg-white/10 hover:text-white'}`}
+    >
+      {children}
+    </button>
+  )
+}
+
+/**
+ * Calendário de quadradinhos: uma coluna por semana (domingo em cima), um quadrado por dia.
+ * No ano escolhido: de 1º de janeiro a 31 de dezembro. Em "Tudo": as últimas 53 semanas.
+ */
+function Heatmap({ days, year }: { days: SurfSummary['days']; year: number | null }) {
+  const counts = new Map(days.map((d) => [d.date, d.sessions]))
+  const scroller = useRef<HTMLDivElement>(null)
+  // No celular o calendário rola de lado: começa mostrando o fim (os dias mais recentes).
+  useEffect(() => {
+    const el = scroller.current
+    if (el) el.scrollLeft = el.scrollWidth
+  }, [year])
+  const today = todayInBrazil()
+  const end = year == null ? parseDay(today) : Date.UTC(year, 11, 31)
+  const first = year == null ? end - 364 * DAY : Date.UTC(year, 0, 1)
+  const start = first - new Date(first).getUTCDay() * DAY // volta até o domingo
+
+  const cells: { date: string; count: number; inside: boolean }[] = []
+  for (let t = start; t <= end; t += DAY) {
+    const date = new Date(t).toISOString().slice(0, 10)
+    cells.push({ date, count: counts.get(date) ?? 0, inside: t >= first && date <= today })
+  }
+  const weeks = Math.ceil(cells.length / 7)
+  // Nome do mês sobre a semana em que ele começa (em "Tudo", os 12 meses depois do primeiro dia mostrado).
+  const firstDate = new Date(first)
+  const monthLabels = MONTHS.map((_, i) => {
+    const t = year == null ? Date.UTC(firstDate.getUTCFullYear(), firstDate.getUTCMonth() + i + 1, 1) : Date.UTC(year, i, 1)
+    return { label: MONTHS[new Date(t).getUTCMonth()], week: Math.floor((t - start) / DAY / 7) }
+  }).filter((m) => m.week < weeks)
+
+  return (
+    <div ref={scroller} className="no-scrollbar -mx-5 overflow-x-auto px-5">
+      <div className="min-w-[36rem]">
+        <div className="grid grid-flow-col grid-rows-7 gap-[3px]" style={{ gridTemplateColumns: `repeat(${weeks}, minmax(0, 1fr))` }}>
+          {cells.map((c) => (
+            <span
+              key={c.date}
+              title={c.count ? `${formatDate(c.date)}: ${c.count} ${c.count === 1 ? 'sessão' : 'sessões'}` : undefined}
+              className={`aspect-square rounded-[3px] ${
+                !c.inside ? 'opacity-0' : c.count >= 2 ? 'bg-white shadow-[0_0_6px_rgb(255_255_255/0.6)]' : c.count === 1 ? 'bg-white/55' : 'bg-white/[0.13]'
+              }`}
+            />
+          ))}
+        </div>
+        <div className="relative mt-1.5 h-4 text-[10px] text-white/55">
+          {monthLabels.map((m) => (
+            <span key={`${m.label}${m.week}`} className="absolute" style={{ left: `${(m.week / weeks) * 100}%` }}>
+              {m.label}
+            </span>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+const DAY = 24 * 60 * 60 * 1000
+const parseDay = (date: string) => Date.parse(`${date}T00:00:00Z`)
+const formatDate = (date: string) => new Date(parseDay(date)).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+
+function SpotRanking({ spots }: { spots: SurfSummary['topSpots'] }) {
+  const max = Math.max(...spots.map((s) => s.sessions), 1)
+  return (
+    <ol className="mt-2">
+      {spots.map((s, i) => (
+        <li key={s.slug} className="py-1.5">
+          <div className="flex items-baseline justify-between gap-3">
+            <span className="truncate font-bold">
+              <span className="mr-2 font-display text-white/50 tabular-nums">{i + 1}</span>
+              {s.name}
+            </span>
+            <span className="shrink-0 text-xs text-white/65 tabular-nums">
+              {s.sessions} {s.sessions === 1 ? 'sessão' : 'sessões'}
+              {s.hours > 0 && ` · ${formatNumber(s.hours, s.hours % 1 ? 1 : 0)} h`}
+            </span>
+          </div>
+          <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/10">
+            <i className="block h-full rounded-full bg-white" style={{ width: `${(s.sessions / max) * 100}%` }} />
+          </div>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+function IdealSeaText({ summary }: { summary: SurfSummary }) {
+  const ideal = summary.idealSea
+  if (!ideal) return <p className="mt-2.5 text-sm text-white/70">Registre pelo menos 3 sessões com previsão para descobrir em que mar você mais surfa.</p>
+
+  const winds = (['terral', 'cruzado', 'maral'] as const)
+    .map((kind) => ({ kind, percent: ideal[`${kind}Percent`] }))
+    .sort((a, b) => b.percent - a.percent)
+  const top = winds[0]
+
+  return (
+    <>
+      <p className="mt-2.5 text-xl leading-snug font-extrabold lg:text-[22px]">
+        Ondas de{' '}
+        <span className="font-display text-[1.3em] font-semibold text-swell">
+          {formatNumber(ideal.heightFromM)}–{formatNumber(ideal.heightToM)} m
+        </span>
+        {top.percent > 0 && (
+          <>
+            <br />
+            vento <span className={WIND_KINDS[top.kind].className}>{WIND_KINDS[top.kind].label}</span> ({top.percent}%)
+          </>
+        )}
+        {ideal.periodS != null && (
+          <>
+            <br />
+            período de {formatNumber(ideal.periodS, 0)} s
+          </>
+        )}
+      </p>
+      <p className="mt-2 text-xs text-white/55">
+        Estimativa pela previsão de {ideal.basedOnSessions} sessões.
+        {winds.filter((w) => w !== top && w.percent > 0).map((w) => ` ${capitalize(WIND_KINDS[w.kind].label)} ${w.percent}%.`)}
+      </p>
+    </>
+  )
+}
+
+function Records({ records }: { records: SurfSummary['records'] }) {
+  const rows: [LucideIcon, string, SummaryRecord | null, (v: number) => string][] = [
+    [Waves, 'Maior onda', records.biggestWave, (v) => `${formatNumber(v)} m`],
+    [Timer, 'Sessão mais longa', records.longestSession, formatMinutes],
+    [Zap, 'Maior energia', records.mostEnergy, (v) => `${Math.round(v).toLocaleString('pt-BR')} J/m²`],
+    [Trophy, 'Melhor nota', records.bestScore, formatScore],
+  ]
+  return (
+    <ul className="mt-1">
+      {rows.map(([Icon, label, record, format]) => (
+        <li key={label} className="border-b border-white/[0.12]">
+          {record ? (
+            <Link to={`/sessoes/${record.sessionId}`} className="flex items-center justify-between gap-3 py-2 hover:bg-white/5">
+              <span className="min-w-0">
+                <span className="flex items-center gap-1.5 text-[13px] text-white/70">
+                  <Icon className="size-3.5 shrink-0" /> {label}
+                </span>
+                <span className="block truncate text-[11px] text-white/45">
+                  {record.spotName} · {recordDate.format(new Date(record.startedAtUtc)).replace(' de ', ' ').replace('.', '')}
+                </span>
+              </span>
+              <b className="shrink-0 font-display text-lg font-semibold tabular-nums">{format(record.value)}</b>
+            </Link>
+          ) : (
+            <div className="flex items-center justify-between gap-3 py-2 text-[13px] text-white/45">
+              <span className="flex items-center gap-1.5"><Icon className="size-3.5" /> {label}</span>
+              <span>–</span>
+            </div>
+          )}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** Linha branca com a quantidade de sessões em cada mês. */
+function MonthsChart({ months }: { months: SurfSummary['months'] }) {
+  if (months.length === 0) return null
+  const W = 600
+  const H = 90
+  const top = Math.max(...months.map((m) => m.sessions), 1) * 1.15
+  const pts = months.map((m, i) => [months.length === 1 ? W / 2 : (i / (months.length - 1)) * W, H - (m.sessions / top) * (H - 8)] as const)
+  const line = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join(' ')
+  // Com muitos meses (em "Tudo"), mostra só alguns nomes para não embolar.
+  const every = Math.ceil(months.length / 12)
+  const spansYears = new Set(months.map((m) => m.year)).size > 1
+
+  return (
+    <div role="img" aria-label={`Sessões por mês: ${months.map((m) => `${MONTHS[m.month - 1]} ${m.sessions}`).join(', ')}`}>
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="h-24 w-full overflow-visible">
+        <path d={`${line} L${pts.at(-1)![0]} ${H} L${pts[0][0]} ${H}Z`} fill="white" opacity={0.15} />
+        <path d={line} fill="none" stroke="white" strokeWidth={3} vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+      </svg>
+      {/* Quantidade sobre cada mês com sessão */}
+      <div className="relative h-0">
+        {months.map((m, i) =>
+          m.sessions > 0 ? (
+            <b
+              key={`n${m.year}-${m.month}`}
+              className="absolute -translate-x-1/2 text-[11px] font-bold tabular-nums"
+              style={{ left: `${(pts[i][0] / W) * 100}%`, bottom: `calc(${((H - pts[i][1]) / H) * 6}rem + 0.4rem)` }}
+            >
+              {m.sessions}
+            </b>
+          ) : null,
+        )}
+      </div>
+      <div className="mt-1.5 flex justify-between text-[10px] text-white/55">
+        {months.map((m, i) =>
+          i % every === 0 ? (
+            <span key={`${m.year}-${m.month}`}>
+              {MONTHS[m.month - 1]}
+              {spansYears && m.month === 1 ? `/${String(m.year).slice(2)}` : ''}
+            </span>
+          ) : null,
+        )}
+      </div>
+    </div>
+  )
+}
+
+function EmptySummary({ isOwner }: { isOwner: boolean }) {
+  return (
+    <div className="flex flex-col items-center justify-center px-4 py-20 text-center">
+      <Waves className="size-9 text-swell/80" />
+      <p className="mt-3 text-sm text-white/80">{isOwner ? 'Nenhuma sessão neste período. Registre a próxima para o resumo começar.' : 'Nenhuma sessão publicada neste período.'}</p>
+      {isOwner && (
+        <Link to="/sessoes/nova" className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-sky-500 px-4 py-2 text-sm font-bold [text-shadow:none] hover:bg-sky-400">
+          <Plus className="size-4" /> Registrar sessão
+        </Link>
+      )}
+    </div>
+  )
+}
+
+function formatMinutes(minutes: number) {
+  const h = Math.floor(minutes / 60)
+  const m = Math.round(minutes % 60)
+  if (!h) return `${m} min`
+  return m ? `${h} h ${String(m).padStart(2, '0')}` : `${h} h`
+}
+
+const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)

@@ -1,4 +1,4 @@
-import { ChevronLeft, Globe2, ImagePlus, Lock, X } from 'lucide-react'
+import { ChevronLeft, Globe2, ImagePlus, Lock, Sparkles, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { Button, FormAlert } from '../../components/ui'
@@ -193,6 +193,11 @@ export function NewSessionPage() {
               <Choice active={visibility === 'Public'} onClick={() => setVisibility('Public')} icon={<Globe2 className="size-4" />} label="Pública" hint="Aparece no feed" />
               <Choice active={visibility === 'Private'} onClick={() => setVisibility('Private')} icon={<Lock className="size-4" />} label="Só eu" hint="Diário pessoal" />
             </div>
+            {/* Espaço reservado para o que vem por aí (batalhas, metas e recompensas). */}
+            <p className="mt-2 flex items-center justify-center gap-1.5 text-[11px] text-white/50">
+              <Sparkles className="size-3 text-swell/80" />
+              Em breve: novidades, como batalhas entre surfistas, metas e recompensas.
+            </p>
             {error && <div className="mt-3"><FormAlert>{error}</FormAlert></div>}
           </Step>
         )}
