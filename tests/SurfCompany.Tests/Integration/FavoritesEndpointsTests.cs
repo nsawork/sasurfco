@@ -33,6 +33,21 @@ public sealed class FavoritesEndpointsTests(ApiFactory factory) : IClassFixture<
     }
 
     [Fact]
+    public async Task Favoritos_aparecem_no_perfil_para_qualquer_um()
+    {
+        var ana = await factory.CreateClient().RegisterUserAsync();
+        var client = factory.CreateClient().Authenticated(ana.AccessToken);
+        await client.PutAsync("/api/me/favorites/maresias", null);
+        await client.PutAsync("/api/me/favorites/bonete", null);
+
+        // Sem login: o perfil público mostra as praias favoritas (em ordem de nome).
+        var seen = await factory.CreateClient().GetFromJsonAsync<List<SpotDto>>($"/api/profiles/{ana.Username}/favorites");
+        Assert.Equal(["bonete", "maresias"], seen!.Select(s => s.Slug));
+
+        Assert.Equal(HttpStatusCode.NotFound, (await factory.CreateClient().GetAsync("/api/profiles/ninguem-existe/favorites")).StatusCode);
+    }
+
+    [Fact]
     public async Task Cada_usuario_ve_so_os_proprios_favoritos()
     {
         var ana = factory.CreateClient().Authenticated((await factory.CreateClient().RegisterUserAsync()).AccessToken);

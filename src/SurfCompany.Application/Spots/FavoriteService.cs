@@ -9,6 +9,9 @@ public interface IFavoriteService
 {
     Task<IReadOnlyList<SpotDto>> ListMineAsync(CancellationToken cancellationToken);
 
+    /// <summary>Praias favoritas de uma pessoa (aparecem no perfil dela, para todos).</summary>
+    Task<IReadOnlyList<SpotDto>> ListByUserAsync(string username, CancellationToken cancellationToken);
+
     /// <summary>Marca como favorito. Repetir não dá erro (idempotente).</summary>
     Task AddAsync(string slug, CancellationToken cancellationToken);
 
@@ -16,19 +19,30 @@ public interface IFavoriteService
     Task RemoveAsync(string slug, CancellationToken cancellationToken);
 }
 
-/// <summary>Favoritos de quem está logado. O usuário vem do token, nunca de um parâmetro.</summary>
+/// <summary>
+/// Favoritos. Marcar e tirar valem só para quem está logado (o usuário vem do token, nunca de um parâmetro);
+/// a lista de uma pessoa pode ser vista no perfil dela.
+/// </summary>
 public sealed class FavoriteService(IAppDbContext db, ICurrentUser currentUser) : IFavoriteService
 {
-    public async Task<IReadOnlyList<SpotDto>> ListMineAsync(CancellationToken cancellationToken)
+    public Task<IReadOnlyList<SpotDto>> ListMineAsync(CancellationToken cancellationToken) =>
+        ListAsync(currentUser.RequireUserId(), cancellationToken);
+
+    public async Task<IReadOnlyList<SpotDto>> ListByUserAsync(string username, CancellationToken cancellationToken)
     {
-        var userId = currentUser.RequireUserId();
-        return await db.FavoriteSpots.AsNoTracking()
+        var normalized = username.Trim().TrimStart('@').ToLowerInvariant();
+        var userId = await db.UserProfiles.Where(p => p.Username == normalized).Select(p => (Guid?)p.UserId).SingleOrDefaultAsync(cancellationToken)
+            ?? throw new NotFoundException("Perfil", username);
+        return await ListAsync(userId, cancellationToken);
+    }
+
+    private async Task<IReadOnlyList<SpotDto>> ListAsync(Guid userId, CancellationToken cancellationToken) =>
+        await db.FavoriteSpots.AsNoTracking()
             .Where(f => f.UserId == userId)
             .Join(db.SurfSpots, f => f.SpotId, s => s.Id, (f, s) => s)
             .OrderBy(s => s.Name)
             .Select(s => new SpotDto(s.Id, s.Name, s.Slug, s.Region, s.Country, s.Latitude, s.Longitude, s.Description))
             .ToListAsync(cancellationToken);
-    }
 
     public async Task AddAsync(string slug, CancellationToken cancellationToken)
     {

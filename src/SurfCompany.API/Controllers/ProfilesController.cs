@@ -2,11 +2,12 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SurfCompany.Application.Common.Images;
 using SurfCompany.Application.Profiles;
+using SurfCompany.Application.Spots;
 
 namespace SurfCompany.API.Controllers;
 
 [ApiController]
-public sealed class ProfilesController(IProfileService profiles) : ControllerBase
+public sealed class ProfilesController(IProfileService profiles, IFavoriteService favorites) : ControllerBase
 {
     /// <summary>Perfil público de um surfista pelo @.</summary>
     [HttpGet("api/profiles/{username}")]
@@ -14,6 +15,13 @@ public sealed class ProfilesController(IProfileService profiles) : ControllerBas
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public Task<ProfileDto> GetByUsername(string username, CancellationToken cancellationToken) =>
         profiles.GetByUsernameAsync(username, cancellationToken);
+
+    /// <summary>Praias favoritas de um surfista (aparecem na aba Praias do perfil).</summary>
+    [HttpGet("api/profiles/{username}/favorites")]
+    [ProducesResponseType<IReadOnlyList<SpotDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public Task<IReadOnlyList<SpotDto>> Favorites(string username, CancellationToken cancellationToken) =>
+        favorites.ListByUserAsync(username, cancellationToken);
 
     /// <summary>O meu perfil. O usuário vem do token, nunca de um parâmetro.</summary>
     [Authorize]

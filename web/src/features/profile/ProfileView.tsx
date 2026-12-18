@@ -4,7 +4,7 @@ import { Link } from 'react-router'
 import { PhotoShell } from '../../components/PhotoShell'
 import { Avatar } from '../../components/ui'
 import { glass, glassFlat, overlapCover, overlapCoverSecond, ProfileBackdrop, profileGrid } from './ProfileBackdrop'
-import { FriendRequests, RelationshipButtons, SessionStrip, SpotsVisited } from './ProfileSocial'
+import { FriendRequests, RelationshipButtons, FavoriteSpots, SessionStrip } from './ProfileSocial'
 import { useProfileData, type UserStats } from './useProfileData'
 
 /** Espelha o ProfileDto da API. */
@@ -113,14 +113,20 @@ function DesktopLayout(props: LayoutProps) {
 /** Abas com itens: a fileira fica solta, sem painel em volta (aparece o fundo da página). */
 function stripOnly({ tab, data }: LayoutProps) {
   if (!data) return false
-  return tab === 'pedidos' ? data.requests.length > 0 : data.sessions.length > 0
+  if (tab === 'pedidos') return data.requests.length > 0
+  if (tab === 'praias') return data.favorites.length > 0
+  return data.sessions.length > 0
 }
 
 function TabContent({ tab, isOwner, data, reload }: LayoutProps) {
   if (!data) return <div className="h-32" aria-busy="true" />
 
   if (tab === 'praias') {
-    return data.sessions.length ? <SpotsVisited sessions={data.sessions} /> : <Empty icon={MapPin} text="As praias aparecem aqui conforme as sessões forem registradas." />
+    return data.favorites.length ? (
+      <FavoriteSpots spots={data.favorites} sessions={data.sessions} />
+    ) : (
+      <Empty icon={MapPin} text={isOwner ? 'Nenhuma praia favorita ainda. Toque na ★ de um pico em Picos para ela aparecer aqui.' : 'Nenhuma praia favorita ainda.'} />
+    )
   }
   if (tab === 'pedidos') {
     return data.requests.length ? (

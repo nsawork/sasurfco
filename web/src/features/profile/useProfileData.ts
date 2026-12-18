@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useAuth } from '../auth/authContext'
 import type { Session, SessionAuthor, SessionPage } from '../sessions/sessionApi'
+import type { Spot } from '../spots/useSpots'
 
 export interface UserStats {
   sessions: number
@@ -30,6 +31,8 @@ interface ProfileData {
   sessions: Session[]
   relationship: Relationship | null
   requests: FriendRequest[]
+  /** Praias favoritas da pessoa (aba Praias). */
+  favorites: Spot[]
 }
 
 /**
@@ -50,9 +53,10 @@ export function useProfileData(username: string, isOwner: boolean) {
       authRequest<SessionPage>(`/api/profiles/${username}/sessions?pageSize=30`),
       !isOwner ? authRequest<Relationship>(`/api/users/${username}/relationship`) : Promise.resolve(null),
       isOwner && loggedIn ? authRequest<FriendRequest[]>('/api/me/friend-requests') : Promise.resolve([]),
+      authRequest<Spot[]>(`/api/profiles/${username}/favorites`),
     ]).then(
-      ([stats, page, relationship, requests]) => setData({ key, stats, sessions: page.items, relationship, requests }),
-      () => setData({ key, stats: null, sessions: [], relationship: null, requests: [] }),
+      ([stats, page, relationship, requests, favorites]) => setData({ key, stats, sessions: page.items, relationship, requests, favorites }),
+      () => setData({ key, stats: null, sessions: [], relationship: null, requests: [], favorites: [] }),
     )
   }, [key, username, isOwner, state.status, authRequest])
 

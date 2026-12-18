@@ -1,4 +1,4 @@
-import { Check, Clock, MapPin, UserMinus, UserPlus, UserRoundCheck, Waves } from 'lucide-react'
+import { Check, ChevronRight, Clock, Star, UserMinus, UserPlus, UserRoundCheck, Waves } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { ConfirmSheet } from '../../components/ConfirmSheet'
@@ -7,6 +7,7 @@ import { ApiError } from '../../lib/api'
 import { useAuth } from '../auth/authContext'
 import { cloudinaryResized, formatScore, timeAgo, type Session } from '../sessions/sessionApi'
 import { FocusStrip } from './FocusStrip'
+import type { Spot } from '../spots/useSpots'
 import type { FriendRequest, Relationship } from './useProfileData'
 
 /** Sessões numa fileira com um lugar em foco (foto de capa, pico, nota). */
@@ -41,38 +42,33 @@ export function SessionStrip({ sessions }: { sessions: Session[] }) {
 }
 
 /** Praias visitadas (das sessões carregadas), com quantas vezes. */
-export function SpotsVisited({ sessions }: { sessions: Session[] }) {
-  // Uma praia por cartão: quantas sessões, a última vez e a foto mais recente de lá (as sessões vêm da mais nova).
-  const spots = new Map<string, { slug: string; name: string; region: string; count: number; last: string; photo: string | null }>()
-  for (const s of sessions) {
-    const spot = spots.get(s.spot.slug) ?? { ...s.spot, count: 0, last: s.createdAtUtc, photo: s.photoUrls[0] ?? null }
-    spot.count++
-    spot.photo ??= s.photoUrls[0] ?? null
-    spots.set(s.spot.slug, spot)
-  }
-  const list = [...spots.values()].sort((a, b) => b.count - a.count)
-
+/**
+ * Aba Praias: as praias favoritas (★), numa lista sem caixas, só com linhas finas entre elas e o fundo
+ * da página aparecendo. Mostra quantas sessões a pessoa tem em cada uma; tocar abre a praia em Ondas.
+ */
+export function FavoriteSpots({ spots, sessions }: { spots: Spot[]; sessions: Session[] }) {
+  const count = (slug: string) => sessions.filter((s) => s.spot.slug === slug).length
   return (
-    <FocusStrip items={list} getKey={(spot) => spot.slug}>
-      {(spot) => (
-        <Link to={`/ondas?spot=${spot.slug}`} className="group relative block size-full overflow-hidden rounded-3xl border border-white/15">
-          {spot.photo ? (
-            <img src={cloudinaryResized(spot.photo, 400)} alt="" loading="lazy" className="size-full object-cover transition group-hover:scale-105" />
-          ) : (
-            <span className="grid size-full place-items-center bg-white/[0.04]">
-              <MapPin className="size-8 text-sky-300/60" />
-            </span>
-          )}
-          <span className="absolute inset-x-0 bottom-0 bg-linear-to-t from-abyss/90 to-transparent px-3 pt-10 pb-2.5 text-left">
-            <span className="block truncate text-sm font-bold">{spot.name}</span>
-            <span className="block truncate text-[11px] text-white/60">{spot.region}</span>
-            <span className="mt-0.5 block text-[11px] font-semibold text-sky-200">
-              {spot.count} {spot.count === 1 ? 'sessão' : 'sessões'} · {timeAgo(spot.last)}
-            </span>
-          </span>
-        </Link>
-      )}
-    </FocusStrip>
+    <ul className="divide-y divide-white/14 [text-shadow:0_1px_3px_rgb(0_0_0/0.8)]">
+      {spots.map((spot) => {
+        const n = count(spot.slug)
+        return (
+          <li key={spot.slug}>
+            <Link to={`/ondas?spot=${spot.slug}`} className="group flex items-center gap-3 px-1 py-3">
+              <Star className="size-[18px] shrink-0 fill-amber-300 text-amber-300" />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-extrabold group-hover:text-sky-200">{spot.name}</span>
+                <span className="block truncate text-xs text-white/62">{spot.region}</span>
+              </span>
+              <span className="text-[13px] font-bold whitespace-nowrap text-sky-200">
+                {n} {n === 1 ? 'sessão' : 'sessões'}
+              </span>
+              <ChevronRight className="size-4 shrink-0 text-white/55" />
+            </Link>
+          </li>
+        )
+      })}
+    </ul>
   )
 }
 
