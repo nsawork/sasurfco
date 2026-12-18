@@ -32,7 +32,7 @@ export function AppBackdrop({ mode }: { mode: BackdropMode }) {
       {/* Escurecimento das telas "photo". Celular: a foto desce até sumir no fundo. Computador: escurece em direção ao painel. */}
       <div className={`${fade} ${blur ? 'opacity-0' : 'opacity-100'}`}>
         <div className="absolute inset-0 bg-[linear-gradient(180deg,rgb(4_18_31/0.15)_0%,rgb(4_18_31/0.55)_40%,rgb(4_18_31/0.8)_70%,rgb(4_18_31)_100%)] lg:hidden" />
-        <div className="absolute inset-0 hidden bg-[linear-gradient(90deg,transparent_0%,transparent_30%,rgb(4_18_31/0.45)_55%,rgb(4_18_31/0.78)_75%,rgb(4_18_31/0.88)_100%)] lg:block" />
+        <div className="absolute inset-0 hidden bg-[linear-gradient(90deg,transparent_0%,transparent_45%,rgb(4_18_31/0.85)_70%,rgb(4_18_31/0.95)_100%)] lg:block" />
       </div>
     </div>
   )
