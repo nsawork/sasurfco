@@ -37,7 +37,7 @@ export function SessionStrip({ sessions }: { sessions: Session[] }) {
         <Link
           key={s.id}
           to={`/sessoes/${s.id}`}
-          className="group relative aspect-[4/5] w-36 shrink-0 snap-start overflow-hidden rounded-3xl border border-white/15 bg-abyss/55 lg:w-44"
+          className="group relative aspect-[4/5] w-32 shrink-0 snap-start overflow-hidden rounded-3xl border border-white/15 bg-abyss/55 lg:w-36"
         >
           {s.photoUrls[0] ? (
             <img src={cloudinaryResized(s.photoUrls[0], 400)} alt={`Sessão em ${s.spot.name}`} loading="lazy" className="size-full object-cover transition group-hover:scale-105" />
@@ -61,7 +61,7 @@ export function SessionStrip({ sessions }: { sessions: Session[] }) {
         </Link>
       ))}
       {placeholders.map((style) => (
-        <div key={style} aria-hidden="true" className={`aspect-[4/5] w-36 shrink-0 rounded-3xl border border-dashed lg:w-44 ${style}`} />
+        <div key={style} aria-hidden="true" className={`aspect-[4/5] w-32 shrink-0 rounded-3xl border border-dashed lg:w-36 ${style}`} />
       ))}
     </div>
   )
