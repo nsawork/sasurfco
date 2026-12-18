@@ -193,10 +193,10 @@ export function NewSessionPage() {
               <Choice active={visibility === 'Public'} onClick={() => setVisibility('Public')} icon={<Globe2 className="size-4" />} label="Pública" hint="Aparece no feed" />
               <Choice active={visibility === 'Private'} onClick={() => setVisibility('Private')} icon={<Lock className="size-4" />} label="Só eu" hint="Diário pessoal" />
             </div>
-            {/* Espaço reservado para o que vem por aí (batalhas, metas e recompensas). */}
+            {/* Espaço reservado para o que vem por aí (baterias, metas e recompensas). */}
             <p className="mt-2 flex items-center justify-center gap-1.5 text-[11px] text-white/50">
               <Sparkles className="size-3 text-swell/80" />
-              Em breve: novidades, como batalhas entre surfistas, metas e recompensas.
+              Em breve: novidades, como baterias entre surfistas, metas e recompensas.
             </p>
             {error && <div className="mt-3"><FormAlert>{error}</FormAlert></div>}
           </Step>
