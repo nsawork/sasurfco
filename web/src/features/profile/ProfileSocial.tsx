@@ -1,6 +1,7 @@
-import { Check, Clock, UserPlus, UserRoundCheck, Waves } from 'lucide-react'
+import { Check, Clock, UserMinus, UserPlus, UserRoundCheck, Waves } from 'lucide-react'
 import { useState, type UIEvent } from 'react'
 import { Link } from 'react-router'
+import { ConfirmSheet } from '../../components/ConfirmSheet'
 import { Avatar } from '../../components/ui'
 import { ApiError } from '../../lib/api'
 import { useAuth } from '../auth/authContext'
@@ -131,6 +132,7 @@ export function RelationshipButtons({ username, relationship, onChanged }: { use
   const { state, authRequest } = useAuth()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [pending, setPending] = useState<{ path: string; title: string; text: string; label: string } | null>(null)
 
   if (state.status !== 'authenticated' || !relationship) {
     return (
@@ -140,8 +142,7 @@ export function RelationshipButtons({ username, relationship, onChanged }: { use
     )
   }
 
-  async function act(path: string, method: 'PUT' | 'POST' | 'DELETE', confirmText?: string) {
-    if (confirmText && !window.confirm(confirmText)) return
+  async function act(path: string, method: 'PUT' | 'POST' | 'DELETE') {
     setBusy(true)
     setError(null)
     try {
@@ -151,6 +152,7 @@ export function RelationshipButtons({ username, relationship, onChanged }: { use
       setError(e instanceof ApiError ? e.message : 'Não deu certo. Tente de novo.')
     } finally {
       setBusy(false)
+      setPending(null)
     }
   }
 
@@ -171,7 +173,7 @@ export function RelationshipButtons({ username, relationship, onChanged }: { use
       </button>
     ),
     pendingSent: (
-      <button type="button" disabled={busy} onClick={() => act(`/api/users/${username}/friend`, 'DELETE', 'Cancelar o pedido de amizade?')} className={secondary}>
+      <button type="button" disabled={busy} onClick={() => setPending({ path: `/api/users/${username}/friend`, title: 'Cancelar o pedido de amizade?', text: `@${username} não vai mais ver o seu pedido.`, label: 'Cancelar pedido' })} className={secondary}>
         <Clock className="size-4" /> Pedido enviado
       </button>
     ),
@@ -181,7 +183,7 @@ export function RelationshipButtons({ username, relationship, onChanged }: { use
       </button>
     ),
     friends: (
-      <button type="button" disabled={busy} onClick={() => act(`/api/users/${username}/friend`, 'DELETE', 'Desfazer a amizade?')} className={secondary}>
+      <button type="button" disabled={busy} onClick={() => setPending({ path: `/api/users/${username}/friend`, title: 'Desfazer a amizade?', text: `Você e @${username} deixam de ser amigos.`, label: 'Desfazer amizade' })} className={secondary}>
         <UserRoundCheck className="size-4 text-emerald-300" /> Amigos
       </button>
     ),
@@ -192,6 +194,17 @@ export function RelationshipButtons({ username, relationship, onChanged }: { use
       {follow}
       {friend}
       {error && <p className="w-full text-xs text-rose-300">{error}</p>}
+      {pending && (
+        <ConfirmSheet
+          title={pending.title}
+          text={pending.text}
+          confirmLabel={pending.label}
+          icon={UserMinus}
+          busy={busy}
+          onConfirm={() => act(pending.path, 'DELETE')}
+          onCancel={() => setPending(null)}
+        />
+      )}
     </>
   )
 }

@@ -5,6 +5,7 @@ import { Button, FormAlert } from '../../components/ui'
 import { ApiError } from '../../lib/api'
 import { useAuth } from '../auth/authContext'
 import { formatNumber } from '../forecast/forecastFormat'
+import { ConfirmSheet } from '../../components/ConfirmSheet'
 import { SessionCard } from './SessionCard'
 import { SessionComments, type Comment } from './SessionComments'
 import { SessionSeaCard } from './SessionSeaCard'
@@ -24,6 +25,8 @@ export function SessionDetailPage() {
   const { state: auth, authRequest } = useAuth()
   const navigate = useNavigate()
   const [load, setLoad] = useState<Load>({ status: 'loading' })
+  const [confirming, setConfirming] = useState(false)
+  const [deleting, setDeleting] = useState(false)
 
   useEffect(() => {
     if (auth.status === 'loading') return // espera saber quem está vendo (curtida e nota "minhas")
@@ -47,9 +50,13 @@ export function SessionDetailPage() {
   const loggedIn = auth.status === 'authenticated'
 
   async function remove() {
-    if (!window.confirm('Apagar esta sessão? As fotos e os comentários somem junto.')) return
-    await authRequest(`/api/sessions/${session.id}`, { method: 'DELETE' })
-    navigate('/feed', { replace: true })
+    setDeleting(true)
+    try {
+      await authRequest(`/api/sessions/${session.id}`, { method: 'DELETE' })
+      navigate('/feed', { replace: true })
+    } catch {
+      setDeleting(false)
+    }
   }
 
   return (
@@ -65,7 +72,7 @@ export function SessionDetailPage() {
             Esta é a sua sessão — quem vê dá a nota.{' '}
             {session.visibility === 'private' && <span className="text-amber-200/80">Só você vê esta sessão.</span>}
           </p>
-          <button type="button" onClick={remove} className="mt-3 flex items-center gap-1.5 text-sm font-semibold text-rose-300 hover:text-rose-200">
+          <button type="button" onClick={() => setConfirming(true)} className="mt-3 flex items-center gap-1.5 text-sm font-semibold text-rose-300 hover:text-rose-200">
             <Trash2 className="size-4" /> Apagar sessão
           </button>
         </Box>
@@ -83,6 +90,17 @@ export function SessionDetailPage() {
       <SessionSeaCard session={session} />
 
       {loggedIn && !session.isMine && <ReportLink sessionId={session.id} />}
+
+      {confirming && (
+        <ConfirmSheet
+          title="Apagar esta sessão?"
+          text="As fotos, curtidas, comentários e notas somem junto. Não dá para desfazer."
+          confirmLabel="Apagar sessão"
+          busy={deleting}
+          onConfirm={remove}
+          onCancel={() => setConfirming(false)}
+        />
+      )}
     </Shell>
   )
 }
