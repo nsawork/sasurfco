@@ -24,7 +24,8 @@ export function AuthShell({ title, subtitle, children, footer }: {
         </div>
       </header>
       <div className="mt-4">{children}</div>
-      {footer && <div className="mt-8 text-center text-sm text-white/60">{footer}</div>}
+      {/* relative: permite pôr algo logo abaixo do rodapé sem mudar a altura da tela (ex.: "Suporte" no login) */}
+      {footer && <div className="relative mt-8 text-center text-sm text-white/60">{footer}</div>}
     </PhotoShell>
   )
 }

@@ -1,5 +1,6 @@
 import { ChevronLeft, ExternalLink, MessageCircle } from 'lucide-react'
 import { useNavigate } from 'react-router'
+import { SUPPORT_WHATSAPP } from '../../lib/support'
 
 /** Origem dos dados (as licenças pedem que apareça): só o link e o que vem de lá. */
 const SOURCES = [
@@ -8,9 +9,6 @@ const SOURCES = [
   { label: 'Esri World Imagery', href: 'https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9', text: 'imagens de satélite' },
   { label: 'MapLibre', href: 'https://maplibre.org/', text: 'mapa' },
 ]
-
-/** Suporte pelo WhatsApp (número do Nicolas, com o código do Brasil). */
-const SUPPORT_WHATSAPP = 'https://wa.me/5511933363585?text=' + encodeURIComponent('Olá! Preciso de ajuda com o SaSurf Co.')
 
 /** /creditos — fontes dos dados (exigência das licenças) e o botão de suporte. */
 export function CreditsPage() {

@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { Button, FormAlert, TextField } from '../../components/ui'
 import { ApiError } from '../../lib/api'
+import { SUPPORT_WHATSAPP } from '../../lib/support'
 import { AuthShell } from './AuthShell'
 import { useAuth } from './authContext'
 
@@ -40,6 +41,15 @@ export function LoginPage() {
           <Link to="/cadastro" className="ml-1.5 font-semibold text-swell hover:underline">
             Criar conta
           </Link>
+          {/* Bem pequeno, logo abaixo; posicionado por fora para não mudar a altura de nada */}
+          <a
+            href={SUPPORT_WHATSAPP}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="absolute inset-x-0 top-full mt-3 text-[11px] text-white/40 underline-offset-2 hover:text-white/75 hover:underline"
+          >
+            Suporte
+          </a>
         </>
       }
     >
