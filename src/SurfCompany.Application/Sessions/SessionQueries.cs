@@ -14,6 +14,9 @@ public static class SessionQueries
     public const int DefaultPageSize = 10;
     public const int MaxPageSize = 30;
 
+    /// <summary>Quantos comentários vêm junto da sessão (os mais recentes), para o feed ir trocando.</summary>
+    public const int RecentCommentsCount = 5;
+
     /// <summary>Públicas para todos; as privadas só para o dono.</summary>
     public static IQueryable<SurfSession> VisibleTo(this IQueryable<SurfSession> sessions, Guid? viewerId) =>
         sessions.Where(s => s.Visibility == SessionVisibility.Public || s.UserId == viewerId);
@@ -51,7 +54,14 @@ public static class SessionQueries
                 db.SessionScores.Where(x => x.SessionId == s.Id).Average(x => (decimal?)x.Score),
                 db.SessionScores.Count(x => x.SessionId == s.Id),
                 db.SessionScores.Where(x => x.SessionId == s.Id && x.UserId == viewerId).Select(x => (decimal?)x.Score).FirstOrDefault(),
-                s.UserId == viewerId)
+                s.UserId == viewerId,
+                (from c in db.SessionComments
+                 join u in db.UserProfiles on c.UserId equals u.UserId
+                 where c.SessionId == s.Id
+                 orderby c.CreatedAtUtc descending
+                 select new CommentPreviewDto(new SessionAuthorDto(u.Username, u.DisplayName, u.AvatarUrl), c.Text))
+                .Take(RecentCommentsCount)
+                .ToList())
         };
 
     /// <summary>Uma sessão pelo id, se quem está vendo pode vê-la; senão 404.</summary>

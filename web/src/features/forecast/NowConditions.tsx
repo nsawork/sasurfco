@@ -71,7 +71,7 @@ export function NowConditions({ hour, tide, when, compactOnPhone = false }: Prop
           <dd className={`${value} font-semibold lg:min-h-0 lg:truncate lg:text-sm lg:whitespace-nowrap`}>
             {hour ? `${formatNumber(hour.windSpeedKmh, 0)} km/h · ${cardinal(hour.windDirectionDeg)}` : '…'}
             {/* No cartão compacto do celular as rajadas ficam de fora (não cabem numa linha). */}
-            {hour && <span className={c ? 'hidden lg:inline' : ''}> · raj. {formatNumber(hour.windGustKmh, 0)}</span>}
+            {hour?.windGustKmh != null && <span className={c ? 'hidden lg:inline' : ''}> · raj. {formatNumber(hour.windGustKmh, 0)}</span>}
           </dd>
         </div>
         <div className="min-w-0">
@@ -79,7 +79,11 @@ export function NowConditions({ hour, tide, when, compactOnPhone = false }: Prop
             ● Maré
           </dt>
           <dd className={`${value} font-semibold lg:min-h-0 lg:truncate lg:text-sm lg:whitespace-nowrap`}>
-            {tide ? `${tide.rising ? '▲' : '▼'} ${tide.next.isHigh ? 'cheia' : 'seca'} ${formatHour(tide.next.timeUtc)}` : '—'}
+            {tide
+              ? `${tide.rising ? '▲' : '▼'} ${tide.next.isHigh ? 'cheia' : 'seca'} ${formatHour(tide.next.timeUtc)}`
+              : hour?.seaLevelM != null
+                ? `${hour.seaLevelM > 0 ? '+' : ''}${formatNumber(hour.seaLevelM)} m` // sem cheias/secas: só o nível do mar
+                : '—'}
           </dd>
         </div>
       </dl>

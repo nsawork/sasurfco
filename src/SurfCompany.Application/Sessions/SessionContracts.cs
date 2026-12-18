@@ -25,6 +25,9 @@ public sealed record SessionAuthorDto(string Username, string DisplayName, strin
 
 public sealed record SessionSpotDto(string Slug, string Name, string Region);
 
+/// <summary>Um comentário resumido, para o feed ir mostrando um de cada vez embaixo da foto.</summary>
+public sealed record CommentPreviewDto(SessionAuthorDto Author, string Text);
+
 /// <summary>
 /// Uma sessão como o app mostra: autor, pico, fotos, condições daquela hora, curtidas, comentários e a nota
 /// dos juízes (média com 2 casas, ex.: 6,77). Os campos "...ByMe/My..." dependem de quem está vendo.
@@ -48,7 +51,8 @@ public sealed record SessionDto(
     decimal? ScoreAverage,
     int ScoreCount,
     decimal? MyScore,
-    bool IsMine);
+    bool IsMine,
+    IReadOnlyList<CommentPreviewDto> RecentComments);
 
 /// <summary>Uma página de sessões. NextCursor = marcador para buscar a próxima (null = acabou).</summary>
 public sealed record SessionPage(IReadOnlyList<SessionDto> Items, string? NextCursor);

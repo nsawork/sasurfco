@@ -4,8 +4,9 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { Avatar, Button, FormAlert } from '../../components/ui'
 import { ApiError } from '../../lib/api'
 import { useAuth } from '../auth/authContext'
-import { WIND_KINDS, cardinal, formatNumber } from '../forecast/forecastFormat'
+import { formatNumber } from '../forecast/forecastFormat'
 import { SessionCard } from './SessionCard'
+import { SessionSeaCard } from './SessionSeaCard'
 import { formatScore, timeAgo, type Session, type SessionAuthor } from './sessionApi'
 
 interface Comment {
@@ -63,7 +64,7 @@ export function SessionDetailPage() {
 
   return (
     <Shell>
-      <SessionCard session={session} onChange={setSession} />
+      <SessionCard session={session} onChange={setSession} rotateComments={false} />
 
       {/* Comentários logo abaixo das fotos */}
       <Box>
@@ -129,7 +130,7 @@ export function SessionDetailPage() {
         </Box>
       )}
 
-      <Conditions session={session} />
+      <SessionSeaCard session={session} />
 
       {loggedIn && !session.isMine && <ReportLink sessionId={session.id} />}
     </Shell>
@@ -208,43 +209,6 @@ function JudgePanel({ session, onScored }: { session: Session; onScored(summary:
 }
 
 /** As condições do mar naquela hora (copiadas da previsão quando a sessão foi publicada). */
-function Conditions({ session }: { session: Session }) {
-  const c = session.conditions
-  const started = new Date(session.startedAtUtc)
-  const rows: [string, string, string?][] = [
-    ['Quando', `${started.toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' })}, ${started.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`],
-  ]
-  if (session.durationMinutes) rows.push(['Duração', `${Math.floor(session.durationMinutes / 60)} h ${String(session.durationMinutes % 60).padStart(2, '0')}`])
-  if (session.waveHeightM != null) rows.push(['Ondas (sentiu)', `${formatNumber(session.waveHeightM)} m`])
-  if (c) {
-    if (c.waveHeightM != null) rows.push(['Ondas (previsão)', `${formatNumber(c.waveHeightM)} m · ${formatNumber(c.wavePeriodS, 0)} s · ${cardinal(c.waveDirectionDeg)}`])
-    if (c.swellHeightM != null) rows.push(['Swell', `${formatNumber(c.swellHeightM)} m · ${formatNumber(c.swellPeriodS, 0)} s · ${cardinal(c.swellDirectionDeg)}`, 'text-cyan-300'])
-    if (c.windSpeedKmh != null)
-      rows.push([
-        'Vento',
-        `${formatNumber(c.windSpeedKmh, 0)} km/h · ${cardinal(c.windDirectionDeg)}${c.windKind ? ` · ${WIND_KINDS[c.windKind].label}` : ''}`,
-        'text-slate-300',
-      ])
-    if (c.energyJm2 != null) rows.push(['Energia', `${formatNumber(c.energyJm2, 0)} J/m²`, 'text-violet-300'])
-    if (c.seaLevelM != null) rows.push(['Maré', `${c.seaLevelM > 0 ? '+' : ''}${formatNumber(c.seaLevelM)} m`, 'text-emerald-300'])
-  }
-
-  return (
-    <Box>
-      <h2 className="text-xs font-extrabold tracking-[0.14em] text-white/55 uppercase">O mar naquela hora · {session.spot.name}</h2>
-      <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2.5 text-sm">
-        {rows.map(([label, value, color]) => (
-          <div key={label}>
-            <dt className={`text-[11px] font-bold tracking-wide uppercase ${color ?? 'text-white/50'}`}>{label}</dt>
-            <dd className="font-semibold tabular-nums">{value}</dd>
-          </div>
-        ))}
-      </dl>
-      {!c && <p className="mt-2 text-xs text-white/45">Não havia previsão guardada para esse horário.</p>}
-    </Box>
-  )
-}
-
 function CommentForm({ sessionId, onAdded }: { sessionId: string; onAdded(comment: Comment): void }) {
   const { authRequest } = useAuth()
   const [text, setText] = useState('')

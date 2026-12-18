@@ -383,3 +383,29 @@ body::-webkit-scrollbar {
     animation-duration: 0.01s;
   }
 }
+
+/* Legenda/comentários do feed: o novo sobe de baixo e o anterior sai por cima (letreiro). */
+.ticker-in {
+  animation: ticker-in 0.55s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+.ticker-out {
+  animation: ticker-out 0.55s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+@keyframes ticker-in {
+  from {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+}
+@keyframes ticker-out {
+  to {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ticker-in,
+  .ticker-out {
+    animation-duration: 0.01s;
+  }
+}

@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router'
 import { Avatar } from '../../components/ui'
 import { useAuth } from '../auth/authContext'
 import { WIND_KINDS, formatNumber } from '../forecast/forecastFormat'
+import { CaptionTicker } from './CaptionTicker'
 import { ScorePlacard } from './ScorePlacard'
 import { SessionPhotos } from './SessionPhotos'
 import { timeAgo, type Session } from './sessionApi'
@@ -12,13 +13,15 @@ interface Props {
   session: Session
   /** Avisa a lista quando a sessão muda (ex.: curtida), para atualizar sem recarregar. */
   onChange(session: Session): void
+  /** Ir passando os comentários embaixo da foto (feed). No detalhe os comentários já estão logo abaixo. */
+  rotateComments?: boolean
 }
 
 /**
  * Publicação no feed: a foto ocupa o cartão inteiro (sempre no mesmo formato 4:5), com o autor e o
  * placar neon da nota no topo, e as condições, a legenda e as ações embaixo, sobre um degradê.
  */
-export function SessionCard({ session, onChange }: Props) {
+export function SessionCard({ session, onChange, rotateComments = true }: Props) {
   const { state, authRequest } = useAuth()
   const navigate = useNavigate()
   const height = session.waveHeightM ?? session.conditions?.waveHeightM ?? null
@@ -112,11 +115,7 @@ export function SessionCard({ session, onChange }: Props) {
           )}
         </div>
 
-        {session.caption && (
-          <Link to={detail} className="mt-2 line-clamp-2 block text-sm leading-snug [text-shadow:0_1px_3px_rgb(0_0_0/0.95),0_0_12px_rgb(0_0_0/0.7)]">
-            <b>@{session.author.username}</b> <span className="text-white/85">{session.caption}</span>
-          </Link>
-        )}
+        <CaptionTicker session={session} to={detail} rotate={rotateComments} />
 
         <div className="mt-2.5 flex items-center gap-5 text-sm font-bold [filter:drop-shadow(0_1px_3px_rgb(0_0_0/0.9))]">
           <button type="button" onClick={() => setLike(!session.likedByMe)} aria-pressed={session.likedByMe} className="flex items-center gap-1.5">

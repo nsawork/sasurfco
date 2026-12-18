@@ -34,6 +34,24 @@ public sealed class FeedAndSocialTests(ApiFactory factory) : IClassFixture<ApiFa
         (await client.GetFromJsonAsync<SessionPage>($"/api/feed?tab={tab}&pageSize=30", ApiJson.Options))!;
 
     [Fact]
+    public async Task Feed_traz_os_5_comentarios_mais_recentes_com_o_autor()
+    {
+        var (owner, _) = await LoggedInAsync();
+        var (friend, friendUser) = await LoggedInAsync();
+        var session = await PostSessionAsync(owner);
+        for (var i = 1; i <= 6; i++)
+        {
+            var sent = await friend.PostAsJsonAsync($"/api/sessions/{session.Id}/comments", new AddCommentRequest($"Comentário {i}", null));
+            Assert.Equal(HttpStatusCode.Created, sent.StatusCode);
+        }
+
+        var inFeed = (await FeedAsync(owner)).Items.Single(s => s.Id == session.Id);
+        Assert.Equal(6, inFeed.CommentCount);
+        Assert.Equal(["Comentário 6", "Comentário 5", "Comentário 4", "Comentário 3", "Comentário 2"], inFeed.RecentComments.Select(c => c.Text));
+        Assert.All(inFeed.RecentComments, c => Assert.Equal(friendUser.Username, c.Author.Username));
+    }
+
+    [Fact]
     public async Task Explore_mostra_publicas_de_todos_e_esconde_as_privadas()
     {
         var (ana, _) = await LoggedInAsync();

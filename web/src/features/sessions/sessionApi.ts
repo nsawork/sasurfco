@@ -24,6 +24,8 @@ export interface Session {
   scoreCount: number
   myScore: number | null
   isMine: boolean
+  /** Até 5 comentários mais recentes (o primeiro é o mais novo), para o feed ir trocando. */
+  recentComments: { author: SessionAuthor; text: string }[]
 }
 
 export interface SessionAuthor {
