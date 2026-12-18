@@ -222,10 +222,10 @@ function Conditions({ session }: { session: Session }) {
       rows.push([
         'Vento',
         `${formatNumber(c.windSpeedKmh, 0)} km/h · ${cardinal(c.windDirectionDeg)}${c.windKind ? ` · ${WIND_KINDS[c.windKind].label}` : ''}`,
-        'text-orange-300',
+        'text-slate-300',
       ])
     if (c.energyJm2 != null) rows.push(['Energia', `${formatNumber(c.energyJm2, 0)} J/m²`, 'text-violet-300'])
-    if (c.seaLevelM != null) rows.push(['Maré (estimada)', `${c.seaLevelM > 0 ? '+' : ''}${formatNumber(c.seaLevelM)} m`, 'text-emerald-300'])
+    if (c.seaLevelM != null) rows.push(['Maré', `${c.seaLevelM > 0 ? '+' : ''}${formatNumber(c.seaLevelM)} m`, 'text-emerald-300'])
   }
 
   return (

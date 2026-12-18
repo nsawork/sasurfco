@@ -60,7 +60,7 @@ export function NowConditions({ hour, tide, when, compactOnPhone = false }: Prop
           </dd>
         </div>
         <div className="min-w-0">
-          <dt className={`${label} font-bold tracking-widest whitespace-nowrap text-orange-300 uppercase lg:text-[11px]`}>
+          <dt className={`${label} font-bold tracking-widest whitespace-nowrap text-slate-300 uppercase lg:text-[11px]`}>
             ● Vento{' '}
             {hour?.windKind && (
               <span title={WIND_KINDS[hour.windKind].hint} className={`font-semibold tracking-normal normal-case ${WIND_KINDS[hour.windKind].className}`}>
@@ -76,7 +76,7 @@ export function NowConditions({ hour, tide, when, compactOnPhone = false }: Prop
         </div>
         <div className="min-w-0">
           <dt className={`${label} font-bold tracking-widest text-emerald-300 uppercase lg:text-[11px]`}>
-            ● Maré <span className={`font-semibold tracking-normal normal-case text-white/40 ${c ? 'hidden lg:inline' : ''}`}>estimada</span>
+            ● Maré
           </dt>
           <dd className={`${value} font-semibold lg:min-h-0 lg:truncate lg:text-sm lg:whitespace-nowrap`}>
             {tide ? `${tide.rising ? '▲' : '▼'} ${tide.next.isHigh ? 'cheia' : 'seca'} ${formatHour(tide.next.timeUtc)}` : '—'}

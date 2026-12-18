@@ -141,7 +141,7 @@ export function WavesPage() {
               />
               <Detail label="Rajadas" value={`${formatNumber(hour.windGustKmh, 0)} km/h`} degrees={null} />
               <Detail
-                label="Maré estimada"
+                label="Maré"
                 labelClass="text-emerald-200/80"
                 value={tide ? `${tide.rising ? '▲' : '▼'} ${tide.next.isHigh ? 'cheia' : 'seca'} ${formatHour(tide.next.timeUtc)}` : '—'}
                 degrees={null}

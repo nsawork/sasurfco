@@ -31,7 +31,7 @@ export function TideChart({ hours, tides, selected, onSelect }: Props) {
   const shown = tides.filter((t) => indexOf(t.timeUtc) >= 0 && indexOf(t.timeUtc) <= hours.length - 1)
 
   return (
-    <ChartSection title="Maré estimada" hint="nível do mar em relação ao médio · horários aproximados" color="text-emerald-200/80">
+    <ChartSection title="Maré" hint="nível do mar em relação ao médio · horários aproximados" color="text-emerald-200/80">
       <LineChart
         values={values}
         selected={selected}

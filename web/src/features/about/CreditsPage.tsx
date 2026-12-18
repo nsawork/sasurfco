@@ -19,7 +19,7 @@ const SOURCES = [
     link: { label: 'open-meteo.com', href: 'https://open-meteo.com/' },
   },
   {
-    title: 'Maré (estimada)',
+    title: 'Maré',
     text: 'Nível do mar do modelo de correntes da Météo-France, via Open-Meteo.com. Não serve para navegação.',
     link: { label: 'open-meteo.com', href: 'https://open-meteo.com/' },
   },

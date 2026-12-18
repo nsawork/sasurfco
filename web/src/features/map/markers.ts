@@ -58,7 +58,7 @@ export interface MarkerDirections {
 /**
  * Desenha em volta do marcador, como nos sites de previsão, com animação leve:
  * - swell: 3 cristas turquesa que vão andando do mar em direção ao pico (o sentido da ondulação);
- * - vento: 3 setas laranja deslizando para onde o vento sopra.
+ * - vento: fiapos de vento cinza correndo para onde o vento sopra (mais rápidos quanto mais forte o vento).
  *
  * Cada desenho é feito "apontando para cima" e girado com rotate(graus): no SVG, rotate gira no
  * sentido horário, igual à bússola, então rotate(170) põe o "de onde vem" no sul-sudeste.
@@ -77,24 +77,30 @@ export function setMarkerDirections(svg: SVGSVGElement, { swellFromDeg, windFrom
   }
 
   if (windFromDeg != null) {
-    // Se o vento vem quase do mesmo lado do swell, as rajadas vão um pouco para o lado para não se sobrepor.
+    // Se o vento vem quase do mesmo lado do swell, o vento vai um pouco para o lado para não se sobrepor.
     const close = swellFromDeg != null && angleDiff(windFromDeg, swellFromDeg) < 50
     const place = windFromDeg + (close ? 62 : 0)
-    const opacity = windKmh != null && windKmh < 5 ? 0.55 : 0.95
-    // Rajadas: traços levemente curvos no sentido do vento (local +y = para onde ele sopra).
-    // Os pedaços tracejados "correm" pelo traço (animação do stroke-dashoffset no CSS).
-    const gusts = [
-      { x: -9, delay: 0, len: 1 },
-      { x: 0, delay: -0.45, len: 1.2 },
-      { x: 9, delay: -0.9, len: 0.9 },
+    const opacity = windKmh != null && windKmh < 5 ? 0.8 : 1
+    // Velocidade da animação acompanha o vento de verdade: 3 km/h ≈ 2,3 s por passada; 30 km/h ≈ 0,9 s.
+    const duration = Math.min(2.4, Math.max(0.9, 2.4 - (windKmh ?? 8) / 20))
+    // Fiapos de vento (local +y = para onde ele sopra): finos, de tamanhos diferentes, levemente ondulados;
+    // dois terminam num redemoinho, como o desenho clássico do vento. Um pedaço de cada fiapo corre ao longo
+    // do caminho e some (pathLength=100 + stroke-dashoffset no CSS), cada um no seu tempo.
+    const streaks = [
+      { x: -16, y: -18, len: 34, phase: 0, curl: false, width: 2.8 },
+      { x: -7, y: -26, len: 50, phase: 0.55, curl: true, width: 3.4 },
+      { x: 2, y: -20, len: 38, phase: 0.25, curl: false, width: 2.9 },
+      { x: 10, y: -27, len: 48, phase: 0.8, curl: true, width: 3.2 },
+      { x: 18, y: -16, len: 30, phase: 0.4, curl: false, width: 2.6 },
     ]
-      .map(({ x, delay, len }) => {
-        const h = 21 * len
-        return `<path class="wind-gust" style="animation-delay:${delay}s" d="M${x} ${-h} C ${x + 6} ${-h / 3}, ${x - 6} ${h / 3}, ${x} ${h}" fill="none" stroke="#fed7aa" stroke-width="3" stroke-linecap="round" opacity="${opacity.toFixed(2)}"/>`
+      .map(({ x, y, len, phase, curl, width }) => {
+        const wave = `M${x} ${y} C ${x + 5} ${y + len * 0.3}, ${x - 5} ${y + len * 0.65}, ${x} ${y + len}`
+        const swirl = curl ? ' c 0 6 -7 9 -9 4 c -1.5 -4 3 -6 5 -3' : ''
+        return `<path class="wind-streak" pathLength="100" style="animation-duration:${duration.toFixed(2)}s;animation-delay:${(-phase * duration).toFixed(2)}s" d="${wave}${swirl}" fill="none" stroke="#f1f5f9" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" opacity="${opacity.toFixed(2)}"/>`
       })
       .join('')
-    // Leva o grupo até o lugar ("place", a 46 px do pico) e gira as rajadas para o sentido do vento.
-    parts.push(`<g transform="rotate(${place.toFixed(0)}) translate(0 -46) rotate(${(windFromDeg - place).toFixed(0)})">${gusts}</g>`)
+    // Leva o grupo até o lugar ("place", a 46 px do pico) e gira os fiapos para o sentido do vento.
+    parts.push(`<g transform="rotate(${place.toFixed(0)}) translate(0 -46) rotate(${(windFromDeg - place).toFixed(0)})">${streaks}</g>`)
   }
 
   svg.innerHTML = parts.join('')

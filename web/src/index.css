@@ -240,24 +240,35 @@ body::-webkit-scrollbar {
     opacity: 0;
   }
 }
-/* Rajadas de vento: pedaços do traço correm no sentido em que o vento sopra. */
-.wind-gust {
-  stroke-dasharray: 30 16;
-  filter: drop-shadow(0 0 4px rgb(251 146 60 / 1)) drop-shadow(0 0 8px rgb(249 115 22 / 0.6));
-  animation: wind-blow 1.3s linear infinite;
+/* Vento: em cada fiapo, um pedaço (55% do caminho) entra pelo começo, corre até o fim e some —
+   como o ar passando. Cinza-claro com sombra escura fina (lê sobre areia e mar) e brilho suave.
+   A duração e o atraso de cada fiapo vêm do JS (dependem da velocidade do vento). */
+.wind-streak {
+  stroke-dasharray: 55 100;
+  filter: drop-shadow(0 0 1.2px rgb(0 0 0 / 0.9)) drop-shadow(0 0 2.5px rgb(0 0 0 / 0.5)) drop-shadow(0 0 7px rgb(255 255 255 / 0.75));
+  animation: wind-flow 1.6s cubic-bezier(0.45, 0, 0.55, 1) infinite;
 }
-@keyframes wind-blow {
-  from {
-    stroke-dashoffset: 46;
+@keyframes wind-flow {
+  0% {
+    stroke-dashoffset: 55;
+    opacity: 0;
   }
-  to {
-    stroke-dashoffset: 0;
+  15% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 0.85;
+  }
+  100% {
+    stroke-dashoffset: -100;
+    opacity: 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .swell-crest,
-  .wind-gust {
+  .wind-streak {
     animation: none;
+    stroke-dasharray: none;
   }
 }
 

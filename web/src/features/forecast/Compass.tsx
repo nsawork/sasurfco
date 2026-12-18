@@ -7,7 +7,7 @@ interface Props {
 }
 
 /**
- * Bússola com duas setas: turquesa = swell, laranja = vento, nas mesmas cores do mapa.
+ * Bússola com duas setas: turquesa = swell, cinza = vento, nas mesmas cores do mapa.
  * As setas apontam para ONDE a ondulação e o vento vão (por isso +180° sobre o "de onde vem").
  */
 export function Compass({ swellFromDeg, windFromDeg, size = 92 }: Props) {
@@ -51,7 +51,7 @@ export function Compass({ swellFromDeg, windFromDeg, size = 92 }: Props) {
         </text>
       ))}
       {swellFromDeg != null && ray(swellFromDeg, '#67e8f9', r - 18, 3.2)}
-      {windFromDeg != null && ray(windFromDeg, '#fdba74', r - 25, 2.8)}
+      {windFromDeg != null && ray(windFromDeg, '#cbd5e1', r - 25, 2.8)}
       <circle cx={r} cy={r} r={3.5} fill="#fff" />
     </svg>
   )
