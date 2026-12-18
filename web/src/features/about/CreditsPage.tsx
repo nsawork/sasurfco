@@ -50,7 +50,6 @@ export function CreditsPage() {
           <ChevronLeft className="size-4" /> Voltar
         </button>
         <h1 className="mt-5 text-3xl font-bold tracking-tight">Fontes e créditos</h1>
-        <p className="mt-1 text-sm text-white/60">De onde vêm os dados e as imagens do SaSurf Co.</p>
 
         <ul className="mt-6 space-y-2">
           {SOURCES.map((s) => (
