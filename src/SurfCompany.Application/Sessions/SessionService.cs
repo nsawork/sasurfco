@@ -187,6 +187,7 @@ public static class SessionsModule
     public static IServiceCollection AddSessionsModule(this IServiceCollection services)
     {
         services.AddScoped<ISessionService, SessionService>();
+        services.AddScoped<ISurfSummaryService, SurfSummaryService>();
         return services;
     }
 }

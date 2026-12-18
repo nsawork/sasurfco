@@ -21,7 +21,7 @@ public sealed class CreateSessionForm
 }
 
 [ApiController]
-public sealed class SessionsController(ISessionService sessions) : ControllerBase
+public sealed class SessionsController(ISessionService sessions, ISurfSummaryService summaries) : ControllerBase
 {
     /// <summary>Registra uma sessão (com até 5 fotos JPG/PNG/WEBP de até 5 MB cada).</summary>
     [Authorize]
@@ -90,4 +90,11 @@ public sealed class SessionsController(ISessionService sessions) : ControllerBas
     [ProducesResponseType<UserStatsDto>(StatusCodes.Status200OK)]
     public Task<UserStatsDto> Stats(string username, CancellationToken cancellationToken) =>
         sessions.GetStatsAsync(username, cancellationToken);
+
+    /// <summary>Resumo do surfista: números, dias surfados, praias, mar ideal, recordes e meses (year vazio = desde sempre).</summary>
+    [HttpGet("api/profiles/{username}/summary")]
+    [ProducesResponseType<SurfSummaryDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public Task<SurfSummaryDto> Summary(string username, [FromQuery, Range(2000, 2100)] int? year, CancellationToken cancellationToken) =>
+        summaries.GetAsync(username, year, cancellationToken);
 }

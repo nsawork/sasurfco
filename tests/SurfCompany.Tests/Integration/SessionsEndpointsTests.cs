@@ -4,6 +4,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using SurfCompany.Application.Forecasts;
 using SurfCompany.Application.Sessions;
+using SurfCompany.Application.Social;
 using SurfCompany.Domain.Sessions;
 
 namespace SurfCompany.Tests.Integration;
@@ -235,5 +236,56 @@ public sealed class SessionsEndpointsTests(ApiFactory factory) : IClassFixture<A
         Assert.Equal(3, stats!.Sessions);
         Assert.Equal(2, stats.SpotsVisited);
         Assert.Equal(0, stats.Followers);
+    }
+
+    [Fact]
+    public async Task Resumo_conta_sessoes_horas_praias_e_notas()
+    {
+        var (owner, user) = await LoggedInAsync();
+        var (judge, _) = await LoggedInAsync();
+        var first = await CreateAsync(owner);
+        await CreateAsync(owner);
+        await CreateAsync(owner, spot: "itauna");
+        Assert.Equal(HttpStatusCode.OK, (await judge.PutAsJsonAsync($"/api/sessions/{first.Id}/score", new ScoreRequest(8.5m))).StatusCode);
+
+        var year = SurfSummaryCalculator.LocalDate(Now.AddHours(-2)).Year;
+        var summary = await owner.GetFromJsonAsync<SurfSummaryDto>($"/api/profiles/{user.Username}/summary?year={year}", ApiJson.Options);
+
+        Assert.Equal(3, summary!.Sessions);
+        Assert.Equal(4.5, summary.Hours); // 3 x 90 min
+        Assert.Equal(2, summary.Spots);
+        Assert.Equal(8.5m, summary.ScoreAverage);
+        Assert.Equal("maresias", summary.TopSpots[0].Slug);
+        Assert.Equal(first.Id, summary.Records.BestScore!.SessionId);
+        Assert.Equal(12, summary.Months.Count);
+        Assert.Equal([year], summary.Years);
+
+        // Outro ano: vazio, mas o seletor continua mostrando os anos com sessão.
+        var other = await owner.GetFromJsonAsync<SurfSummaryDto>($"/api/profiles/{user.Username}/summary?year={year - 1}", ApiJson.Options);
+        Assert.Equal(0, other!.Sessions);
+        Assert.Empty(other.TopSpots);
+        Assert.Equal([year], other.Years);
+    }
+
+    [Fact]
+    public async Task Resumo_visto_por_outra_pessoa_nao_inclui_sessao_privada()
+    {
+        var (owner, user) = await LoggedInAsync();
+        await CreateAsync(owner);
+        await CreateAsync(owner, visibility: "Private");
+
+        var mine = await owner.GetFromJsonAsync<SurfSummaryDto>($"/api/profiles/{user.Username}/summary", ApiJson.Options);
+        var theirs = await factory.CreateClient().GetFromJsonAsync<SurfSummaryDto>($"/api/profiles/{user.Username}/summary", ApiJson.Options);
+
+        Assert.Equal(2, mine!.Sessions);
+        Assert.Equal(1, theirs!.Sessions);
+        Assert.Null(theirs.NextGoodDay); // a dica é só para o próprio surfista
+    }
+
+    [Fact]
+    public async Task Resumo_de_perfil_inexistente_e_404()
+    {
+        var response = await factory.CreateClient().GetAsync("/api/profiles/ninguem-aqui-123/summary");
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 }
