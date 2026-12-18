@@ -44,7 +44,6 @@ export function NewSessionPage() {
     return localInputValue(d)
   })
   const [duration, setDuration] = useState(90)
-  const [height, setHeight] = useState('')
   const [caption, setCaption] = useState('')
   const [visibility, setVisibility] = useState<'Public' | 'Private'>('Public')
   const [sending, setSending] = useState(false)
@@ -94,7 +93,6 @@ export function NewSessionPage() {
     form.append('spotSlug', spot)
     form.append('startedAtUtc', startedAt.toISOString())
     form.append('durationMinutes', String(duration))
-    if (height.trim()) form.append('waveHeightM', String(Number(height.replace(',', '.'))))
     if (caption.trim()) form.append('caption', caption.trim())
     form.append('visibility', visibility)
     photos.forEach((p) => form.append('photos', p.file))
@@ -173,9 +171,6 @@ export function NewSessionPage() {
                   </select>
                 </Field>
               </div>
-              <Field label="Altura que você sentiu (opcional)">
-                <input inputMode="decimal" placeholder="ex.: 1,2" value={height} onChange={(e) => setHeight(e.target.value)} className={input} />
-              </Field>
               {inFuture && <p className="text-sm text-amber-200">A sessão não pode começar no futuro.</p>}
               <SeaAtTime spot={spot} at={startedAt} />
             </div>

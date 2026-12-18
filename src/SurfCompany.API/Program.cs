@@ -16,7 +16,8 @@ var builder = WebApplication.CreateBuilder(args);
 
 // ---- Serviços (injeção de dependência) ----
 // Enums viram texto no JSON ("terral" em vez de 0): mais fácil de ler no front e na documentação.
-builder.Services.AddControllers()
+// Erros de validação em português, sem o nome técnico do campo.
+builder.Services.AddControllers(PortugueseValidationMessages.Apply)
     .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase)));
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();

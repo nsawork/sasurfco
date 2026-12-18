@@ -15,15 +15,15 @@ public sealed class SessionsEndpointsTests(ApiFactory factory) : IClassFixture<A
     private DateTime Now => factory.Clock.GetUtcNow().UtcDateTime;
 
     private static MultipartFormDataContent Form(string spot, DateTime startedUtc, string? caption = "Sessão clássica!",
-        string visibility = "Public", int photos = 1, byte[]? photoBytes = null, int? duration = 90)
+        string visibility = "Public", int photos = 1, byte[]? photoBytes = null, int? duration = 90, string? waveHeight = "1.5")
     {
         var form = new MultipartFormDataContent
         {
             { new StringContent(spot), "spotSlug" },
             { new StringContent(startedUtc.ToString("o", CultureInfo.InvariantCulture)), "startedAtUtc" },
             { new StringContent(visibility), "visibility" },
-            { new StringContent("1.5"), "waveHeightM" }, // número com ponto, como o front manda
         };
+        if (waveHeight is not null) form.Add(new StringContent(waveHeight), "waveHeightM"); // número com ponto, como o front manda
         if (caption is not null) form.Add(new StringContent(caption), "caption");
         if (duration is not null) form.Add(new StringContent(duration.Value.ToString(CultureInfo.InvariantCulture)), "durationMinutes");
         for (var i = 0; i < photos; i++)
@@ -91,6 +91,20 @@ public sealed class SessionsEndpointsTests(ApiFactory factory) : IClassFixture<A
 
         var session = await (await client.PostAsync("/api/sessions", form)).Content.ReadFromJsonAsync<SessionDto>(ApiJson.Options);
         Assert.Equal("Série clássica, ação e tubo 🤙", session!.Caption);
+    }
+
+    [Theory]
+    [InlineData("50", "O valor deve ficar entre 0 e 30.")]
+    [InlineData("NaN", "O valor deve ficar entre 0 e 30.")]
+    [InlineData("abc", "Valor inválido.")]
+    public async Task Altura_invalida_responde_em_portugues(string height, string message)
+    {
+        var (client, _) = await LoggedInAsync();
+        var response = await client.PostAsync("/api/sessions", Form("maresias", Now.AddHours(-1), photos: 0, waveHeight: height));
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        // Erro de validação: a mensagem vem na lista de erros por campo (é dela que o front lê).
+        var problem = await response.Content.ReadFromJsonAsync<Microsoft.AspNetCore.Mvc.ValidationProblemDetails>();
+        Assert.Equal(message, Assert.Single(problem!.Errors.Values.SelectMany(v => v)));
     }
 
     [Fact]
