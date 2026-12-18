@@ -71,5 +71,8 @@ public interface IForecastService
 
     Task<SpotForecastDto> GetSpotHistoryAsync(string slug, int days, CancellationToken cancellationToken);
 
+    /// <summary>O que estiver guardado entre dois horários (sem buscar no provedor): usado no dia de uma sessão.</summary>
+    Task<SpotForecastDto> GetSpotRangeAsync(string slug, DateTime fromUtc, DateTime toUtc, CancellationToken cancellationToken);
+
     Task<MapForecastDto> GetMapForecastAsync(int hours, CancellationToken cancellationToken);
 }

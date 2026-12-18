@@ -4,6 +4,8 @@ using Microsoft.Extensions.Logging;
 using SurfCompany.Application.Common.Exceptions;
 using SurfCompany.Application.Common.Images;
 using SurfCompany.Application.Common.Interfaces;
+using SurfCompany.Application.Forecasts;
+using SurfCompany.Domain.Common;
 using SurfCompany.Domain.Forecasts;
 using SurfCompany.Domain.Sessions;
 using SurfCompany.Domain.Social;
@@ -15,6 +17,7 @@ public sealed class SessionService(
     IAppDbContext db,
     ICurrentUser currentUser,
     IImageStorage imageStorage,
+    IForecastService forecasts,
     TimeProvider clock,
     ILogger<SessionService> logger) : ISessionService
 {
@@ -35,7 +38,7 @@ public sealed class SessionService(
         var spot = await FindSpotAsync(request.SpotSlug, cancellationToken);
         var now = clock.GetUtcNow().UtcDateTime;
         var details = new SessionDetails(request.StartedAtUtc, request.DurationMinutes, request.WaveHeightM, request.Caption, request.Visibility);
-        var session = new SurfSession(userId, spot.Id, details, await ConditionsAtAsync(spot, request.StartedAtUtc, cancellationToken), now);
+        var session = new SurfSession(userId, spot.Id, details, await ConditionsAtAsync(spot, UtcTime.Normalize(request.StartedAtUtc), cancellationToken), now);
 
         // 2) Envia as fotos. Se algo falhar depois, apaga o que já subiu (para não sobrar foto órfã no Cloudinary).
         var uploaded = new List<string>();
@@ -66,8 +69,15 @@ public sealed class SessionService(
     public async Task<SessionDto> UpdateAsync(Guid id, UpdateSessionRequest request, CancellationToken cancellationToken)
     {
         var session = await LoadOwnedAsync(id, cancellationToken);
+        var previousHour = HourOf(session.StartedAtUtc);
         var details = new SessionDetails(request.StartedAtUtc, request.DurationMinutes, request.WaveHeightM, request.Caption, request.Visibility);
         session.Update(details, clock.GetUtcNow().UtcDateTime);
+        if (HourOf(session.StartedAtUtc) != previousHour)
+        {
+            // Mudou a hora: o "mar naquela hora" passa a ser o da hora nova.
+            var spot = await db.SurfSpots.AsNoTracking().SingleAsync(s => s.Id == session.SpotId, cancellationToken);
+            session.ReplaceConditions(await ConditionsAtAsync(spot, session.StartedAtUtc, cancellationToken));
+        }
         await db.SaveChangesAsync(cancellationToken);
         return await SessionQueries.GetVisibleAsync(db, id, session.UserId, cancellationToken);
     }
@@ -134,14 +144,31 @@ public sealed class SessionService(
             ?? throw new NotFoundException("Perfil", username);
     }
 
+    private static DateTime HourOf(DateTime utc) => new(utc.Year, utc.Month, utc.Day, utc.Hour, 0, 0, DateTimeKind.Utc);
+
+    /// <summary>Horário de Brasília (UTC-3, sem horário de verão desde 2019): todos os picos são no Brasil.</summary>
+    private static readonly TimeSpan BrazilOffset = TimeSpan.FromHours(-3);
+
+    public async Task<SpotForecastDto> GetSeaDayAsync(Guid id, CancellationToken cancellationToken)
+    {
+        var session = await db.SurfSessions.AsNoTracking().Where(s => s.Id == id).VisibleTo(currentUser.UserId)
+            .Join(db.SurfSpots, s => s.SpotId, spot => spot.Id, (s, spot) => new { s.StartedAtUtc, spot.Slug })
+            .SingleOrDefaultAsync(cancellationToken)
+            ?? throw new NotFoundException("Sessão", id);
+
+        // Do 00:00 às 23:00 (hora de Brasília) do dia em que a sessão começou.
+        var local = session.StartedAtUtc + BrazilOffset;
+        var dayStartUtc = DateTime.SpecifyKind(local.Date - BrazilOffset, DateTimeKind.Utc);
+        return await forecasts.GetSpotRangeAsync(session.Slug, dayStartUtc, dayStartUtc.AddHours(23), cancellationToken);
+    }
+
     /// <summary>
     /// Copia a previsão da hora em que a sessão começou (do cache que o app já guarda), com o vento
     /// classificado para aquela praia e a energia calculada. Sem previsão guardada para aquela hora, fica null.
     /// </summary>
     private async Task<SessionConditions?> ConditionsAtAsync(SurfSpot spot, DateTime startedAtUtc, CancellationToken cancellationToken)
     {
-        var started = DateTime.SpecifyKind(startedAtUtc, DateTimeKind.Utc);
-        var hour = new DateTime(started.Year, started.Month, started.Day, started.Hour, 0, 0, DateTimeKind.Utc);
+        var hour = HourOf(startedAtUtc);
         var h = await db.SpotForecastHours.AsNoTracking()
             .SingleOrDefaultAsync(x => x.SpotId == spot.Id && x.TimeUtc == hour, cancellationToken);
         if (h is null) return null;

@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using SurfCompany.Application.Forecasts;
 using SurfCompany.Domain.Sessions;
 
 namespace SurfCompany.Application.Sessions;
@@ -65,6 +66,9 @@ public interface ISessionService
     Task<SessionDto> CreateAsync(CreateSessionRequest request, IReadOnlyList<PhotoUpload> photos, CancellationToken cancellationToken);
 
     Task<SessionDto> GetAsync(Guid id, CancellationToken cancellationToken);
+
+    /// <summary>A previsão do dia inteiro da sessão (horas e marés), para o gráfico "O mar naquela hora".</summary>
+    Task<SpotForecastDto> GetSeaDayAsync(Guid id, CancellationToken cancellationToken);
 
     Task<SessionDto> UpdateAsync(Guid id, UpdateSessionRequest request, CancellationToken cancellationToken);
 

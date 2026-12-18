@@ -69,12 +69,15 @@ public class SurfSession : Entity
 
     public bool IsOwnedBy(Guid userId) => UserId == userId;
 
-    /// <summary>Edita os dados (o pico e as condições da previsão não mudam depois de publicada).</summary>
+    /// <summary>Edita os dados (o pico não muda depois de publicada).</summary>
     public void Update(SessionDetails details, DateTime nowUtc)
     {
         Apply(details, nowUtc);
         UpdatedAtUtc = nowUtc;
     }
+
+    /// <summary>Troca as condições do mar (quando o horário da sessão muda, valem as da nova hora).</summary>
+    public void ReplaceConditions(SessionConditions? conditions) => Conditions = conditions;
 
     public SessionPhoto AddPhoto(string url, string storageId)
     {
@@ -86,7 +89,7 @@ public class SurfSession : Entity
 
     private void Apply(SessionDetails details, DateTime nowUtc)
     {
-        var started = DateTime.SpecifyKind(details.StartedAtUtc, DateTimeKind.Utc);
+        var started = UtcTime.Normalize(details.StartedAtUtc);
         if (started > nowUtc + FutureTolerance) throw new DomainException("A sessão não pode começar no futuro.");
         if (details.DurationMinutes is < 1 or > MaxDurationMinutes)
             throw new DomainException($"A duração deve ficar entre 1 minuto e {MaxDurationMinutes / 60} horas.");

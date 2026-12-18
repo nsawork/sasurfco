@@ -51,6 +51,12 @@ public sealed class ForecastService(
         return await BuildSpotDtoAsync(spot, from, to, stale: false, cancellationToken);
     }
 
+    public async Task<SpotForecastDto> GetSpotRangeAsync(string slug, DateTime fromUtc, DateTime toUtc, CancellationToken cancellationToken)
+    {
+        var spot = await FindSpotAsync(slug, cancellationToken);
+        return await BuildSpotDtoAsync(spot, fromUtc, toUtc, stale: false, cancellationToken);
+    }
+
     public async Task<MapForecastDto> GetMapForecastAsync(int hours, CancellationToken cancellationToken)
     {
         var spots = await db.SurfSpots.AsNoTracking().OrderBy(s => s.Name).ToListAsync(cancellationToken);

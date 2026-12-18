@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SurfCompany.Application.Common.Images;
+using SurfCompany.Application.Forecasts;
 using SurfCompany.Application.Sessions;
 using SurfCompany.Domain.Sessions;
 
@@ -53,6 +54,12 @@ public sealed class SessionsController(ISessionService sessions) : ControllerBas
     [ProducesResponseType<SessionDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public Task<SessionDto> Get(Guid id, CancellationToken cancellationToken) => sessions.GetAsync(id, cancellationToken);
+
+    /// <summary>A previsão do dia inteiro da sessão (horas de 00h a 23h e marés), para o gráfico do mar.</summary>
+    [HttpGet("api/sessions/{id:guid}/sea-day")]
+    [ProducesResponseType<SpotForecastDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public Task<SpotForecastDto> SeaDay(Guid id, CancellationToken cancellationToken) => sessions.GetSeaDayAsync(id, cancellationToken);
 
     [Authorize]
     [HttpPut("api/sessions/{id:guid}")]

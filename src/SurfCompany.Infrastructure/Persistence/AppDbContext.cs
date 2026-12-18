@@ -32,6 +32,15 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Follow> Follows => Set<Follow>();
     public DbSet<Friendship> Friendships => Set<Friendship>();
 
+    /// <summary>
+    /// Todas as datas são guardadas em UTC. Ao ler, o banco não sabe o fuso; aqui elas voltam marcadas como UTC,
+    /// e o JSON sai com "Z" (sem isso o navegador lê como hora local e erra em 3 h).
+    /// </summary>
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        configurationBuilder.Properties<DateTime>().HaveConversion<UtcDateTimeConverter>();
+    }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);

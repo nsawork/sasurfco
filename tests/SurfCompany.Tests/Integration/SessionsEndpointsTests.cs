@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using SurfCompany.Application.Forecasts;
 using SurfCompany.Application.Sessions;
 using SurfCompany.Domain.Sessions;
 
@@ -91,6 +92,41 @@ public sealed class SessionsEndpointsTests(ApiFactory factory) : IClassFixture<A
 
         var session = await (await client.PostAsync("/api/sessions", form)).Content.ReadFromJsonAsync<SessionDto>(ApiJson.Options);
         Assert.Equal("Série clássica, ação e tubo 🤙", session!.Caption);
+    }
+
+    [Fact]
+    public async Task Horario_da_sessao_volta_em_utc_igual_ao_enviado()
+    {
+        var (client, _) = await LoggedInAsync();
+        var sent = Now.AddHours(-5);
+        sent = new DateTime(sent.Year, sent.Month, sent.Day, sent.Hour, sent.Minute, 0, DateTimeKind.Utc);
+
+        var response = await client.PostAsync("/api/sessions", Form("maresias", sent, photos: 0));
+        var json = await response.Content.ReadAsStringAsync();
+
+        // Antes o .NET convertia o "...Z" para o fuso do servidor e gravava 3 h a menos, sem o "Z" na volta.
+        Assert.Contains($"\"startedAtUtc\":\"{sent:yyyy-MM-ddTHH:mm:ss}Z\"", json);
+        Assert.Matches("\"createdAtUtc\":\"[^\"]+Z\"", json);
+    }
+
+    [Fact]
+    public async Task Dia_do_mar_traz_as_horas_do_dia_da_sessao_no_horario_de_brasilia()
+    {
+        var (owner, _) = await LoggedInAsync();
+        var (other, _) = await LoggedInAsync();
+        Assert.Equal(HttpStatusCode.OK, (await owner.GetAsync("/api/spots/maresias/forecast?days=1")).StatusCode);
+        var session = await CreateAsync(owner, photos: 0);
+
+        var day = await owner.GetFromJsonAsync<SpotForecastDto>($"/api/sessions/{session.Id}/sea-day", ApiJson.Options);
+        Assert.NotEmpty(day!.Hours);
+        // Começa à meia-noite de Brasília (03:00 UTC) do dia em que a sessão começou, e inclui a hora da sessão.
+        var localDay = (session.StartedAtUtc.AddHours(-3)).Date;
+        Assert.All(day.Hours, h => Assert.Equal(localDay, h.TimeUtc.AddHours(-3).Date));
+        Assert.Contains(day.Hours, h => h.TimeUtc == new DateTime(session.StartedAtUtc.Year, session.StartedAtUtc.Month, session.StartedAtUtc.Day, session.StartedAtUtc.Hour, 0, 0));
+
+        // Sessão privada: quem não é dono não vê nem o dia do mar.
+        var hidden = await CreateAsync(owner, visibility: "Private", photos: 0);
+        Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync($"/api/sessions/{hidden.Id}/sea-day")).StatusCode);
     }
 
     [Theory]
