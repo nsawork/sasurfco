@@ -110,10 +110,10 @@ function DesktopLayout(props: LayoutProps) {
 }
 
 /** O que aparece dentro da aba escolhida. */
-/** Abas com itens: a fileira fica solta, sem painel em volta (aparece o fundo da página). */
+/** Sem painel em volta (aparece o fundo da página): abas com itens, e Pedidos sempre. */
 function stripOnly({ tab, data }: LayoutProps) {
   if (!data) return false
-  if (tab === 'pedidos') return data.requests.length > 0
+  if (tab === 'pedidos') return true // vazia: só o ícone e o texto, sem painel
   if (tab === 'praias') return data.favorites.length > 0
   return data.sessions.length > 0
 }
@@ -150,9 +150,9 @@ function TabContent({ tab, isOwner, data, reload }: LayoutProps) {
 
 function Empty({ icon: Icon, text, children }: { icon: LucideIcon; text: string; children?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center justify-center px-4 py-8 text-center">
-      <Icon className="size-8 text-swell/70" />
-      <p className="mt-3 text-sm text-white/70">{text}</p>
+    <div className="flex flex-col items-center justify-center px-4 py-8 text-center [text-shadow:0_1px_3px_rgb(0_0_0/0.85)]">
+      <Icon className="size-8 text-swell/80 drop-shadow-[0_1px_3px_rgb(0_0_0/0.8)]" />
+      <p className="mt-3 text-sm text-white/80">{text}</p>
       {children}
     </div>
   )

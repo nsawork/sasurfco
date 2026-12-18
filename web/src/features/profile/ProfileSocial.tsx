@@ -48,13 +48,26 @@ export function SessionStrip({ sessions }: { sessions: Session[] }) {
  */
 export function FavoriteSpots({ spots, sessions }: { spots: Spot[]; sessions: Session[] }) {
   const count = (slug: string) => sessions.filter((s) => s.spot.slug === slug).length
+  const [atEnd, setAtEnd] = useState(false)
+  const more = spots.length > 2
+
   return (
-    <ul className="divide-y divide-white/14 [text-shadow:0_1px_3px_rgb(0_0_0/0.8)]">
+    // Altura de 2 praias (cada linha tem 60 px); as próximas aparecem rolando para baixo.
+    // Com mais de 2, a parte de baixo vai sumindo até chegar ao fim (sinal de que tem mais).
+    <ul
+      onScroll={(e) => {
+        const el = e.currentTarget
+        setAtEnd(el.scrollTop + el.clientHeight >= el.scrollHeight - 4)
+      }}
+      className={`no-scrollbar max-h-[120px] divide-y divide-white/14 overflow-y-auto overscroll-contain [text-shadow:0_1px_3px_rgb(0_0_0/0.8)] ${
+        more && !atEnd ? '[mask-image:linear-gradient(180deg,#000_75%,transparent)]' : ''
+      }`}
+    >
       {spots.map((spot) => {
         const n = count(spot.slug)
         return (
           <li key={spot.slug}>
-            <Link to={`/ondas?spot=${spot.slug}`} className="group flex items-center gap-3 px-1 py-3">
+            <Link to={`/ondas?spot=${spot.slug}`} className="group flex h-[60px] items-center gap-3 px-1">
               <Star className="size-[18px] shrink-0 fill-amber-300 text-amber-300" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-extrabold group-hover:text-sky-200">{spot.name}</span>
@@ -83,16 +96,16 @@ export function FriendRequests({ requests, onChanged }: { requests: FriendReques
     <FocusStrip items={requests} getKey={(r) => r.id}>
       {(r) => (
         <div className="flex size-full flex-col items-center justify-center rounded-3xl border border-white/15 bg-white/[0.04] px-2.5 text-center">
-          <Link to={`/u/${r.from.username}`} className="flex min-w-0 flex-col items-center">
-            <Avatar name={r.from.displayName} url={r.from.avatarUrl} size={52} />
-            <span className="mt-2 block max-w-full truncate text-sm font-bold">{r.from.displayName}</span>
-            <span className="block max-w-full truncate text-[11px] text-white/55">@{r.from.username}</span>
-            <span className="block text-[10px] text-white/40">{timeAgo(r.createdAtUtc)}</span>
+          {/* Tudo cabe no cartão 4:5 (mesmo tamanho dos das sessões) */}
+          <Link to={`/u/${r.from.username}`} title={`Pedido ${timeAgo(r.createdAtUtc)}`} className="flex min-w-0 flex-col items-center">
+            <Avatar name={r.from.displayName} url={r.from.avatarUrl} size={40} />
+            <span className="mt-1.5 block max-w-full truncate text-[13px] leading-tight font-bold">{r.from.displayName}</span>
+            <span className="block max-w-full truncate text-[10.5px] text-white/55">@{r.from.username}</span>
           </Link>
-          <button type="button" onClick={() => answer(r.id, 'accept')} className="mt-2.5 w-full rounded-full bg-sky-500 py-1.5 text-xs font-bold hover:bg-sky-400">
+          <button type="button" onClick={() => answer(r.id, 'accept')} className="mt-2 h-7 w-full rounded-full bg-sky-500 text-xs font-bold hover:bg-sky-400">
             Aceitar
           </button>
-          <button type="button" onClick={() => answer(r.id, 'decline')} className="mt-1.5 w-full rounded-full border border-white/15 py-1.5 text-xs font-bold text-white/75 hover:bg-white/10">
+          <button type="button" onClick={() => answer(r.id, 'decline')} className="mt-1.5 h-7 w-full rounded-full border border-white/15 text-xs font-bold text-white/75 hover:bg-white/10">
             Recusar
           </button>
         </div>
