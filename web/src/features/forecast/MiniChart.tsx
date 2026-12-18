@@ -13,10 +13,12 @@ interface Props {
    * em cima do ponto. As marcas embaixo começam em "00h" em vez de "Agora".
    */
   locked?: boolean
+  /** Sem as horas embaixo nem o "1 m" (versão pequenininha, no resumo do feed). */
+  bare?: boolean
 }
 
 /** Gráfico das próximas horas com régua a partir do zero; passar o dedo/mouse escolhe a hora. */
-export function MiniChart({ heights, times, index, onChange, compactOnPhone = false, locked = false }: Props) {
+export function MiniChart({ heights, times, index, onChange, compactOnPhone = false, locked = false, bare = false }: Props) {
   const gradientId = useId()
   const W = 400
   const H = 64
@@ -83,13 +85,16 @@ export function MiniChart({ heights, times, index, onChange, compactOnPhone = fa
             {formatNumber(heights[index] ?? null)} m
           </span>
         )}
+        {!bare && (
         <span
           className="pointer-events-none absolute right-0 -translate-y-full pb-0.5 text-[10px] text-white/30"
           style={{ top: `${(oneMeterY / H) * 100}%` }}
         >
           1 m
         </span>
+        )}
       </div>
+      {!bare && (
       <div className="mt-1 flex justify-between text-[10px] text-white/45">
         {times
           .filter((_, i) => i % 6 === 0)
@@ -97,6 +102,7 @@ export function MiniChart({ heights, times, index, onChange, compactOnPhone = fa
             <span key={t}>{i === 0 && !locked ? 'Agora' : `${formatHour(t).slice(0, 2)}h`}</span>
           ))}
       </div>
+      )}
     </div>
   )
 }

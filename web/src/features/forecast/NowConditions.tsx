@@ -14,15 +14,19 @@ interface Props {
    * para o cartão cobrir menos o mapa. No computador não muda nada.
    */
   compactOnPhone?: boolean
+  /** Arrumação do celular em qualquer tela (para colunas estreitas, como a página da sessão). */
+  alwaysStacked?: boolean
 }
 
 /**
  * Condições de uma hora: altura das ondas, bússola (swell/vento), relógio de maré e os textos de swell,
- * vento e maré. Usado no cartão do mapa e no "Hoje" da página Ondas.
+ * vento e maré. Usado no cartão do mapa, no "Hoje" da página Ondas e no "O mar naquela hora" da sessão.
  * Larguras fixas: trocar de hora muda os números, mas nada muda de tamanho.
  */
-export function NowConditions({ hour, tide, when, compactOnPhone = false }: Props) {
+export function NowConditions({ hour, tide, when, compactOnPhone = false, alwaysStacked = false }: Props) {
   const c = compactOnPhone
+  // alwaysStacked: tira as classes "lg:" (as do computador), ficando com a arrumação do celular.
+  const cx = (classes: string) => (alwaysStacked ? classes.split(' ').filter((k) => !k.startsWith('lg:')).join(' ') : classes)
   // Classes que só mudam no celular; a partir de "lg" (computador) as duas versões são iguais.
   const layout = c ? 'grid-cols-[1fr_auto_auto] gap-x-2.5 gap-y-2.5' : 'grid-cols-3 gap-x-3 gap-y-3'
   const dial = c ? '[&_svg]:size-14' : '[&_svg]:size-24'
@@ -33,34 +37,34 @@ export function NowConditions({ hour, tide, when, compactOnPhone = false }: Prop
     // Celular: ondas em cima; embaixo, bússola em cima do Swell e relógio de maré em cima da Maré (colunas alinhadas).
     // Celular compacto: ondas, bússola e relógio numa linha só, textos embaixo.
     // Computador: tudo numa linha (ondas, bússola, relógio, textos).
-    <div className={`grid items-center ${layout} lg:flex lg:flex-nowrap lg:gap-x-4 lg:border-l lg:border-white/10 lg:pl-6`}>
-      <div className={`whitespace-nowrap lg:col-span-1 lg:w-36 lg:shrink-0 ${c ? '' : 'col-span-3'}`}>
-        <p className={`${label} font-bold tracking-widest text-white/50 uppercase lg:text-[11px]`}>Ondas · {when}</p>
-        <p className={`font-display leading-none font-semibold tracking-tight lg:text-5xl ${c ? 'text-[2.6rem]' : 'text-5xl'}`}>
+    <div className={cx(`grid items-center ${layout} lg:flex lg:flex-nowrap lg:gap-x-4 lg:border-l lg:border-white/10 lg:pl-6`)}>
+      <div className={cx(`whitespace-nowrap lg:col-span-1 lg:w-36 lg:shrink-0 ${c ? '' : 'col-span-3'}`)}>
+        <p className={cx(`${label} font-bold tracking-widest text-white/50 uppercase lg:text-[11px]`)}>Ondas · {when}</p>
+        <p className={cx(`font-display leading-none font-semibold tracking-tight lg:text-5xl ${c ? 'text-[2.6rem]' : 'text-5xl'}`)}>
           {hour ? formatNumber(hour.waveHeightM) : '…'}
           <span className="ml-1 text-lg font-medium text-white/55">m</span>
         </p>
-        <p className={`mt-1 text-white/60 tabular-nums lg:text-xs ${c ? 'text-[11px]' : 'text-xs'}`}>
+        <p className={cx(`mt-1 text-white/60 tabular-nums lg:text-xs ${c ? 'text-[11px]' : 'text-xs'}`)}>
           {hour ? `${formatNumber(hour.wavePeriodS, 0)} s · ${cardinal(hour.waveDirectionDeg)} · ` : ''}
           {hour && <span className="text-violet-200/90">{formatNumber(hour.energyJm2, 0)} J/m²</span>}
         </p>
       </div>
       {/* Reloginhos: 96 px no "Hoje" do celular, 56 px no cartão compacto, 80 px no computador. */}
-      <div className={`${dial} lg:[&_svg]:size-20`}>
+      <div className={cx(`${dial} lg:[&_svg]:size-20`)}>
         <Compass swellFromDeg={hour?.swellDirectionDeg ?? hour?.waveDirectionDeg ?? null} windFromDeg={hour?.windDirectionDeg ?? null} size={80} />
       </div>
-      <div className={`${dial} lg:[&_svg]:size-20 ${c ? '' : 'col-start-3'}`}>
+      <div className={cx(`${dial} lg:[&_svg]:size-20 ${c ? '' : 'col-start-3'}`)}>
         <TideClock angle={tide?.angle ?? null} size={80} />
       </div>
-      <dl className={`col-span-3 grid min-w-0 grid-cols-3 gap-x-3 gap-y-2 tabular-nums lg:w-36 lg:shrink-0 lg:grid-cols-1 lg:text-sm`}>
+      <dl className={cx(`col-span-3 grid min-w-0 grid-cols-3 gap-x-3 gap-y-2 tabular-nums lg:w-36 lg:shrink-0 lg:grid-cols-1 lg:text-sm`)}>
         <div className="min-w-0">
-          <dt className={`${label} font-bold tracking-widest text-cyan-300 uppercase lg:text-[11px]`}>● Swell</dt>
-          <dd className={`${value} font-semibold lg:min-h-0 lg:truncate lg:text-sm lg:whitespace-nowrap`}>
+          <dt className={cx(`${label} font-bold tracking-widest text-cyan-300 uppercase lg:text-[11px]`)}>● Swell</dt>
+          <dd className={cx(`${value} font-semibold lg:min-h-0 lg:truncate lg:text-sm lg:whitespace-nowrap`)}>
             {hour ? `${formatNumber(hour.swellHeightM)} m · ${formatNumber(hour.swellPeriodS, 0)} s · ${cardinal(hour.swellDirectionDeg)}` : '…'}
           </dd>
         </div>
         <div className="min-w-0">
-          <dt className={`${label} font-bold tracking-widest whitespace-nowrap text-slate-300 uppercase lg:text-[11px]`}>
+          <dt className={cx(`${label} font-bold tracking-widest whitespace-nowrap text-slate-300 uppercase lg:text-[11px]`)}>
             ● Vento{' '}
             {hour?.windKind && (
               <span title={WIND_KINDS[hour.windKind].hint} className={`font-semibold tracking-normal normal-case ${WIND_KINDS[hour.windKind].className}`}>
@@ -68,17 +72,17 @@ export function NowConditions({ hour, tide, when, compactOnPhone = false }: Prop
               </span>
             )}
           </dt>
-          <dd className={`${value} font-semibold lg:min-h-0 lg:truncate lg:text-sm lg:whitespace-nowrap`}>
+          <dd className={cx(`${value} font-semibold lg:min-h-0 lg:truncate lg:text-sm lg:whitespace-nowrap`)}>
             {hour ? `${formatNumber(hour.windSpeedKmh, 0)} km/h · ${cardinal(hour.windDirectionDeg)}` : '…'}
             {/* No cartão compacto do celular as rajadas ficam de fora (não cabem numa linha). */}
-            {hour?.windGustKmh != null && <span className={c ? 'hidden lg:inline' : ''}> · raj. {formatNumber(hour.windGustKmh, 0)}</span>}
+            {hour?.windGustKmh != null && <span className={cx(c ? 'hidden lg:inline' : '')}> · raj. {formatNumber(hour.windGustKmh, 0)}</span>}
           </dd>
         </div>
         <div className="min-w-0">
-          <dt className={`${label} font-bold tracking-widest text-emerald-300 uppercase lg:text-[11px]`}>
+          <dt className={cx(`${label} font-bold tracking-widest text-emerald-300 uppercase lg:text-[11px]`)}>
             ● Maré
           </dt>
-          <dd className={`${value} font-semibold lg:min-h-0 lg:truncate lg:text-sm lg:whitespace-nowrap`}>
+          <dd className={cx(`${value} font-semibold lg:min-h-0 lg:truncate lg:text-sm lg:whitespace-nowrap`)}>
             {tide
               ? `${tide.rising ? '▲' : '▼'} ${tide.next.isHigh ? 'cheia' : 'seca'} ${formatHour(tide.next.timeUtc)}`
               : hour?.seaLevelM != null
