@@ -1,9 +1,17 @@
-import { ChevronRight, MapPin } from 'lucide-react'
+import { ChevronRight, MapPin, Star } from 'lucide-react'
 import { Link } from 'react-router'
+import { useFavorites } from './useFavorites'
 import { useSpots } from './useSpots'
 
+/** Lista de picos. Os favoritos ficam sempre em cima (como na lista do mapa), com a estrela para marcar. */
 export function SpotsPage() {
   const state = useSpots()
+  const { favorites, canFavorite, toggle } = useFavorites()
+
+  const spots =
+    state.status === 'ready'
+      ? [...state.spots].sort((a, b) => Number(favorites.has(b.slug)) - Number(favorites.has(a.slug)) || a.name.localeCompare(b.name))
+      : []
 
   return (
     <main className="relative isolate min-h-full">
@@ -18,25 +26,42 @@ export function SpotsPage() {
 
         {state.status === 'ready' && (
           <ul className="mt-6 space-y-3">
-            {state.spots.map((spot) => (
-              <li key={spot.id}>
-                <Link
-                  to={`/?spot=${encodeURIComponent(spot.slug)}`}
-                  className="flex items-center gap-4 rounded-2xl border border-white/12 bg-abyss/55 p-4 shadow-lg shadow-black/20 transition-colors hover:border-swell/40 hover:bg-ocean/55"
-                >
-                  <span className="grid size-11 shrink-0 place-items-center rounded-full bg-tide/35 text-swell">
-                    <MapPin className="size-5" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-semibold">{spot.name}</span>
-                    <span className="block truncate text-sm text-white/60">
-                      {spot.region} · {spot.country}
+            {spots.map((spot) => {
+              const isFavorite = favorites.has(spot.slug)
+              return (
+                <li key={spot.id} className="relative">
+                  <Link
+                    to={`/?spot=${encodeURIComponent(spot.slug)}`}
+                    className={`flex items-center gap-4 rounded-2xl border bg-abyss/55 p-4 shadow-lg shadow-black/20 transition-colors hover:border-swell/40 hover:bg-ocean/55 ${
+                      canFavorite ? 'pr-24' : ''
+                    } ${isFavorite ? 'border-amber-300/35' : 'border-white/12'}`}
+                  >
+                    <span className="grid size-11 shrink-0 place-items-center rounded-full bg-tide/35 text-swell">
+                      <MapPin className="size-5" />
                     </span>
-                  </span>
-                  <ChevronRight className="size-5 text-white/45" />
-                </Link>
-              </li>
-            ))}
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-semibold">{spot.name}</span>
+                      <span className="block truncate text-sm text-white/60">
+                        {spot.region} · {spot.country}
+                      </span>
+                    </span>
+                    <ChevronRight className="size-5 text-white/45" />
+                  </Link>
+                  {/* Estrela fora do link: marcar favorito não abre o mapa */}
+                  {canFavorite && (
+                    <button
+                      type="button"
+                      onClick={() => toggle(spot.slug)}
+                      aria-pressed={isFavorite}
+                      aria-label={isFavorite ? `Tirar ${spot.name} dos favoritos` : `Favoritar ${spot.name}`}
+                      className="absolute top-1/2 right-12 grid size-10 -translate-y-1/2 place-items-center rounded-full hover:bg-white/10"
+                    >
+                      <Star className={`size-5 ${isFavorite ? 'fill-amber-300 text-amber-300' : 'text-white/55'}`} />
+                    </button>
+                  )}
+                </li>
+              )
+            })}
           </ul>
         )}
       </div>
