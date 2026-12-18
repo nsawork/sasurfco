@@ -36,8 +36,30 @@ public sealed class SurfSpotConfiguration : IEntityTypeConfiguration<SurfSpot>
             // Bonete: coordenada do OpenStreetMap (Nominatim, 2026-12-17). Praia virada para sudoeste: linha da areia
             // no rumo 137° e o mar a SO no satélite. A grade do modelo cai em mar aberto ao sul de Ilhabela (conferido na API).
             Spot("8f6d2a1e-0b1c-4c5e-9a10-000000000007", "Bonete", "bonete", "Ilhabela, SP", "Brasil",
-                -23.9180815, -45.3442228, null, new DateTime(2026, 12, 17, 0, 0, 0, DateTimeKind.Utc), facing: 225));
+                -23.9180815, -45.3442228, null, new DateTime(2026, 12, 17, 0, 0, 0, DateTimeKind.Utc), facing: 225),
+
+            // Guarujá (2026-12-18). Coordenada = centro da praia no OpenStreetMap (natural=beach, via Overpass).
+            // facing = ESTIMATIVA pela linha da areia (eixo do contorno da praia), com o lado do mar conferido na
+            // linha da costa do OSM (o mar fica à direita do traçado). Em Iporanga as duas contas divergem (enseada
+            // entre pedras); ficou a da areia, que abre para leste.
+            // O modelo de ondas tem pontos a cada ~25 km: Tombo e Pitangueiras (viradas para SSE) usam o ponto
+            // mais próximo, ao sul (24°S 46,25°O); as viradas para leste/sudeste usam o ponto de mar aberto a leste
+            // (24°S 46°O). Ondas, vento e maré conferidos na API nesses pontos em 2026-12-18.
+            Spot("8f6d2a1e-0b1c-4c5e-9a10-000000000008", "São Pedro", "sao-pedro", "Guarujá, SP", "Brasil",
+                -23.91013, -46.1644586, null, Guaruja, forecastLat: -24, forecastLon: -46, facing: 139),
+            Spot("8f6d2a1e-0b1c-4c5e-9a10-000000000009", "Tombo", "tombo", "Guarujá, SP", "Brasil",
+                -24.0143295, -46.2725822, null, Guaruja, facing: 149),
+            Spot("8f6d2a1e-0b1c-4c5e-9a10-00000000000a", "Pitangueiras", "pitangueiras", "Guarujá, SP", "Brasil",
+                -23.9993119, -46.2584195, null, Guaruja, facing: 151),
+            Spot("8f6d2a1e-0b1c-4c5e-9a10-00000000000b", "Pernambuco", "pernambuco", "Guarujá, SP", "Brasil",
+                -23.9663842, -46.1839051, null, Guaruja, forecastLat: -24, forecastLon: -46, facing: 104),
+            Spot("8f6d2a1e-0b1c-4c5e-9a10-00000000000c", "Praia Branca", "praia-branca", "Guarujá, SP", "Brasil",
+                -23.8667973, -46.1337548, null, Guaruja, forecastLat: -24, forecastLon: -46, facing: 124),
+            Spot("8f6d2a1e-0b1c-4c5e-9a10-00000000000d", "Iporanga", "iporanga", "Guarujá, SP", "Brasil",
+                -23.9026193, -46.1523427, null, Guaruja, forecastLat: -24, forecastLon: -46, facing: 80));
     }
+
+    private static readonly DateTime Guaruja = new(2026, 12, 18, 0, 0, 0, DateTimeKind.Utc);
 
     // HasData exige valores fixos (Id e data), senão cada migration geraria dados diferentes.
     private static object Spot(string id, string name, string slug, string region, string country,

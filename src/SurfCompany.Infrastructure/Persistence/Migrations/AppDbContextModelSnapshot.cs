@@ -654,6 +654,86 @@ namespace SurfCompany.Infrastructure.Persistence.Migrations
                             Name = "Bonete",
                             Region = "Ilhabela, SP",
                             Slug = "bonete"
+                        },
+                        new
+                        {
+                            Id = new Guid("8f6d2a1e-0b1c-4c5e-9a10-000000000008"),
+                            BeachFacingDeg = 139.0,
+                            Country = "Brasil",
+                            CreatedAtUtc = new DateTime(2026, 12, 18, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ForecastLatitude = -24.0,
+                            ForecastLongitude = -46.0,
+                            Latitude = -23.910129999999999,
+                            Longitude = -46.164458600000003,
+                            Name = "São Pedro",
+                            Region = "Guarujá, SP",
+                            Slug = "sao-pedro"
+                        },
+                        new
+                        {
+                            Id = new Guid("8f6d2a1e-0b1c-4c5e-9a10-000000000009"),
+                            BeachFacingDeg = 149.0,
+                            Country = "Brasil",
+                            CreatedAtUtc = new DateTime(2026, 12, 18, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Latitude = -24.014329499999999,
+                            Longitude = -46.272582200000002,
+                            Name = "Tombo",
+                            Region = "Guarujá, SP",
+                            Slug = "tombo"
+                        },
+                        new
+                        {
+                            Id = new Guid("8f6d2a1e-0b1c-4c5e-9a10-00000000000a"),
+                            BeachFacingDeg = 151.0,
+                            Country = "Brasil",
+                            CreatedAtUtc = new DateTime(2026, 12, 18, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Latitude = -23.999311899999999,
+                            Longitude = -46.258419500000002,
+                            Name = "Pitangueiras",
+                            Region = "Guarujá, SP",
+                            Slug = "pitangueiras"
+                        },
+                        new
+                        {
+                            Id = new Guid("8f6d2a1e-0b1c-4c5e-9a10-00000000000b"),
+                            BeachFacingDeg = 104.0,
+                            Country = "Brasil",
+                            CreatedAtUtc = new DateTime(2026, 12, 18, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ForecastLatitude = -24.0,
+                            ForecastLongitude = -46.0,
+                            Latitude = -23.9663842,
+                            Longitude = -46.183905099999997,
+                            Name = "Pernambuco",
+                            Region = "Guarujá, SP",
+                            Slug = "pernambuco"
+                        },
+                        new
+                        {
+                            Id = new Guid("8f6d2a1e-0b1c-4c5e-9a10-00000000000c"),
+                            BeachFacingDeg = 124.0,
+                            Country = "Brasil",
+                            CreatedAtUtc = new DateTime(2026, 12, 18, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ForecastLatitude = -24.0,
+                            ForecastLongitude = -46.0,
+                            Latitude = -23.866797300000002,
+                            Longitude = -46.133754799999998,
+                            Name = "Praia Branca",
+                            Region = "Guarujá, SP",
+                            Slug = "praia-branca"
+                        },
+                        new
+                        {
+                            Id = new Guid("8f6d2a1e-0b1c-4c5e-9a10-00000000000d"),
+                            BeachFacingDeg = 80.0,
+                            Country = "Brasil",
+                            CreatedAtUtc = new DateTime(2026, 12, 18, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ForecastLatitude = -24.0,
+                            ForecastLongitude = -46.0,
+                            Latitude = -23.902619300000001,
+                            Longitude = -46.152342699999998,
+                            Name = "Iporanga",
+                            Region = "Guarujá, SP",
+                            Slug = "iporanga"
                         });
                 });
 

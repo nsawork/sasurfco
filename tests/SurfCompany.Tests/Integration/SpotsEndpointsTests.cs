@@ -24,10 +24,11 @@ public sealed class SpotsEndpointsTests(ApiFactory factory) : IClassFixture<ApiF
         var spots = await _client.GetFromJsonAsync<List<SpotDto>>("/api/spots");
 
         Assert.NotNull(spots);
-        Assert.Equal(5, spots.Count);
+        Assert.Equal(11, spots.Count);
         Assert.All(spots, s => Assert.Equal("Brasil", s.Country));
         Assert.Contains(spots, s => s.Slug == "maresias");
         Assert.Contains(spots, s => s.Slug == "bonete" && s.Region == "Ilhabela, SP");
+        Assert.Contains(spots, s => s.Slug == "sao-pedro" && s.Name == "São Pedro" && s.Region == "Guarujá, SP");
     }
 
     [Fact]
