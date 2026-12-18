@@ -409,3 +409,18 @@ body::-webkit-scrollbar {
     animation-duration: 0.01s;
   }
 }
+
+/* Aro de bússola atrás do título das telas de entrar/cadastro: uma volta por minuto. */
+.compass-spin {
+  animation: compass-spin 60s linear infinite;
+}
+@keyframes compass-spin {
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .compass-spin {
+    animation: none;
+  }
+}

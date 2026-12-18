@@ -1,7 +1,11 @@
 import type { ReactNode } from 'react'
 import { PhotoShell } from '../../components/PhotoShell'
+import { AuthCompass } from './AuthCompass'
 
-/** Telas de login/cadastro: a moldura com a foto da onda e o formulário no painel da direita. */
+/**
+ * Telas de login/cadastro: a moldura com a foto da onda e o formulário no painel da direita.
+ * No topo, o título centralizado com um aro de bússola girando devagar atrás.
+ */
 export function AuthShell({ title, subtitle, children, footer }: {
   title: string
   subtitle?: string
@@ -10,9 +14,15 @@ export function AuthShell({ title, subtitle, children, footer }: {
 }) {
   return (
     <PhotoShell>
-      <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
-      {subtitle && <p className="mt-1.5 text-sm text-white/65">{subtitle}</p>}
-      <div className="mt-8">{children}</div>
+      <header className="relative grid h-[210px] place-items-center text-center">
+        <AuthCompass />
+        <div className="relative max-w-[15rem]">
+          <p className="text-[11px] font-extrabold tracking-[0.2em] text-sky-300">SASURF CO.</p>
+          <h1 className="mt-1.5 font-display text-[2.6rem] leading-[1.05] font-semibold tracking-tight">{title}</h1>
+          {subtitle && <p className="mt-1.5 text-[13px] break-words text-white/65">{subtitle}</p>}
+        </div>
+      </header>
+      <div className="mt-4">{children}</div>
       {footer && <div className="mt-8 text-center text-sm text-white/60">{footer}</div>}
     </PhotoShell>
   )

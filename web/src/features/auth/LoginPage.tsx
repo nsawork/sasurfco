@@ -32,7 +32,7 @@ export function LoginPage() {
 
   return (
     <AuthShell
-      title="Bem-vindo de volta"
+      title="Bem-vindo"
       subtitle="Entre para registrar suas sessões."
       footer={
         <>
