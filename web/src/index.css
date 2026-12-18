@@ -410,13 +410,17 @@ body::-webkit-scrollbar {
   }
 }
 
-/* Aro de bússola atrás do título das telas de entrar/cadastro: uma volta por minuto. */
+/* Aro de bússola atrás do título das telas de entrar/cadastro: uma volta por minuto.
+   Só gira: a centralização vem da propriedade translate (classes -translate-*), separada do transform. */
 .compass-spin {
   animation: compass-spin 60s linear infinite;
 }
 @keyframes compass-spin {
+  from {
+    transform: rotate(0deg);
+  }
   to {
-    transform: translate(-50%, -50%) rotate(360deg);
+    transform: rotate(360deg);
   }
 }
 @media (prefers-reduced-motion: reduce) {
