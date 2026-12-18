@@ -139,6 +139,55 @@ public sealed class FeedAndSocialTests(ApiFactory factory) : IClassFixture<ApiFa
     }
 
     [Fact]
+    public async Task Respostas_ficam_presas_ao_comentario_e_saem_junto_com_ele()
+    {
+        var (owner, _) = await LoggedInAsync();
+        var (friend, _) = await LoggedInAsync();
+        var session = await PostSessionAsync(owner);
+        async Task<CommentDto> PostAsync(HttpClient who, string text, Guid? parent = null) =>
+            (await (await who.PostAsJsonAsync($"/api/sessions/{session.Id}/comments", new AddCommentRequest(text, null, parent)))
+                .Content.ReadFromJsonAsync<CommentDto>(ApiJson.Options))!;
+
+        var question = await PostAsync(friend, "Que horas você entrou?");
+        var answer = await PostAsync(owner, "Às 6h!", question.Id);
+        var replyToReply = await PostAsync(friend, "Valeu!", answer.Id);
+        Assert.Null(question.ParentId);
+        Assert.Equal(question.Id, answer.ParentId);
+        Assert.Equal(question.Id, replyToReply.ParentId); // um nível só: vai para o comentário de cima
+
+        // Responder um comentário de outra sessão não vale.
+        var other = await PostSessionAsync(owner);
+        var wrong = await owner.PostAsJsonAsync($"/api/sessions/{other.Id}/comments", new AddCommentRequest("oi", null, question.Id));
+        Assert.Equal(HttpStatusCode.NotFound, wrong.StatusCode);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await friend.DeleteAsync($"/api/comments/{question.Id}")).StatusCode);
+        Assert.Empty((await owner.GetFromJsonAsync<List<CommentDto>>($"/api/sessions/{session.Id}/comments", ApiJson.Options))!);
+    }
+
+    [Fact]
+    public async Task Curtir_comentario_uma_vez_por_pessoa()
+    {
+        var (owner, _) = await LoggedInAsync();
+        var (friend, _) = await LoggedInAsync();
+        var session = await PostSessionAsync(owner);
+        var comment = (await (await friend.PostAsJsonAsync($"/api/sessions/{session.Id}/comments", new AddCommentRequest("Show!", null)))
+            .Content.ReadFromJsonAsync<CommentDto>(ApiJson.Options))!;
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await factory.CreateClient().PutAsync($"/api/comments/{comment.Id}/like", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await owner.PutAsync($"/api/comments/{comment.Id}/like", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await owner.PutAsync($"/api/comments/{comment.Id}/like", null)).StatusCode);
+
+        var seen = Assert.Single((await owner.GetFromJsonAsync<List<CommentDto>>($"/api/sessions/{session.Id}/comments", ApiJson.Options))!);
+        Assert.Equal(1, seen.LikeCount);
+        Assert.True(seen.LikedByMe);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await owner.DeleteAsync($"/api/comments/{comment.Id}/like")).StatusCode);
+        seen = Assert.Single((await owner.GetFromJsonAsync<List<CommentDto>>($"/api/sessions/{session.Id}/comments", ApiJson.Options))!);
+        Assert.Equal(0, seen.LikeCount);
+        Assert.Equal(HttpStatusCode.NotFound, (await owner.PutAsync($"/api/comments/{Guid.NewGuid()}/like", null)).StatusCode);
+    }
+
+    [Fact]
     public async Task Media_dos_juizes_com_duas_casas_e_regras_da_nota()
     {
         var (owner, _) = await LoggedInAsync();

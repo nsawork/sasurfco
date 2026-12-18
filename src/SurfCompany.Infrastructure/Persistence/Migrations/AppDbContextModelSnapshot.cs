@@ -214,6 +214,31 @@ namespace SurfCompany.Infrastructure.Persistence.Migrations
                     b.ToTable("SpotForecastHours", (string)null);
                 });
 
+            modelBuilder.Entity("SurfCompany.Domain.Sessions.CommentLike", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CommentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("CommentId", "UserId")
+                        .IsUnique();
+
+                    b.ToTable("CommentLikes", (string)null);
+                });
+
             modelBuilder.Entity("SurfCompany.Domain.Sessions.ContentReport", b =>
                 {
                     b.Property<Guid>("Id")
@@ -256,6 +281,9 @@ namespace SurfCompany.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("datetime2");
 
+                    b.Property<Guid?>("ParentCommentId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("SessionId")
                         .HasColumnType("uniqueidentifier");
 
@@ -271,6 +299,8 @@ namespace SurfCompany.Infrastructure.Persistence.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ParentCommentId");
 
                     b.HasIndex("UserId");
 
@@ -845,6 +875,21 @@ namespace SurfCompany.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("SurfCompany.Domain.Sessions.CommentLike", b =>
+                {
+                    b.HasOne("SurfCompany.Domain.Sessions.SessionComment", null)
+                        .WithMany()
+                        .HasForeignKey("CommentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("SurfCompany.Infrastructure.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("SurfCompany.Domain.Sessions.ContentReport", b =>
                 {
                     b.HasOne("SurfCompany.Infrastructure.Identity.AppUser", null)
@@ -856,6 +901,11 @@ namespace SurfCompany.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("SurfCompany.Domain.Sessions.SessionComment", b =>
                 {
+                    b.HasOne("SurfCompany.Domain.Sessions.SessionComment", null)
+                        .WithMany()
+                        .HasForeignKey("ParentCommentId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.HasOne("SurfCompany.Domain.Sessions.SurfSession", null)
                         .WithMany()
                         .HasForeignKey("SessionId")

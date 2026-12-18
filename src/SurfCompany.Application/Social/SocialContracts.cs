@@ -19,11 +19,15 @@ public sealed record CommentDto(
     DateTime? UpdatedAtUtc,
     decimal? AuthorScore, // nota que o autor do comentário deu para a sessão (se deu)
     bool IsMine,
-    bool CanDelete);
+    bool CanDelete,
+    Guid? ParentId, // preenchido nas respostas: o comentário respondido
+    int LikeCount,
+    bool LikedByMe);
 
 public sealed record AddCommentRequest(
     [Required, MaxLength(SessionComment.TextMaxLength)] string Text,
-    [Range(0, 10)] decimal? Score); // nota de juiz opcional junto do comentário (0 a 10, uma casa decimal)
+    [Range(0, 10)] decimal? Score, // nota de juiz opcional junto do comentário (0 a 10, uma casa decimal)
+    Guid? ParentId = null); // para responder um comentário
 
 public sealed record EditCommentRequest([Required, MaxLength(SessionComment.TextMaxLength)] string Text);
 
@@ -62,6 +66,8 @@ public interface IInteractionService
     Task<CommentDto> AddCommentAsync(Guid sessionId, AddCommentRequest request, CancellationToken cancellationToken);
     Task<CommentDto> EditCommentAsync(Guid commentId, EditCommentRequest request, CancellationToken cancellationToken);
     Task DeleteCommentAsync(Guid commentId, CancellationToken cancellationToken);
+    Task LikeCommentAsync(Guid commentId, CancellationToken cancellationToken);
+    Task UnlikeCommentAsync(Guid commentId, CancellationToken cancellationToken);
     Task<ScoreSummaryDto> SetScoreAsync(Guid sessionId, decimal score, CancellationToken cancellationToken);
     Task<ScoreSummaryDto> RemoveScoreAsync(Guid sessionId, CancellationToken cancellationToken);
     Task ReportAsync(ReportRequest request, CancellationToken cancellationToken);

@@ -72,6 +72,24 @@ public sealed class InteractionsController(IInteractionService interactions) : C
         return NoContent();
     }
 
+    [Authorize, EnableRateLimiting(RateLimitPolicies.Social)]
+    [HttpPut("api/comments/{id:guid}/like")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> LikeComment(Guid id, CancellationToken cancellationToken)
+    {
+        await interactions.LikeCommentAsync(id, cancellationToken);
+        return NoContent();
+    }
+
+    [Authorize, EnableRateLimiting(RateLimitPolicies.Social)]
+    [HttpDelete("api/comments/{id:guid}/like")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> UnlikeComment(Guid id, CancellationToken cancellationToken)
+    {
+        await interactions.UnlikeCommentAsync(id, cancellationToken);
+        return NoContent();
+    }
+
     /// <summary>Dá ou muda a nota de juiz (0 a 10, uma casa decimal). Devolve a nova média.</summary>
     [Authorize, EnableRateLimiting(RateLimitPolicies.Social)]
     [HttpPut("api/sessions/{id:guid}/score")]

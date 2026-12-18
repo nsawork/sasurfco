@@ -26,6 +26,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<SessionPhoto> SessionPhotos => Set<SessionPhoto>();
     public DbSet<SessionLike> SessionLikes => Set<SessionLike>();
     public DbSet<SessionComment> SessionComments => Set<SessionComment>();
+    public DbSet<CommentLike> CommentLikes => Set<CommentLike>();
     public DbSet<SessionScore> SessionScores => Set<SessionScore>();
     public DbSet<ContentReport> ContentReports => Set<ContentReport>();
     public DbSet<Follow> Follows => Set<Follow>();

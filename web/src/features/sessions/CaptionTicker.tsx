@@ -40,7 +40,7 @@ export function CaptionTicker({ session, to, rotate = true }: { session: Session
   return (
     <Link to={to} className={`mt-2 block text-sm leading-snug ${shadow}`}>
       {/* Altura fixa de 2 linhas: trocar de comentário não mexe no resto do cartão */}
-      <span className="relative block h-[2.75em] overflow-hidden">
+      <span className="relative block h-[2.95em] overflow-hidden">
         {moving && step.previous >= 0 && step.previous < lines.length && (
           <TickerLine key={`out-${step.previous}-${index}`} line={lines[step.previous]} className="ticker-out" />
         )}
@@ -64,7 +64,7 @@ function TickerLine({ line, className }: { line: Line; className: string }) {
   return (
     <span className={`absolute inset-0 line-clamp-2 ${className}`}>
       {!line.isCaption && (
-        <span className="mr-1.5 inline-block align-[-4px]">
+        <span className="mr-1.5 inline-block h-[18px] align-[-4px] leading-none">
           <Avatar name={line.author.displayName} url={line.author.avatarUrl} size={18} />
         </span>
       )}

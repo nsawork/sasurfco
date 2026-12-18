@@ -22,6 +22,7 @@ public interface IAppDbContext
     DbSet<SessionPhoto> SessionPhotos { get; }
     DbSet<SessionLike> SessionLikes { get; }
     DbSet<SessionComment> SessionComments { get; }
+    DbSet<CommentLike> CommentLikes { get; }
     DbSet<SessionScore> SessionScores { get; }
     DbSet<ContentReport> ContentReports { get; }
     DbSet<Follow> Follows { get; }

@@ -17,7 +17,10 @@ public class SessionLike : Entity
     }
 }
 
-/// <summary>Comentário numa sessão. Só o autor edita; o autor ou o dono da sessão apagam.</summary>
+/// <summary>
+/// Comentário numa sessão. Só o autor edita; o autor ou o dono da sessão apagam.
+/// Resposta = comentário com ParentCommentId (um nível só: responder uma resposta vai para o mesmo comentário de cima).
+/// </summary>
 public class SessionComment : Entity
 {
     public const int TextMaxLength = 1000;
@@ -26,13 +29,15 @@ public class SessionComment : Entity
     public Guid UserId { get; private set; }
     public string Text { get; private set; } = null!;
     public DateTime? UpdatedAtUtc { get; private set; }
+    public Guid? ParentCommentId { get; private set; }
 
     private SessionComment() { }
 
-    public SessionComment(Guid sessionId, Guid userId, string text, DateTime nowUtc)
+    public SessionComment(Guid sessionId, Guid userId, string text, DateTime nowUtc, Guid? parentCommentId = null)
     {
         SessionId = sessionId;
         UserId = userId;
+        ParentCommentId = parentCommentId;
         CreatedAtUtc = nowUtc;
         Text = Validate(text);
     }
@@ -51,6 +56,21 @@ public class SessionComment : Entity
         if (trimmed.Length == 0) throw new DomainException("O comentário não pode ficar vazio.");
         if (trimmed.Length > TextMaxLength) throw new DomainException($"O comentário pode ter no máximo {TextMaxLength} caracteres.");
         return trimmed;
+    }
+}
+
+/// <summary>Curtida num comentário: no máximo uma por pessoa (índice único no banco).</summary>
+public class CommentLike : Entity
+{
+    public Guid CommentId { get; private set; }
+    public Guid UserId { get; private set; }
+
+    private CommentLike() { }
+
+    public CommentLike(Guid commentId, Guid userId)
+    {
+        CommentId = commentId;
+        UserId = userId;
     }
 }
 

@@ -22,20 +22,21 @@ export function SessionSeaCard({ session }: { session: Session }) {
   const duration = session.durationMinutes ? `${Math.floor(session.durationMinutes / 60)} h ${String(session.durationMinutes % 60).padStart(2, '0')}` : null
 
   return (
-    <section className="glass rounded-[24px] p-4 shadow-2xl shadow-black/40 lg:rounded-[26px] lg:px-6 lg:py-5">
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:gap-4">
-        <div className="min-w-0 lg:w-48 lg:shrink-0">
+    <section className="glass rounded-[24px] p-4 shadow-2xl shadow-black/40 sm:p-5">
+      {/* Coluna estreita (página da sessão): sempre a arrumação do celular, até no computador */}
+      <div className="flex flex-col gap-3">
+        <div className="min-w-0">
           <p className="text-[11px] font-bold tracking-widest text-white/50 uppercase">O mar naquela hora</p>
-          <h2 className="truncate text-xl font-bold tracking-tight lg:text-2xl">{session.spot.name}</h2>
-          <p className="truncate text-xs text-white/60 lg:text-sm">
+          <h2 className="truncate text-xl font-bold tracking-tight">{session.spot.name}</h2>
+          <p className="truncate text-xs text-white/60">
             {day}, {time}
             {duration && ` · ${duration}`}
           </p>
         </div>
         {c ? (
-          <NowConditions hour={hour} tide={tide} when={time} />
+          <NowConditions hour={hour} tide={tide} when={time} alwaysStacked />
         ) : (
-          <p className="rounded-xl bg-white/5 px-3 py-2.5 text-sm text-white/70 lg:flex-1">Não havia previsão guardada para esse horário.</p>
+          <p className="rounded-xl bg-white/5 px-3 py-2.5 text-sm text-white/70">Não havia previsão guardada para esse horário.</p>
         )}
       </div>
     </section>

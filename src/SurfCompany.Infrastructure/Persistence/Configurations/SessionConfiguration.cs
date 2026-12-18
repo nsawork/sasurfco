@@ -77,6 +77,22 @@ public sealed class SessionCommentConfiguration : IEntityTypeConfiguration<Sessi
         builder.HasIndex(c => c.UserId);
         builder.HasOne<SurfSession>().WithMany().HasForeignKey(c => c.SessionId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne<AppUser>().WithMany().HasForeignKey(c => c.UserId).OnDelete(DeleteBehavior.NoAction);
+        // Respostas: o SQL Server não deixa apagar em cascata dentro da mesma tabela; o serviço apaga as respostas antes.
+        builder.HasIndex(c => c.ParentCommentId);
+        builder.HasOne<SessionComment>().WithMany().HasForeignKey(c => c.ParentCommentId).OnDelete(DeleteBehavior.NoAction);
+    }
+}
+
+public sealed class CommentLikeConfiguration : IEntityTypeConfiguration<CommentLike>
+{
+    public void Configure(EntityTypeBuilder<CommentLike> builder)
+    {
+        builder.ToTable("CommentLikes");
+        builder.HasKey(l => l.Id);
+        builder.HasIndex(l => new { l.CommentId, l.UserId }).IsUnique(); // 1 curtida por pessoa
+        builder.HasIndex(l => l.UserId);
+        builder.HasOne<SessionComment>().WithMany().HasForeignKey(l => l.CommentId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<AppUser>().WithMany().HasForeignKey(l => l.UserId).OnDelete(DeleteBehavior.NoAction);
     }
 }
 

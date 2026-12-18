@@ -1,24 +1,14 @@
 import { ChevronLeft, Flag, Trash2 } from 'lucide-react'
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { Avatar, Button, FormAlert } from '../../components/ui'
+import { Button, FormAlert } from '../../components/ui'
 import { ApiError } from '../../lib/api'
 import { useAuth } from '../auth/authContext'
 import { formatNumber } from '../forecast/forecastFormat'
 import { SessionCard } from './SessionCard'
+import { SessionComments, type Comment } from './SessionComments'
 import { SessionSeaCard } from './SessionSeaCard'
-import { formatScore, timeAgo, type Session, type SessionAuthor } from './sessionApi'
-
-interface Comment {
-  id: string
-  author: SessionAuthor
-  text: string
-  createdAtUtc: string
-  updatedAtUtc: string | null
-  authorScore: number | null
-  isMine: boolean
-  canDelete: boolean
-}
+import { formatScore, type Session } from './sessionApi'
 
 interface ScoreSummary {
   average: number | null
@@ -67,47 +57,7 @@ export function SessionDetailPage() {
       <SessionCard session={session} onChange={setSession} rotateComments={false} />
 
       {/* Comentários logo abaixo das fotos */}
-      <Box>
-        <h2 className="text-xs font-extrabold tracking-[0.14em] text-white/55 uppercase">Comentários · {comments.length}</h2>
-        <ul className="mt-2 divide-y divide-white/8">
-          {comments.map((c) => (
-            <li key={c.id} className="flex gap-2.5 py-3">
-              <Link to={`/u/${c.author.username}`}>
-                <Avatar name={c.author.displayName} url={c.author.avatarUrl} size={32} />
-              </Link>
-              <div className="min-w-0 flex-1 text-sm">
-                <Link to={`/u/${c.author.username}`} className="font-bold hover:underline">
-                  @{c.author.username}
-                </Link>{' '}
-                <span className="break-words text-white/85">{c.text}</span>
-                <p className="mt-0.5 text-[11px] text-white/45">
-                  {timeAgo(c.createdAtUtc)}
-                  {c.updatedAtUtc && ' · editado'}
-                  {c.canDelete && (
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        await authRequest(`/api/comments/${c.id}`, { method: 'DELETE' })
-                        setComments(comments.filter((x) => x.id !== c.id))
-                      }}
-                      className="ml-2 font-semibold text-white/55 hover:text-rose-300"
-                    >
-                      apagar
-                    </button>
-                  )}
-                </p>
-              </div>
-              {c.authorScore != null && (
-                <span className="h-fit rounded-lg border border-sky-400 px-1.5 py-0.5 font-display text-xs font-bold text-sky-100 tabular-nums">
-                  {formatNumber(c.authorScore)}
-                </span>
-              )}
-            </li>
-          ))}
-          {comments.length === 0 && <li className="py-3 text-sm text-white/50">Ninguém comentou ainda.</li>}
-        </ul>
-        {loggedIn && <CommentForm sessionId={session.id} onAdded={(c) => setComments([...comments, c])} />}
-      </Box>
+      <SessionComments sessionId={session.id} comments={comments} onChange={setComments} />
 
       {session.isMine ? (
         <Box>
@@ -209,46 +159,6 @@ function JudgePanel({ session, onScored }: { session: Session; onScored(summary:
 }
 
 /** As condições do mar naquela hora (copiadas da previsão quando a sessão foi publicada). */
-function CommentForm({ sessionId, onAdded }: { sessionId: string; onAdded(comment: Comment): void }) {
-  const { authRequest } = useAuth()
-  const [text, setText] = useState('')
-  const [sending, setSending] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-
-  async function submit(event: FormEvent) {
-    event.preventDefault()
-    if (!text.trim()) return
-    setSending(true)
-    setError(null)
-    try {
-      onAdded(await authRequest<Comment>(`/api/sessions/${sessionId}/comments`, { method: 'POST', body: { text } }))
-      setText('')
-    } catch (e) {
-      setError(e instanceof ApiError ? e.message : 'Não foi possível comentar.')
-    } finally {
-      setSending(false)
-    }
-  }
-
-  return (
-    <form onSubmit={submit} className="mt-3 flex items-end gap-2">
-      <textarea
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        rows={1}
-        maxLength={1000}
-        placeholder="Comente a sessão…"
-        aria-label="Comentário"
-        className="min-h-11 flex-1 resize-none rounded-2xl border border-white/15 bg-abyss/60 px-4 py-2.5 text-base text-white outline-none placeholder:text-white/35 focus:border-swell sm:text-sm"
-      />
-      <Button type="submit" loading={sending} disabled={!text.trim()} className="shrink-0">
-        Enviar
-      </Button>
-      {error && <p className="text-xs text-rose-300">{error}</p>}
-    </form>
-  )
-}
-
 function ReportLink({ sessionId }: { sessionId: string }) {
   const { authRequest } = useAuth()
   const [state, setState] = useState<'idle' | 'open' | 'sent'>('idle')

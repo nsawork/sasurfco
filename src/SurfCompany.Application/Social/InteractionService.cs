@@ -43,7 +43,17 @@ public sealed class InteractionService(IAppDbContext db, ICurrentUser currentUse
         var me = currentUser.RequireUserId();
         var ownerId = await EnsureVisibleAsync(sessionId, me, cancellationToken);
 
-        var comment = new SessionComment(sessionId, me, request.Text, Now);
+        Guid? parentId = null;
+        if (request.ParentId is { } replyTo)
+        {
+            // Resposta: o comentário respondido tem que ser desta sessão. Responder uma resposta = responder o de cima.
+            var parent = await db.SessionComments.Where(c => c.Id == replyTo && c.SessionId == sessionId)
+                .Select(c => new { c.Id, c.ParentCommentId }).SingleOrDefaultAsync(cancellationToken)
+                ?? throw new NotFoundException("Comentário", replyTo);
+            parentId = parent.ParentCommentId ?? parent.Id;
+        }
+
+        var comment = new SessionComment(sessionId, me, request.Text, Now, parentId);
         db.SessionComments.Add(comment);
         if (request.Score is { } score) await UpsertScoreAsync(sessionId, ownerId, me, score, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
@@ -74,8 +84,26 @@ public sealed class InteractionService(IAppDbContext db, ICurrentUser currentUse
         var sessionOwner = await db.SurfSessions.Where(s => s.Id == comment.SessionId).Select(s => s.UserId).SingleAsync(cancellationToken);
         if (!comment.IsOwnedBy(me) && sessionOwner != me) throw new ForbiddenException("Você não pode apagar este comentário.");
 
+        // As respostas saem junto (as curtidas dos comentários saem em cascata no banco).
+        await db.SessionComments.Where(c => c.ParentCommentId == commentId).ExecuteDeleteAsync(cancellationToken);
         db.SessionComments.Remove(comment);
         await db.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task LikeCommentAsync(Guid commentId, CancellationToken cancellationToken)
+    {
+        var me = currentUser.RequireUserId();
+        await EnsureCommentVisibleAsync(commentId, me, cancellationToken);
+        if (await db.CommentLikes.AnyAsync(l => l.CommentId == commentId && l.UserId == me, cancellationToken)) return;
+
+        db.CommentLikes.Add(new CommentLike(commentId, me));
+        await SaveIgnoringDuplicateAsync(cancellationToken); // dois cliques ao mesmo tempo = continua 1 curtida
+    }
+
+    public async Task UnlikeCommentAsync(Guid commentId, CancellationToken cancellationToken)
+    {
+        var me = currentUser.RequireUserId();
+        await db.CommentLikes.Where(l => l.CommentId == commentId && l.UserId == me).ExecuteDeleteAsync(cancellationToken);
     }
 
     public async Task<ScoreSummaryDto> SetScoreAsync(Guid sessionId, decimal score, CancellationToken cancellationToken)
@@ -117,6 +145,14 @@ public sealed class InteractionService(IAppDbContext db, ICurrentUser currentUse
         await db.SurfSessions.Where(s => s.Id == sessionId).VisibleTo(viewer).Select(s => (Guid?)s.UserId).SingleOrDefaultAsync(cancellationToken)
             ?? throw new NotFoundException("Sessão", sessionId);
 
+    /// <summary>O comentário existe e a sessão dele é visível para quem pede? (senão 404)</summary>
+    private async Task EnsureCommentVisibleAsync(Guid commentId, Guid viewer, CancellationToken cancellationToken)
+    {
+        var sessionId = await db.SessionComments.Where(c => c.Id == commentId).Select(c => (Guid?)c.SessionId).SingleOrDefaultAsync(cancellationToken)
+            ?? throw new NotFoundException("Comentário", commentId);
+        await EnsureVisibleAsync(sessionId, viewer, cancellationToken);
+    }
+
     private async Task UpsertScoreAsync(Guid sessionId, Guid ownerId, Guid me, decimal score, CancellationToken cancellationToken)
     {
         if (ownerId == me) throw new DomainException("Você não pode dar nota para a sua própria sessão.");
@@ -152,7 +188,10 @@ public sealed class InteractionService(IAppDbContext db, ICurrentUser currentUse
             c.UpdatedAtUtc,
             db.SessionScores.Where(s => s.SessionId == sessionId && s.UserId == c.UserId).Select(s => (decimal?)s.Score).FirstOrDefault(),
             c.UserId == viewer,
-            c.UserId == viewer || sessionOwnerId == viewer);
+            c.UserId == viewer || sessionOwnerId == viewer,
+            c.ParentCommentId,
+            db.CommentLikes.Count(l => l.CommentId == c.Id),
+            viewer != null && db.CommentLikes.Any(l => l.CommentId == c.Id && l.UserId == viewer));
 
     /// <summary>
     /// Salva; se outro pedido igual (mesma curtida/nota/denúncia) entrou no meio, o índice único do banco
