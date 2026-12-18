@@ -1,49 +1,25 @@
-import { Check, Clock, UserMinus, UserPlus, UserRoundCheck, Waves } from 'lucide-react'
-import { useState, type UIEvent } from 'react'
+import { Check, Clock, MapPin, UserMinus, UserPlus, UserRoundCheck, Waves } from 'lucide-react'
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { ConfirmSheet } from '../../components/ConfirmSheet'
 import { Avatar } from '../../components/ui'
 import { ApiError } from '../../lib/api'
 import { useAuth } from '../auth/authContext'
 import { cloudinaryResized, formatScore, timeAgo, type Session } from '../sessions/sessionApi'
+import { FocusStrip } from './FocusStrip'
 import type { FriendRequest, Relationship } from './useProfileData'
 
-/** Lugares tracejados depois das sessões, cada um mais apagado (o "espaço para as próximas"). */
-const PLACEHOLDERS = ['border-white/20 bg-abyss/25', 'border-white/12 bg-abyss/15', 'border-white/8 bg-abyss/10']
-
-/**
- * Sessões numa fileira que rola para o lado, sem painel em volta: a primeira aparece normal e as
- * seguintes vão sumindo para a direita (só aparecem rolando). No fim da fileira o sumiço sai.
- * Sem desfoque (backdrop-blur): desfoque grande aqui fazia o navegador desenhar uma sombra errada
- * quando o menu de baixo era redesenhado (ao passar o mouse).
- */
+/** Sessões numa fileira com um lugar em foco (foto de capa, pico, nota). */
 export function SessionStrip({ sessions }: { sessions: Session[] }) {
-  const [atEnd, setAtEnd] = useState(false)
-  const placeholders = PLACEHOLDERS.slice(0, Math.max(0, 4 - sessions.length))
-
-  function onScroll(event: UIEvent<HTMLDivElement>) {
-    const el = event.currentTarget
-    setAtEnd(el.scrollLeft + el.clientWidth >= el.scrollWidth - 8)
-  }
-
   return (
-    <div
-      onScroll={onScroll}
-      className={`no-scrollbar -mx-1 flex snap-x snap-mandatory gap-3 overflow-x-auto px-1 pb-1 ${
-        atEnd ? '' : '[mask-image:linear-gradient(90deg,#000_0%,#000_32%,rgb(0_0_0/0.18)_80%,transparent_100%)]'
-      }`}
-    >
-      {sessions.map((s) => (
-        <Link
-          key={s.id}
-          to={`/sessoes/${s.id}`}
-          className="group relative aspect-[4/5] w-32 shrink-0 snap-start overflow-hidden rounded-3xl border border-white/15 bg-abyss/55 lg:w-36"
-        >
+    <FocusStrip items={sessions} getKey={(s) => s.id}>
+      {(s) => (
+        <Link to={`/sessoes/${s.id}`} className="group relative block size-full overflow-hidden rounded-3xl border border-white/15">
           {s.photoUrls[0] ? (
             <img src={cloudinaryResized(s.photoUrls[0], 400)} alt={`Sessão em ${s.spot.name}`} loading="lazy" className="size-full object-cover transition group-hover:scale-105" />
           ) : (
-            <span className="grid size-full place-items-center bg-[radial-gradient(120%_80%_at_50%_30%,#0c4a6e,#04121f)]">
-              <Waves className="size-8 text-sky-300/50" />
+            <span className="grid size-full place-items-center bg-white/[0.04]">
+              <Waves className="size-8 text-sky-300/60" />
             </span>
           )}
           <span className="absolute inset-x-0 bottom-0 bg-linear-to-t from-abyss/90 to-transparent px-3 pt-8 pb-2.5 text-left">
@@ -59,39 +35,44 @@ export function SessionStrip({ sessions }: { sessions: Session[] }) {
             <span className="absolute top-2 left-2 rounded-md bg-abyss/85 px-1.5 py-0.5 text-[10px] font-semibold text-amber-200">só eu</span>
           )}
         </Link>
-      ))}
-      {placeholders.map((style) => (
-        <div key={style} aria-hidden="true" className={`aspect-[4/5] w-32 shrink-0 rounded-3xl border border-dashed lg:w-36 ${style}`} />
-      ))}
-    </div>
+      )}
+    </FocusStrip>
   )
 }
 
 /** Praias visitadas (das sessões carregadas), com quantas vezes. */
 export function SpotsVisited({ sessions }: { sessions: Session[] }) {
-  const counts = new Map<string, { name: string; region: string; slug: string; count: number }>()
+  // Uma praia por cartão: quantas sessões, a última vez e a foto mais recente de lá (as sessões vêm da mais nova).
+  const spots = new Map<string, { slug: string; name: string; region: string; count: number; last: string; photo: string | null }>()
   for (const s of sessions) {
-    const item = counts.get(s.spot.slug) ?? { ...s.spot, count: 0 }
-    item.count++
-    counts.set(s.spot.slug, item)
+    const spot = spots.get(s.spot.slug) ?? { ...s.spot, count: 0, last: s.createdAtUtc, photo: s.photoUrls[0] ?? null }
+    spot.count++
+    spot.photo ??= s.photoUrls[0] ?? null
+    spots.set(s.spot.slug, spot)
   }
-  const list = [...counts.values()].sort((a, b) => b.count - a.count)
+  const list = [...spots.values()].sort((a, b) => b.count - a.count)
+
   return (
-    <ul className="space-y-2">
-      {list.map((spot) => (
-        <li key={spot.slug}>
-          <Link to={`/ondas?spot=${spot.slug}`} className="flex items-center justify-between rounded-2xl border border-white/12 bg-white/[0.05] px-4 py-3 hover:bg-white/10">
-            <span>
-              <span className="block text-sm font-bold">{spot.name}</span>
-              <span className="block text-xs text-white/55">{spot.region}</span>
+    <FocusStrip items={list} getKey={(spot) => spot.slug}>
+      {(spot) => (
+        <Link to={`/ondas?spot=${spot.slug}`} className="group relative block size-full overflow-hidden rounded-3xl border border-white/15">
+          {spot.photo ? (
+            <img src={cloudinaryResized(spot.photo, 400)} alt="" loading="lazy" className="size-full object-cover transition group-hover:scale-105" />
+          ) : (
+            <span className="grid size-full place-items-center bg-white/[0.04]">
+              <MapPin className="size-8 text-sky-300/60" />
             </span>
-            <span className="text-sm font-semibold text-sky-200">
-              {spot.count} {spot.count === 1 ? 'sessão' : 'sessões'}
+          )}
+          <span className="absolute inset-x-0 bottom-0 bg-linear-to-t from-abyss/90 to-transparent px-3 pt-10 pb-2.5 text-left">
+            <span className="block truncate text-sm font-bold">{spot.name}</span>
+            <span className="block truncate text-[11px] text-white/60">{spot.region}</span>
+            <span className="mt-0.5 block text-[11px] font-semibold text-sky-200">
+              {spot.count} {spot.count === 1 ? 'sessão' : 'sessões'} · {timeAgo(spot.last)}
             </span>
-          </Link>
-        </li>
-      ))}
-    </ul>
+          </span>
+        </Link>
+      )}
+    </FocusStrip>
   )
 }
 
@@ -103,27 +84,24 @@ export function FriendRequests({ requests, onChanged }: { requests: FriendReques
     onChanged()
   }
   return (
-    <ul className="space-y-2">
-      {requests.map((r) => (
-        <li key={r.id} className="flex items-center gap-3 rounded-2xl border border-white/12 bg-white/[0.05] px-3 py-2.5">
-          <Link to={`/u/${r.from.username}`}>
-            <Avatar name={r.from.displayName} url={r.from.avatarUrl} size={40} />
+    <FocusStrip items={requests} getKey={(r) => r.id}>
+      {(r) => (
+        <div className="flex size-full flex-col items-center justify-center rounded-3xl border border-white/15 bg-white/[0.04] px-2.5 text-center">
+          <Link to={`/u/${r.from.username}`} className="flex min-w-0 flex-col items-center">
+            <Avatar name={r.from.displayName} url={r.from.avatarUrl} size={52} />
+            <span className="mt-2 block max-w-full truncate text-sm font-bold">{r.from.displayName}</span>
+            <span className="block max-w-full truncate text-[11px] text-white/55">@{r.from.username}</span>
+            <span className="block text-[10px] text-white/40">{timeAgo(r.createdAtUtc)}</span>
           </Link>
-          <Link to={`/u/${r.from.username}`} className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-bold">{r.from.displayName}</span>
-            <span className="block text-xs text-white/55">
-              @{r.from.username} · {timeAgo(r.createdAtUtc)}
-            </span>
-          </Link>
-          <button type="button" onClick={() => answer(r.id, 'accept')} className="rounded-full bg-sky-500 px-3 py-1.5 text-xs font-bold hover:bg-sky-400">
+          <button type="button" onClick={() => answer(r.id, 'accept')} className="mt-2.5 w-full rounded-full bg-sky-500 py-1.5 text-xs font-bold hover:bg-sky-400">
             Aceitar
           </button>
-          <button type="button" onClick={() => answer(r.id, 'decline')} className="rounded-full bg-white/10 px-3 py-1.5 text-xs font-bold hover:bg-white/15">
+          <button type="button" onClick={() => answer(r.id, 'decline')} className="mt-1.5 w-full rounded-full border border-white/15 py-1.5 text-xs font-bold text-white/75 hover:bg-white/10">
             Recusar
           </button>
-        </li>
-      ))}
-    </ul>
+        </div>
+      )}
+    </FocusStrip>
   )
 }
 

@@ -110,9 +110,10 @@ function DesktopLayout(props: LayoutProps) {
 }
 
 /** O que aparece dentro da aba escolhida. */
-/** Aba Sessões com sessões: a fileira fica solta, sem painel em volta. */
+/** Abas com itens: a fileira fica solta, sem painel em volta (aparece o fundo da página). */
 function stripOnly({ tab, data }: LayoutProps) {
-  return tab === 'sessoes' && (data?.sessions.length ?? 0) > 0
+  if (!data) return false
+  return tab === 'pedidos' ? data.requests.length > 0 : data.sessions.length > 0
 }
 
 function TabContent({ tab, isOwner, data, reload }: LayoutProps) {
