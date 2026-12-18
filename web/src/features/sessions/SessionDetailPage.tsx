@@ -65,29 +65,7 @@ export function SessionDetailPage() {
     <Shell>
       <SessionCard session={session} onChange={setSession} />
 
-      {session.isMine ? (
-        <Box>
-          <p className="text-sm text-white/70">
-            Esta é a sua sessão — quem vê dá a nota.{' '}
-            {session.visibility === 'private' && <span className="text-amber-200/80">Só você vê esta sessão.</span>}
-          </p>
-          <button type="button" onClick={remove} className="mt-3 flex items-center gap-1.5 text-sm font-semibold text-rose-300 hover:text-rose-200">
-            <Trash2 className="size-4" /> Apagar sessão
-          </button>
-        </Box>
-      ) : loggedIn ? (
-        <JudgePanel session={session} onScored={(s) => setSession({ ...session, scoreAverage: s.average, scoreCount: s.count, myScore: s.myScore })} />
-      ) : (
-        <Box>
-          <Link to="/entrar" state={{ from: `/sessoes/${session.id}` }} className="font-bold text-swell hover:underline">
-            Entre
-          </Link>{' '}
-          <span className="text-white/70">para dar a sua nota de juiz e comentar.</span>
-        </Box>
-      )}
-
-      <Conditions session={session} />
-
+      {/* Comentários logo abaixo das fotos */}
       <Box>
         <h2 className="text-xs font-extrabold tracking-[0.14em] text-white/55 uppercase">Comentários · {comments.length}</h2>
         <ul className="mt-2 divide-y divide-white/8">
@@ -129,6 +107,29 @@ export function SessionDetailPage() {
         </ul>
         {loggedIn && <CommentForm sessionId={session.id} onAdded={(c) => setComments([...comments, c])} />}
       </Box>
+
+      {session.isMine ? (
+        <Box>
+          <p className="text-sm text-white/70">
+            Esta é a sua sessão — quem vê dá a nota.{' '}
+            {session.visibility === 'private' && <span className="text-amber-200/80">Só você vê esta sessão.</span>}
+          </p>
+          <button type="button" onClick={remove} className="mt-3 flex items-center gap-1.5 text-sm font-semibold text-rose-300 hover:text-rose-200">
+            <Trash2 className="size-4" /> Apagar sessão
+          </button>
+        </Box>
+      ) : loggedIn ? (
+        <JudgePanel session={session} onScored={(s) => setSession({ ...session, scoreAverage: s.average, scoreCount: s.count, myScore: s.myScore })} />
+      ) : (
+        <Box>
+          <Link to="/entrar" state={{ from: `/sessoes/${session.id}` }} className="font-bold text-swell hover:underline">
+            Entre
+          </Link>{' '}
+          <span className="text-white/70">para dar a sua nota de juiz e comentar.</span>
+        </Box>
+      )}
+
+      <Conditions session={session} />
 
       {loggedIn && !session.isMine && <ReportLink sessionId={session.id} />}
     </Shell>

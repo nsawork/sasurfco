@@ -350,3 +350,36 @@ body::-webkit-scrollbar {
   outline-offset: 4px;
   border-radius: 9999px;
 }
+
+/* Coração dos "dois toques para curtir": cresce com um pulinho e some. */
+.heart-pop {
+  animation: heart-pop 0.9s ease-out forwards;
+}
+@keyframes heart-pop {
+  0% {
+    transform: translate(-50%, -50%) scale(0.2);
+    opacity: 0;
+  }
+  15% {
+    transform: translate(-50%, -50%) scale(1.25);
+    opacity: 1;
+  }
+  30% {
+    transform: translate(-50%, -50%) scale(0.95);
+  }
+  45% {
+    transform: translate(-50%, -50%) scale(1.05);
+  }
+  75% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .heart-pop {
+    animation-duration: 0.01s;
+  }
+}

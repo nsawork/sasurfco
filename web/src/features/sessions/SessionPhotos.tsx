@@ -4,7 +4,7 @@ import { cloudinaryResized } from './sessionApi'
 
 /**
  * Fotos da sessão num quadro de tamanho FIXO, seja qual for o formato da foto enviada:
- * a foto aparece inteira (sem cortar) e as sobras são preenchidas pela própria foto ampliada e borrada.
+ * a foto aparece inteira (sem cortar) e as sobras ficam transparentes (aparece o fundo da página).
  * Com mais de uma foto, vira um carrossel (deslizar para o lado) com bolinhas.
  */
 export function SessionPhotos({ urls, alt }: { urls: string[]; alt: string }) {
@@ -28,8 +28,6 @@ export function SessionPhotos({ urls, alt }: { urls: string[]; alt: string }) {
       <div className="no-scrollbar flex size-full snap-x snap-mandatory overflow-x-auto" onScroll={onScroll}>
         {urls.map((url, i) => (
           <div key={url} className="relative size-full shrink-0 snap-center overflow-hidden">
-            {/* Fundo: a mesma foto, ampliada e borrada, preenchendo o que sobra */}
-            <img src={cloudinaryResized(url, 160)} alt="" aria-hidden="true" className="absolute inset-0 size-full scale-125 object-cover blur-2xl brightness-75" />
             {/* Frente: a foto inteira, sem cortar */}
             <img
               src={cloudinaryResized(url, 1080)}
