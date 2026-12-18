@@ -153,7 +153,7 @@ function SummaryContent({ summary, period }: { summary: SurfSummary; period: Per
           <span>
             <span className="text-emerald-300">Seu próximo bom dia: </span>
             {capitalize(weekday.format(new Date(summary.nextGoodDay.timeUtc)))}, às {formatHour(summary.nextGoodDay.timeUtc)},{' '}
-            <Link to="/" className="underline-offset-2 hover:underline">{summary.nextGoodDay.spotName}</Link> deve ter{' '}
+            <Link to={`/?spot=${encodeURIComponent(summary.nextGoodDay.spotSlug)}`} className="underline-offset-2 hover:underline">{summary.nextGoodDay.spotName}</Link> deve ter{' '}
             {formatNumber(summary.nextGoodDay.waveHeightM)} m
             {summary.nextGoodDay.windKind && <> e vento <span className={WIND_KINDS[summary.nextGoodDay.windKind].className}>{WIND_KINDS[summary.nextGoodDay.windKind].label}</span></>}
             , parecido com os seus dias preferidos.
