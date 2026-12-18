@@ -14,7 +14,8 @@ export function AuthShell({ title, subtitle, children, footer }: {
 }) {
   return (
     <PhotoShell>
-      <header className="relative grid h-[210px] place-items-center text-center">
+      {/* No celular, a bússola e o título sobem um pouco (o formulário fica onde está) */}
+      <header className="relative -mt-16 mb-16 grid h-[210px] place-items-center text-center lg:my-0">
         <AuthCompass />
         <div className="relative max-w-[15rem]">
           <p className="text-[11px] font-extrabold tracking-[0.2em] text-sky-300">SASURF CO.</p>
