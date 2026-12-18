@@ -1,41 +1,18 @@
-import { ChevronLeft } from 'lucide-react'
+import { ChevronLeft, ExternalLink, MessageCircle } from 'lucide-react'
 import { useNavigate } from 'react-router'
-import { satelliteConfig } from '../../lib/mapConfig'
 
+/** Origem dos dados (as licenças pedem que apareça): só o link e o que vem de lá. */
 const SOURCES = [
-  {
-    title: 'Imagens de satélite',
-    text: satelliteConfig.attribution,
-    link: { label: 'Esri World Imagery', href: 'https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9' },
-  },
-  {
-    title: 'Ondas e swell',
-    text: 'NOAA GFS Wave 0.25° (WAVEWATCH III), via Open-Meteo.com.',
-    link: { label: 'open-meteo.com', href: 'https://open-meteo.com/' },
-  },
-  {
-    title: 'Vento',
-    text: 'NOAA GFS, via Open-Meteo.com.',
-    link: { label: 'open-meteo.com', href: 'https://open-meteo.com/' },
-  },
-  {
-    title: 'Maré',
-    text: 'Nível do mar do modelo de correntes da Météo-France, via Open-Meteo.com. Não serve para navegação.',
-    link: { label: 'open-meteo.com', href: 'https://open-meteo.com/' },
-  },
-  {
-    title: 'Licença dos dados de previsão',
-    text: 'Os dados da Open-Meteo são distribuídos sob a licença Creative Commons Atribuição 4.0.',
-    link: { label: 'CC BY 4.0', href: 'https://creativecommons.org/licenses/by/4.0/' },
-  },
-  {
-    title: 'Mapa',
-    text: 'Desenhado com MapLibre GL JS (licença BSD).',
-    link: { label: 'maplibre.org', href: 'https://maplibre.org/' },
-  },
+  { label: 'Open-Meteo', href: 'https://open-meteo.com/', text: 'ondas, vento e maré' },
+  { label: 'CC BY 4.0', href: 'https://creativecommons.org/licenses/by/4.0/', text: 'licença dos dados da Open-Meteo' },
+  { label: 'Esri World Imagery', href: 'https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9', text: 'imagens de satélite' },
+  { label: 'MapLibre', href: 'https://maplibre.org/', text: 'mapa' },
 ]
 
-/** /creditos — de onde vêm os dados e as imagens (exigência das licenças). */
+/** Suporte pelo WhatsApp (número do Nicolas, com o código do Brasil). */
+const SUPPORT_WHATSAPP = 'https://wa.me/5511933363585?text=' + encodeURIComponent('Olá! Preciso de ajuda com o SaSurf Co.')
+
+/** /creditos — fontes dos dados (exigência das licenças) e o botão de suporte. */
 export function CreditsPage() {
   const navigate = useNavigate()
 
@@ -49,19 +26,29 @@ export function CreditsPage() {
         >
           <ChevronLeft className="size-4" /> Voltar
         </button>
-        <h1 className="mt-5 text-3xl font-bold tracking-tight">Fontes e créditos</h1>
+        <h1 className="mt-5 text-3xl font-bold tracking-tight">Fontes</h1>
 
-        <ul className="mt-6 space-y-2">
+        <ul className="mt-5 divide-y divide-white/12 [text-shadow:0_1px_3px_rgb(0_0_0/0.8)]">
           {SOURCES.map((s) => (
-            <li key={s.title} className="rounded-2xl border border-white/12 bg-abyss/50 px-4 py-3">
-              <p className="text-[11px] font-semibold tracking-wide text-white/55 uppercase">{s.title}</p>
-              <p className="mt-1 text-sm">{s.text}</p>
-              <a href={s.link.href} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block text-sm font-semibold text-swell hover:underline">
-                {s.link.label}
+            <li key={s.href}>
+              <a href={s.href} target="_blank" rel="noopener noreferrer" className="group flex items-center gap-2 py-3 text-sm">
+                <span className="font-bold whitespace-nowrap text-swell group-hover:underline">{s.label}</span>
+                <span className="min-w-0 truncate text-white/60">· {s.text}</span>
+                <ExternalLink className="ml-auto size-3.5 shrink-0 text-white/35" />
               </a>
             </li>
           ))}
         </ul>
+
+        <a
+          href={SUPPORT_WHATSAPP}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-8 flex h-12 items-center justify-center gap-2 rounded-full bg-linear-to-r from-emerald-500 to-green-500 text-[15px] font-extrabold shadow-lg shadow-emerald-500/30 hover:from-emerald-400 hover:to-green-400"
+        >
+          <MessageCircle className="size-5" />
+          Suporte pelo WhatsApp
+        </a>
       </div>
     </main>
   )
