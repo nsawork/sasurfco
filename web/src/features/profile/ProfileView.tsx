@@ -99,12 +99,21 @@ function DesktopLayout(props: LayoutProps) {
         </div>
       }
     >
-      <ProfileAvatar profile={profile} isOwner={isOwner} size={96} neon />
+      <div className="flex items-end justify-between gap-3">
+        <ProfileAvatar profile={profile} isOwner={isOwner} size={96} neon />
+        {isOwner && (
+          <div className="pb-1">
+            <ProfileButtons {...props} />
+          </div>
+        )}
+      </div>
       <Identity profile={profile} isOwner={isOwner} large />
       <Stats stats={data?.stats ?? null} className="mt-6" />
-      <div className="mt-4 flex flex-wrap gap-2 [&>*]:flex-1 [&>*]:justify-center">
-        <ProfileButtons {...props} />
-      </div>
+      {!isOwner && (
+        <div className="mt-4 flex flex-wrap gap-2 [&>*]:flex-1 [&>*]:justify-center">
+          <ProfileButtons {...props} />
+        </div>
+      )}
     </PhotoShell>
   )
 }
@@ -245,15 +254,21 @@ function TabButtons({ tab, onTab, isOwner, data, className = '' }: LayoutProps &
 function ProfileButtons({ profile, isOwner, actions, data, reload }: LayoutProps) {
   if (!isOwner) return <RelationshipButtons username={profile.username} relationship={data?.relationship ?? null} onChanged={reload} />
   return (
-    <>
-      <Link
-        to="/perfil/editar"
-        className="flex items-center gap-1.5 rounded-full bg-linear-to-r from-sky-400 to-sky-500 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-sky-500/25 hover:from-sky-300 hover:to-sky-400"
-      >
-        <PencilLine className="size-4" />
-        Editar perfil
+    <div className="flex flex-col items-end gap-1.5">
+      <div className="flex gap-2">
+        <Link
+          to="/perfil/editar"
+          className="flex items-center gap-1.5 rounded-full bg-linear-to-r from-sky-400 to-sky-500 px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-white shadow-lg shadow-sky-500/25 hover:from-sky-300 hover:to-sky-400"
+        >
+          <PencilLine className="size-3.5" />
+          Editar perfil
+        </Link>
+        {actions}
+      </div>
+      {/* Créditos dos dados e imagens (exigidos pelas licenças) */}
+      <Link to="/creditos" className="px-1 text-[11px] text-white/45 underline-offset-2 hover:text-white/80 hover:underline">
+        Fontes
       </Link>
-      {actions}
-    </>
+    </div>
   )
 }
