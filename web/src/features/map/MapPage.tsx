@@ -63,9 +63,17 @@ export function MapPage() {
   const [pickerOpen, setPickerOpen] = useState(false)
 
   // Previsão: alturas de todos os picos (marcadores e linha do tempo) e detalhes do pico escolhido.
-  const mapForecast = useMapForecast(24)
+  // ?hora=... (vindo do "próximo bom dia" do resumo): a linha do tempo vai até 48 h e abre naquela hora.
+  const targetTime = searchParams.get('hora')
+  const mapForecast = useMapForecast(targetTime ? 48 : 24)
   const spotForecast = useSpotForecast(selected?.slug, 2)
   const [hourIndex, setHourIndex] = useState(0)
+  const [appliedTarget, setAppliedTarget] = useState<string | null>(null)
+  if (targetTime && targetTime !== appliedTarget && mapForecast.status === 'ready') {
+    setAppliedTarget(targetTime)
+    const index = mapForecast.data.timesUtc.findIndex((t) => Date.parse(t) === Date.parse(targetTime))
+    if (index >= 0) setHourIndex(index)
+  }
   const { favorites, canFavorite, toggle: toggleFavorite } = useFavorites()
 
   const containerRef = useRef<HTMLDivElement>(null)

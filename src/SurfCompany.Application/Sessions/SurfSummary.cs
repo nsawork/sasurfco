@@ -199,7 +199,8 @@ public sealed class SurfSummaryService(
     ILogger<SurfSummaryService> logger) : ISurfSummaryService
 {
     private const int NextGoodDaySpots = 3;
-    private const int NextGoodDayDays = 5;
+    // 2 dias: o mesmo alcance da linha do tempo do mapa, para o link abrir o mapa direto naquela hora.
+    private const int NextGoodDayDays = 2;
 
     public async Task<SurfSummaryDto> GetAsync(string username, int? year, CancellationToken cancellationToken)
     {

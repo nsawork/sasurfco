@@ -67,7 +67,7 @@ export function SpotForecastCard(props: Props) {
         {/* Próximas 24 h: tocar ou arrastar escolhe a hora */}
         {times.length > 1 && (
           <div className="min-w-0 lg:flex-1">
-            <p className="mb-1 hidden text-[11px] font-bold tracking-widest text-white/50 uppercase lg:block">Próximas 24 h</p>
+            <p className="mb-1 hidden text-[11px] font-bold tracking-widest text-white/50 uppercase lg:block">Próximas {times.length > 24 ? 48 : 24} h</p>
             <MiniChart heights={heights} times={times} index={hourIndex} onChange={onHourChange} compactOnPhone />
           </div>
         )}
