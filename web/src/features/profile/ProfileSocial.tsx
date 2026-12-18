@@ -1,5 +1,5 @@
 import { Check, Clock, UserPlus, UserRoundCheck, Waves } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type UIEvent } from 'react'
 import { Link } from 'react-router'
 import { Avatar } from '../../components/ui'
 import { ApiError } from '../../lib/api'
@@ -7,12 +7,37 @@ import { useAuth } from '../auth/authContext'
 import { cloudinaryResized, formatScore, timeAgo, type Session } from '../sessions/sessionApi'
 import type { FriendRequest, Relationship } from './useProfileData'
 
-/** Grade com as sessões (foto de capa, pico e nota). */
-export function SessionGrid({ sessions, columns = 3 }: { sessions: Session[]; columns?: 2 | 3 }) {
+/** Lugares tracejados depois das sessões, cada um mais apagado (o "espaço para as próximas"). */
+const PLACEHOLDERS = ['border-white/20 bg-abyss/25', 'border-white/12 bg-abyss/15', 'border-white/8 bg-abyss/10']
+
+/**
+ * Sessões numa fileira que rola para o lado, sem painel em volta: a primeira aparece normal e as
+ * seguintes vão sumindo para a direita (só aparecem rolando). No fim da fileira o sumiço sai.
+ * Sem desfoque (backdrop-blur): desfoque grande aqui fazia o navegador desenhar uma sombra errada
+ * quando o menu de baixo era redesenhado (ao passar o mouse).
+ */
+export function SessionStrip({ sessions }: { sessions: Session[] }) {
+  const [atEnd, setAtEnd] = useState(false)
+  const placeholders = PLACEHOLDERS.slice(0, Math.max(0, 4 - sessions.length))
+
+  function onScroll(event: UIEvent<HTMLDivElement>) {
+    const el = event.currentTarget
+    setAtEnd(el.scrollLeft + el.clientWidth >= el.scrollWidth - 8)
+  }
+
   return (
-    <div className={`grid gap-2 ${columns === 2 ? 'grid-cols-2' : 'grid-cols-3 lg:grid-cols-5'}`}>
+    <div
+      onScroll={onScroll}
+      className={`no-scrollbar -mx-1 flex snap-x snap-mandatory gap-3 overflow-x-auto px-1 pb-1 ${
+        atEnd ? '' : '[mask-image:linear-gradient(90deg,#000_0%,#000_32%,rgb(0_0_0/0.18)_80%,transparent_100%)]'
+      }`}
+    >
       {sessions.map((s) => (
-        <Link key={s.id} to={`/sessoes/${s.id}`} className="group relative aspect-[4/5] overflow-hidden rounded-2xl bg-abyss">
+        <Link
+          key={s.id}
+          to={`/sessoes/${s.id}`}
+          className="group relative aspect-[4/5] w-36 shrink-0 snap-start overflow-hidden rounded-3xl border border-white/15 bg-abyss/55 lg:w-44"
+        >
           {s.photoUrls[0] ? (
             <img src={cloudinaryResized(s.photoUrls[0], 400)} alt={`Sessão em ${s.spot.name}`} loading="lazy" className="size-full object-cover transition group-hover:scale-105" />
           ) : (
@@ -20,19 +45,22 @@ export function SessionGrid({ sessions, columns = 3 }: { sessions: Session[]; co
               <Waves className="size-8 text-sky-300/50" />
             </span>
           )}
-          <span className="absolute inset-x-0 bottom-0 bg-linear-to-t from-abyss/90 to-transparent px-2 pt-6 pb-1.5 text-left">
-            <span className="block truncate text-xs font-bold">{s.spot.name}</span>
-            <span className="block text-[10px] text-white/60">{timeAgo(s.createdAtUtc)}</span>
+          <span className="absolute inset-x-0 bottom-0 bg-linear-to-t from-abyss/90 to-transparent px-3 pt-8 pb-2.5 text-left">
+            <span className="block truncate text-sm font-bold">{s.spot.name}</span>
+            <span className="block text-[11px] text-white/60">{timeAgo(s.createdAtUtc)}</span>
           </span>
           {s.scoreAverage != null && (
-            <span className="absolute top-1.5 right-1.5 rounded-lg border border-sky-400 bg-abyss/85 px-1.5 py-0.5 font-display text-[11px] font-bold text-sky-50 tabular-nums">
+            <span className="absolute top-2 right-2 rounded-lg border border-sky-400 bg-abyss/85 px-1.5 py-0.5 font-display text-xs font-bold text-sky-50 tabular-nums">
               {formatScore(s.scoreAverage)}
             </span>
           )}
           {s.visibility === 'private' && (
-            <span className="absolute top-1.5 left-1.5 rounded-md bg-abyss/85 px-1.5 py-0.5 text-[10px] font-semibold text-amber-200">só eu</span>
+            <span className="absolute top-2 left-2 rounded-md bg-abyss/85 px-1.5 py-0.5 text-[10px] font-semibold text-amber-200">só eu</span>
           )}
         </Link>
+      ))}
+      {placeholders.map((style) => (
+        <div key={style} aria-hidden="true" className={`aspect-[4/5] w-36 shrink-0 rounded-3xl border border-dashed lg:w-44 ${style}`} />
       ))}
     </div>
   )

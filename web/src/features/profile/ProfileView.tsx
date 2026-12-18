@@ -4,7 +4,7 @@ import { Link } from 'react-router'
 import { PhotoShell } from '../../components/PhotoShell'
 import { Avatar } from '../../components/ui'
 import { glass, glassFlat, overlapCover, overlapCoverSecond, ProfileBackdrop, profileGrid } from './ProfileBackdrop'
-import { FriendRequests, RelationshipButtons, SessionGrid, SpotsVisited } from './ProfileSocial'
+import { FriendRequests, RelationshipButtons, SessionStrip, SpotsVisited } from './ProfileSocial'
 import { useProfileData, type UserStats } from './useProfileData'
 
 /** Espelha o ProfileDto da API. */
@@ -71,7 +71,7 @@ function MobileLayout(props: LayoutProps) {
         </div>
         <div className={overlapCoverSecond}>
           <TabButtons {...props} className={`mt-4 rounded-2xl ${glass}`} />
-          <div role="tabpanel" className={`mt-4 rounded-2xl p-3 ${glass}`}>
+          <div role="tabpanel" className={stripOnly(props) ? 'mt-4' : `mt-4 transform-gpu rounded-2xl p-3 ${glass}`}>
             <TabContent {...props} />
           </div>
         </div>
@@ -93,7 +93,7 @@ function DesktopLayout(props: LayoutProps) {
       overPhoto={
         <div>
           <TabButtons {...props} className={`inline-flex w-[30rem] max-w-full rounded-2xl ${card}`} />
-          <div role="tabpanel" className={`no-scrollbar mt-3 max-h-[42vh] overflow-y-auto p-3 ${card}`}>
+          <div role="tabpanel" className={stripOnly(props) ? 'mt-3' : `no-scrollbar mt-3 max-h-[42vh] transform-gpu overflow-y-auto p-3 ${card}`}>
             <TabContent {...props} />
           </div>
         </div>
@@ -110,6 +110,11 @@ function DesktopLayout(props: LayoutProps) {
 }
 
 /** O que aparece dentro da aba escolhida. */
+/** Aba Sessões com sessões: a fileira fica solta, sem painel em volta. */
+function stripOnly({ tab, data }: LayoutProps) {
+  return tab === 'sessoes' && (data?.sessions.length ?? 0) > 0
+}
+
 function TabContent({ tab, isOwner, data, reload }: LayoutProps) {
   if (!data) return <div className="h-32" aria-busy="true" />
 
@@ -124,7 +129,7 @@ function TabContent({ tab, isOwner, data, reload }: LayoutProps) {
     )
   }
   return data.sessions.length ? (
-    <SessionGrid sessions={data.sessions} />
+    <SessionStrip sessions={data.sessions} />
   ) : (
     <Empty icon={Waves} text={isOwner ? 'Você ainda não registrou nenhuma sessão.' : 'Nenhuma sessão publicada ainda.'}>
       {isOwner && (
