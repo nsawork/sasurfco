@@ -85,7 +85,11 @@ public sealed class SurfSpotConfiguration : IEntityTypeConfiguration<SurfSpot>
             Spot("8f6d2a1e-0b1c-4c5e-9a10-000000000017", "Praia do Sonho", "praia-do-sonho", "Itanhaém, SP", "Brasil",
                 -24.19450, -46.79818, null, LitoralSp, facing: 150),
             Spot("8f6d2a1e-0b1c-4c5e-9a10-000000000018", "Boqueirão", "boqueirao", "Praia Grande, SP", "Brasil",
-                -24.01439, -46.41383, null, LitoralSp, facing: 183));
+                -24.01439, -46.41383, null, LitoralSp, facing: 183),
+            Spot("8f6d2a1e-0b1c-4c5e-9a10-000000000019", "Baleia", "baleia", "São Sebastião, SP", "Brasil",
+                -23.77690, -45.67450, null, LitoralSp, facing: 188),
+            Spot("8f6d2a1e-0b1c-4c5e-9a10-00000000001a", "Boracéia", "boraceia", "Bertioga, SP", "Brasil",
+                -23.76011, -45.83750, null, LitoralSp, facing: 175));
     }
 
     private static readonly DateTime Guaruja = new(2026, 12, 18, 0, 0, 0, DateTimeKind.Utc);

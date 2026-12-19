@@ -930,6 +930,30 @@ namespace SurfCompany.Infrastructure.Persistence.Migrations
                             Name = "Boqueirão",
                             Region = "Praia Grande, SP",
                             Slug = "boqueirao"
+                        },
+                        new
+                        {
+                            Id = new Guid("8f6d2a1e-0b1c-4c5e-9a10-000000000019"),
+                            BeachFacingDeg = 188.0,
+                            Country = "Brasil",
+                            CreatedAtUtc = new DateTime(2026, 12, 19, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Latitude = -23.776900000000001,
+                            Longitude = -45.674500000000002,
+                            Name = "Baleia",
+                            Region = "São Sebastião, SP",
+                            Slug = "baleia"
+                        },
+                        new
+                        {
+                            Id = new Guid("8f6d2a1e-0b1c-4c5e-9a10-00000000001a"),
+                            BeachFacingDeg = 175.0,
+                            Country = "Brasil",
+                            CreatedAtUtc = new DateTime(2026, 12, 19, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Latitude = -23.760110000000001,
+                            Longitude = -45.837499999999999,
+                            Name = "Boracéia",
+                            Region = "Bertioga, SP",
+                            Slug = "boraceia"
                         });
                 });
 
