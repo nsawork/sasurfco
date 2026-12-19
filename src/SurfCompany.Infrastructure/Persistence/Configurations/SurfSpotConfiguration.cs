@@ -89,7 +89,16 @@ public sealed class SurfSpotConfiguration : IEntityTypeConfiguration<SurfSpot>
             Spot("8f6d2a1e-0b1c-4c5e-9a10-000000000019", "Baleia", "baleia", "São Sebastião, SP", "Brasil",
                 -23.77690, -45.67450, null, LitoralSp, facing: 188),
             Spot("8f6d2a1e-0b1c-4c5e-9a10-00000000001a", "Boracéia", "boraceia", "Bertioga, SP", "Brasil",
-                -23.76011, -45.83750, null, LitoralSp, facing: 175));
+                -23.76011, -45.83750, null, LitoralSp, facing: 175),
+            // Astúrias: enseada curva entre pedras, a costa e o contorno da areia divergem; ficou a da costa (sudeste),
+            // parecida com as vizinhas Tombo e Pitangueiras. Quebra-Mar (Santos): a areia do José Menino em frente ao
+            // Parque Quebra-Mar. As três usam o ponto de mar aberto ao sul do Guarujá (o mais próximo, conferido na API).
+            Spot("8f6d2a1e-0b1c-4c5e-9a10-00000000001b", "Astúrias", "asturias", "Guarujá, SP", "Brasil",
+                -24.00744, -46.26757, null, LitoralSp, facing: 126),
+            Spot("8f6d2a1e-0b1c-4c5e-9a10-00000000001c", "Enseada", "enseada-guaruja", "Guarujá, SP", "Brasil",
+                -23.98936, -46.22546, null, LitoralSp, facing: 169),
+            Spot("8f6d2a1e-0b1c-4c5e-9a10-00000000001d", "Quebra-Mar", "quebra-mar", "Santos, SP", "Brasil",
+                -23.97120, -46.35000, null, LitoralSp, facing: 177));
     }
 
     private static readonly DateTime Guaruja = new(2026, 12, 18, 0, 0, 0, DateTimeKind.Utc);

@@ -954,6 +954,42 @@ namespace SurfCompany.Infrastructure.Persistence.Migrations
                             Name = "Boracéia",
                             Region = "Bertioga, SP",
                             Slug = "boraceia"
+                        },
+                        new
+                        {
+                            Id = new Guid("8f6d2a1e-0b1c-4c5e-9a10-00000000001b"),
+                            BeachFacingDeg = 126.0,
+                            Country = "Brasil",
+                            CreatedAtUtc = new DateTime(2026, 12, 19, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Latitude = -24.007439999999999,
+                            Longitude = -46.267569999999999,
+                            Name = "Astúrias",
+                            Region = "Guarujá, SP",
+                            Slug = "asturias"
+                        },
+                        new
+                        {
+                            Id = new Guid("8f6d2a1e-0b1c-4c5e-9a10-00000000001c"),
+                            BeachFacingDeg = 169.0,
+                            Country = "Brasil",
+                            CreatedAtUtc = new DateTime(2026, 12, 19, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Latitude = -23.989360000000001,
+                            Longitude = -46.225459999999998,
+                            Name = "Enseada",
+                            Region = "Guarujá, SP",
+                            Slug = "enseada-guaruja"
+                        },
+                        new
+                        {
+                            Id = new Guid("8f6d2a1e-0b1c-4c5e-9a10-00000000001d"),
+                            BeachFacingDeg = 177.0,
+                            Country = "Brasil",
+                            CreatedAtUtc = new DateTime(2026, 12, 19, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Latitude = -23.9712,
+                            Longitude = -46.350000000000001,
+                            Name = "Quebra-Mar",
+                            Region = "Santos, SP",
+                            Slug = "quebra-mar"
                         });
                 });
 
