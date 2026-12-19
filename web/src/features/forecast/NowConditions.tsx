@@ -39,7 +39,7 @@ export function NowConditions({ hour, tide, when, compactOnPhone = false, always
     // Computador: tudo numa linha (ondas, bússola, relógio, textos).
     <div className={cx(`grid items-center ${layout} lg:flex lg:flex-nowrap lg:gap-x-4 lg:border-l lg:border-white/10 lg:pl-6`)}>
       <div className={cx(`whitespace-nowrap lg:col-span-1 lg:w-36 lg:shrink-0 ${c ? '' : 'col-span-3'}`)}>
-        <p className={cx(`${label} font-bold tracking-widest text-white/50 uppercase lg:text-[11px]`)}>Ondas · {when}</p>
+        <p className={cx(`${label} font-bold tracking-widest text-white uppercase lg:text-[11px]`)}>Ondas · {when}</p>
         <p className={cx(`font-display leading-none font-semibold tracking-tight lg:text-5xl ${c ? 'text-[2.6rem]' : 'text-5xl'}`)}>
           {hour ? formatNumber(hour.waveHeightM) : '…'}
           <span className="ml-1 text-lg font-medium text-white/55">m</span>
