@@ -101,7 +101,8 @@ body::-webkit-scrollbar {
   transition: background-color 9999s ease-out;
 }
 
-/* Marcador de pico: círculo de vidro com ondas e o nome ao lado.
+/* Marcador de pico: bolinha escura com a altura e o nome numa etiqueta embaixo.
+   No pico escolhido, um anel-bússola em volta (ver setMarkerDirections em markers.ts).
    Sem "position" aqui: o MapLibre posiciona o marcador com position: absolute. */
 .spot-marker {
   display: block;
@@ -115,67 +116,57 @@ body::-webkit-scrollbar {
 .spot-marker__dot {
   position: relative;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  width: 38px;
-  height: 38px;
+  width: 42px;
+  height: 42px;
   border-radius: 9999px;
-  /* Anel em degradê: o miolo de vidro escuro fica no "padding-box" e o degradê aparece só na borda. */
-  border: 2px solid transparent;
-  background:
-    radial-gradient(circle at 35% 28%, rgb(14 40 64 / 0.9), rgb(4 18 31 / 0.92) 70%) padding-box,
-    conic-gradient(from 210deg, #f0f9ff, #7dd3fc, #0ea5e9, #7dd3fc, #f0f9ff) border-box;
-  box-shadow: 0 0 12px rgb(56 189 248 / 0.7), 0 0 2px rgb(186 230 253 / 0.9), 0 6px 16px rgb(0 0 0 / 0.45);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-  transition: transform 0.25s ease, box-shadow 0.25s ease;
+  background: rgb(4 18 31 / 0.92);
+  border: 1.5px solid rgb(255 255 255 / 0.45);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.55);
+  color: rgb(255 255 255 / 0.85);
+  transition: transform 0.2s ease, border-color 0.2s ease;
 }
-.spot-marker__label {
-  position: absolute;
-  left: calc(100% + 10px);
-  top: 50%;
-  transform: translateY(-50%);
-  white-space: nowrap;
-  /* "Neon fino": fonte Outfit leve, azul-clarinho com brilho, combinando com o anel do marcador.
-     A sombra escura por baixo mantém o nome legível sobre areia e casas. */
-  font-family: var(--font-display);
-  font-size: 17px;
-  font-weight: 300;
-  letter-spacing: 0.01em;
-  color: #e0f2fe;
-  text-shadow:
-    0 1px 2px rgb(0 0 0 / 0.95),
-    0 0 4px rgb(0 0 0 / 0.6),
-    0 0 8px #38bdf8,
-    0 0 20px rgb(14 165 233 / 0.65);
-  opacity: 0.92;
-  transition: font-size 0.25s ease, opacity 0.25s ease;
-}
-/* Altura da onda dentro do anel, na fonte Outfit: azul-clarinho com brilho. */
 .spot-marker__dot.has-value {
   font-family: var(--font-display);
-  font-size: 15px;
-  font-weight: 600;
+  font-size: 16px;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.01em;
   line-height: 1;
-  color: #e0f2fe;
-  text-shadow: 0 0 8px rgb(56 189 248 / 0.95), 0 0 2px rgb(125 211 252 / 0.9), 0 1px 2px rgb(0 0 0 / 0.6);
+  color: #fff;
 }
 .spot-marker:hover .spot-marker__dot {
   transform: scale(1.08);
-  box-shadow: 0 0 18px rgb(56 189 248 / 0.85), 0 0 2px rgb(186 230 253 / 0.9), 0 6px 16px rgb(0 0 0 / 0.45);
+  border-color: rgb(255 255 255 / 0.8);
 }
 .spot-marker.is-selected {
   z-index: 2;
 }
+/* No escolhido o anel em volta já faz a borda. */
 .spot-marker.is-selected .spot-marker__dot {
-  transform: scale(1.15);
-  box-shadow: 0 0 22px rgb(56 189 248 / 0.95), 0 0 3px rgb(186 230 253 / 1), 0 6px 16px rgb(0 0 0 / 0.45);
+  border-color: transparent;
+  transform: none;
+}
+.spot-marker__label {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 6px);
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 3px 10px;
+  border-radius: 9999px;
+  background: rgb(4 18 31 / 0.78);
+  border: 1px solid rgb(255 255 255 / 0.15);
+  transition: top 0.2s ease;
+}
+/* Escolhido: a etiqueta desce para ficar abaixo do anel (e dos chevrons do vento). */
+.spot-marker.is-selected .spot-marker__label {
+  top: calc(100% + 26px);
 }
 
-/* Direções em volta do marcador: linhas = cristas do swell; setas laranja = para onde o vento sopra. */
+/* Anel-bússola atrás da bolinha (só no pico escolhido). */
 .spot-marker__dirs {
   position: absolute;
   left: 50%;
@@ -185,101 +176,26 @@ body::-webkit-scrollbar {
   transform: translate(-50%, -50%);
   overflow: visible;
   pointer-events: none;
-  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.55));
+  filter: drop-shadow(0 2px 6px rgb(0 0 0 / 0.6));
 }
-/* Pico escolhido: uma "onda" de luz sai do anel e some, em loop. */
-.spot-marker.is-selected .spot-marker__dot::after {
-  content: '';
-  position: absolute;
-  inset: -3px;
-  border-radius: 9999px;
-  border: 2px solid rgb(125 211 252 / 0.7);
-  animation: marker-pulse 2.2s ease-out infinite;
-  pointer-events: none;
+/* Arco da ondulação: azul, piscando devagar (acende e apaga um pouco). */
+.swell-arc {
+  filter: drop-shadow(0 0 4px #38bdf8);
+  animation: swell-glow 1.6s ease-in-out infinite;
 }
-@keyframes marker-pulse {
-  from {
-    transform: scale(1);
-    opacity: 0.85;
+@keyframes swell-glow {
+  0%,
+  100% {
+    opacity: 0.45;
   }
-  to {
-    transform: scale(1.7);
-    opacity: 0;
+  50% {
+    opacity: 1;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .spot-marker.is-selected .spot-marker__dot::after {
+  .swell-arc {
     animation: none;
-    opacity: 0;
   }
-}
-.spot-marker.is-selected .spot-marker__label {
-  font-size: 26px;
-  font-weight: 400;
-  opacity: 1;
-  left: calc(100% + 16px);
-}
-/* Animação das direções (só no pico escolhido).
-   Cristas do swell: nascem do lado do mar, andam até o pico e somem (como ondas chegando). */
-.swell-crest {
-  animation: swell-move 2.7s linear infinite;
-}
-@keyframes swell-move {
-  0% {
-    transform: translateY(-12px);
-    opacity: 0;
-  }
-  20% {
-    opacity: 1;
-  }
-  80% {
-    opacity: 0.9;
-  }
-  100% {
-    transform: translateY(10px);
-    opacity: 0;
-  }
-}
-/* Vento: em cada fiapo, um pedaço (55% do caminho) entra pelo começo, corre até o fim e some —
-   como o ar passando. Cinza-claro com sombra escura fina (lê sobre areia e mar) e brilho suave.
-   A duração e o atraso de cada fiapo vêm do JS (dependem da velocidade do vento). */
-.wind-streak {
-  stroke-dasharray: 55 100;
-  filter: drop-shadow(0 0 1.2px rgb(0 0 0 / 0.9)) drop-shadow(0 0 2.5px rgb(0 0 0 / 0.5)) drop-shadow(0 0 7px rgb(255 255 255 / 0.75));
-  animation: wind-flow 1.6s cubic-bezier(0.45, 0, 0.55, 1) infinite;
-}
-@keyframes wind-flow {
-  0% {
-    stroke-dashoffset: 55;
-    opacity: 0;
-  }
-  15% {
-    opacity: 1;
-  }
-  80% {
-    opacity: 0.85;
-  }
-  100% {
-    stroke-dashoffset: -100;
-    opacity: 0;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .swell-crest,
-  .wind-streak {
-    animation: none;
-    stroke-dasharray: none;
-  }
-}
-
-/* Swell ou vento vindo do leste: o nome passa para a esquerda do marcador. */
-.spot-marker.label-left .spot-marker__label {
-  left: auto;
-  right: calc(100% + 10px);
-}
-.spot-marker.label-left.is-selected .spot-marker__label {
-  left: auto;
-  right: calc(100% + 16px);
 }
 
 /* Botão "Picos" do mapa: borda em degradê azul brilhante (mesmo clima do anel dos marcadores e do nome em neon). */

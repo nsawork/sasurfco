@@ -4,7 +4,7 @@ import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import '../../lib/maplibre'
 import { satelliteConfig } from '../../lib/mapConfig'
-import { clearMarkerDirections, createMarkerElement, labelGoesLeft, setMarkerDirections, setMarkerValue } from './markers'
+import { clearMarkerDirections, createMarkerElement, setMarkerDirections, setMarkerValue } from './markers'
 import { useMapForecast, useSpotForecast } from '../forecast/forecastApi'
 import { useFavorites } from '../spots/useFavorites'
 import { useSpots } from '../spots/useSpots'
@@ -136,8 +136,8 @@ export function MapPage() {
     return () => markers.forEach((m) => m.remove())
   }, [spots])
 
-  // Escreve em cada marcador a altura da onda da hora escolhida. As direções do swell e do vento
-  // (animadas) aparecem só no pico escolhido, para o mapa não ficar poluído.
+  // Escreve em cada marcador a altura da onda da hora escolhida. O anel-bússola (ondulação e vento)
+  // aparece só no pico escolhido, para o mapa não ficar poluído.
   useEffect(() => {
     if (mapForecast.status !== 'ready') return
     const bySlug = new Map(mapForecast.data.spots.map((s) => [s.slug, s]))
@@ -151,7 +151,6 @@ export function MapPage() {
 
       if (slug !== selectedSlug) {
         clearMarkerDirections(dirs)
-        el.classList.remove('label-left')
         return
       }
       const directions = {
@@ -160,7 +159,6 @@ export function MapPage() {
         windKmh: forecast?.windSpeedsKmh[hourIndex] ?? null,
       }
       setMarkerDirections(dirs, directions)
-      el.classList.toggle('label-left', labelGoesLeft(directions))
     })
   }, [mapForecast, hourIndex, spots, selectedSlug])
 

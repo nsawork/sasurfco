@@ -55,82 +55,43 @@ export interface MarkerDirections {
   windKmh: number | null
 }
 
+/** Raio do anel-bússola em volta da altura (a bolinha do meio tem 21). */
+const RING_R = 34
+
 /**
- * Desenha em volta do marcador, como nos sites de previsão, com animação leve:
- * - swell: 3 cristas turquesa que vão andando do mar em direção ao pico (o sentido da ondulação);
- * - vento: fiapos de vento cinza correndo para onde o vento sopra (mais rápidos quanto mais forte o vento).
+ * Anel-bússola em volta do pico escolhido:
+ * - um anel fino com 12 marquinhas (como uma bússola);
+ * - um arco azul NO anel, do lado de onde vem a ondulação, piscando devagar;
+ * - dois chevrons cinza (») do lado de onde vem o vento, apontando para o centro.
  *
- * Cada desenho é feito "apontando para cima" e girado com rotate(graus): no SVG, rotate gira no
- * sentido horário, igual à bússola, então rotate(170) põe o "de onde vem" no sul-sudeste.
- * O movimento é feito por CSS num <g> de dentro (o de fora guarda a rotação), ver index.css.
+ * Cada desenho é feito "em cima" (norte) e girado com rotate(graus): no SVG, rotate gira no sentido
+ * horário, igual à bússola, então rotate(170) põe o "de onde vem" no sul-sudeste.
  * Só números entram no SVG (nada vindo de texto de usuário).
  */
 export function setMarkerDirections(svg: SVGSVGElement, { swellFromDeg, windFromDeg, windKmh }: MarkerDirections) {
-  const parts: string[] = []
+  const ticks = Array.from({ length: 12 }, (_, i) => `<line transform="rotate(${i * 30})" x1="0" y1="${-RING_R + 4}" x2="0" y2="${-RING_R}" stroke="rgb(255 255 255 / 0.4)" stroke-width="1"/>`).join('')
+  const parts = [`<circle r="${RING_R}" fill="rgb(4 18 31 / 0.55)" stroke="rgb(255 255 255 / 0.35)" stroke-width="1.5"/>`, ticks]
 
   if (swellFromDeg != null) {
-    // Local: "para cima" (y negativo) = de onde a ondulação vem; as cristas andam para baixo, até perto do anel.
-    const crests = [0, 1, 2]
-      .map((i) => `<g class="swell-crest" style="animation-delay:${(-i * 0.9).toFixed(1)}s">${line(-13, -34, 13, -34, '#67e8f9', 3, 1)}</g>`)
-      .join('')
-    parts.push(`<g transform="rotate(${swellFromDeg.toFixed(0)})">${crests}</g>`)
+    // Arco de 44° centrado no norte (antes de girar): de -22° a +22° no anel.
+    const [x, y] = [Math.sin((22 * Math.PI) / 180) * RING_R, -Math.cos((22 * Math.PI) / 180) * RING_R]
+    parts.push(
+      `<path class="swell-arc" transform="rotate(${swellFromDeg.toFixed(0)})" d="M${(-x).toFixed(1)} ${y.toFixed(1)} A${RING_R} ${RING_R} 0 0 1 ${x.toFixed(1)} ${y.toFixed(1)}" fill="none" stroke="#38bdf8" stroke-width="6" stroke-linecap="round"/>`,
+    )
   }
 
   if (windFromDeg != null) {
-    // Se o vento vem quase do mesmo lado do swell, o vento vai um pouco para o lado para não se sobrepor.
-    const close = swellFromDeg != null && angleDiff(windFromDeg, swellFromDeg) < 50
-    const place = windFromDeg + (close ? 62 : 0)
-    const opacity = windKmh != null && windKmh < 5 ? 0.8 : 1
-    // Velocidade da animação acompanha o vento de verdade: 3 km/h ≈ 2,3 s por passada; 30 km/h ≈ 0,9 s.
-    const duration = Math.min(2.4, Math.max(0.9, 2.4 - (windKmh ?? 8) / 20))
-    // Fiapos de vento (local +y = para onde ele sopra): finos, de tamanhos diferentes, levemente ondulados;
-    // dois terminam num redemoinho, como o desenho clássico do vento. Um pedaço de cada fiapo corre ao longo
-    // do caminho e some (pathLength=100 + stroke-dashoffset no CSS), cada um no seu tempo.
-    const streaks = [
-      { x: -16, y: -18, len: 34, phase: 0, curl: false, width: 2.8 },
-      { x: -7, y: -26, len: 50, phase: 0.55, curl: true, width: 3.4 },
-      { x: 2, y: -20, len: 38, phase: 0.25, curl: false, width: 2.9 },
-      { x: 10, y: -27, len: 48, phase: 0.8, curl: true, width: 3.2 },
-      { x: 18, y: -16, len: 30, phase: 0.4, curl: false, width: 2.6 },
-    ]
-      .map(({ x, y, len, phase, curl, width }) => {
-        const wave = `M${x} ${y} C ${x + 5} ${y + len * 0.3}, ${x - 5} ${y + len * 0.65}, ${x} ${y + len}`
-        const swirl = curl ? ' c 0 6 -7 9 -9 4 c -1.5 -4 3 -6 5 -3' : ''
-        return `<path class="wind-streak" pathLength="100" style="animation-duration:${duration.toFixed(2)}s;animation-delay:${(-phase * duration).toFixed(2)}s" d="${wave}${swirl}" fill="none" stroke="#f1f5f9" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" opacity="${opacity.toFixed(2)}"/>`
-      })
-      .join('')
-    // Leva o grupo até o lugar ("place", a 46 px do pico) e gira os fiapos para o sentido do vento.
-    parts.push(`<g transform="rotate(${place.toFixed(0)}) translate(0 -46) rotate(${(windFromDeg - place).toFixed(0)})">${streaks}</g>`)
+    // Vento fraco (menos de 5 km/h) aparece mais apagado.
+    const opacity = windKmh != null && windKmh < 5 ? 0.6 : 1
+    parts.push(
+      `<path transform="rotate(${windFromDeg.toFixed(0)}) translate(0 ${-RING_R - 9})" d="M-5 -6 L0 -1 L5 -6 M-5 1 L0 6 L5 1" fill="none" stroke="#e2e8f0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" opacity="${opacity}"/>`,
+    )
   }
 
   svg.innerHTML = parts.join('')
 }
 
-/** Apaga as direções (picos que não estão selecionados). */
+/** Apaga o anel (picos que não estão selecionados). */
 export function clearMarkerDirections(svg: SVGSVGElement) {
   svg.innerHTML = ''
-}
-
-/**
- * O nome do pico fica à direita do marcador; se as linhas do swell ou as setas do vento caírem
- * desse lado (vindo do leste), o nome vai para a esquerda para não cobrir nada.
- */
-export function labelGoesLeft({ swellFromDeg, windFromDeg }: MarkerDirections): boolean {
-  const eastSide = (deg: number) => {
-    const d = ((deg % 360) + 360) % 360
-    return d > 25 && d < 155
-  }
-  const windPlace =
-    windFromDeg == null ? null : windFromDeg + (swellFromDeg != null && angleDiff(windFromDeg, swellFromDeg) < 50 ? 62 : 0)
-  return (swellFromDeg != null && eastSide(swellFromDeg)) || (windPlace != null && eastSide(windPlace))
-}
-
-function angleDiff(a: number, b: number) {
-  const d = Math.abs((((a - b) % 360) + 360) % 360)
-  return Math.min(d, 360 - d)
-}
-
-function line(x1: number, y1: number, x2: number, y2: number, color: string, width: number, opacity: number) {
-  const f = (n: number) => n.toFixed(1)
-  return `<line x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}" stroke="${color}" stroke-width="${width}" stroke-linecap="round" opacity="${opacity.toFixed(2)}"/>`
 }
