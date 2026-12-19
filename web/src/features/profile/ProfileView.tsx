@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { PhotoShell } from '../../components/PhotoShell'
 import { Avatar } from '../../components/ui'
+import { NotificationButton } from '../notifications/NotificationButton'
 import { glass, glassFlat, overlapCover, overlapCoverSecond, ProfileBackdrop, profileGrid } from './ProfileBackdrop'
 import { FriendRequests, RelationshipButtons, FavoriteSpots, SessionStrip } from './ProfileSocial'
 import { useProfileData, type UserStats } from './useProfileData'
@@ -38,6 +39,12 @@ export function ProfileView(props: ViewProps) {
 
   return (
     <div className="page-in relative isolate min-h-full overflow-hidden">
+      {/* Avisos: no canto de cima, sobre a foto (só no meu perfil). */}
+      {props.isOwner && (
+        <div className="absolute top-[max(1rem,env(safe-area-inset-top))] right-5 z-30 lg:top-7 lg:right-10">
+          <NotificationButton />
+        </div>
+      )}
       <main className="lg:hidden">
         <MobileLayout {...shared} />
       </main>

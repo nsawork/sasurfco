@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { ApiError } from '../../lib/api'
 import { useAuth } from '../auth/authContext'
+import { NotificationButton } from '../notifications/NotificationButton'
 import { SessionCard } from '../sessions/SessionCard'
 import type { Session, SessionPage } from '../sessions/sessionApi'
 
@@ -38,12 +39,15 @@ export function FeedPage() {
               </button>
             ))}
           </div>
-          <Link
-            to="/sessoes/nova"
-            className="mb-2 flex items-center gap-1.5 rounded-full bg-linear-to-r from-sky-400 to-sky-500 px-3.5 py-1.5 text-sm font-bold shadow-lg shadow-sky-500/25 hover:from-sky-300 hover:to-sky-400"
-          >
-            <Plus className="size-4" /> Sessão
-          </Link>
+          <div className="mb-2 flex items-center gap-2.5">
+            <NotificationButton />
+            <Link
+              to="/sessoes/nova"
+              className="flex items-center gap-1.5 rounded-full bg-linear-to-r from-sky-400 to-sky-500 px-3.5 py-1.5 text-sm font-bold shadow-lg shadow-sky-500/25 hover:from-sky-300 hover:to-sky-400"
+            >
+              <Plus className="size-4" /> Sessão
+            </Link>
+          </div>
         </div>
 
         <div className="mt-5">

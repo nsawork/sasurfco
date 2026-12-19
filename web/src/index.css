@@ -81,6 +81,43 @@ body::-webkit-scrollbar {
     box-shadow: 0 0 30px #38bdf8, inset 0 0 18px rgb(56 189 248 / 0.55);
   }
 }
+/* Botão dos avisos: o mesmo anel do botão do mapa, pequeno e sempre "respirando". */
+.notif-ring {
+  background: var(--color-abyss);
+  color: #7dd3fc;
+  border: 2px solid #38bdf8;
+  animation: nav-breathe 3s ease-in-out infinite;
+}
+.notif-ring:hover {
+  color: #fff;
+}
+/* Com aviso novo, o sino balança de leve de tempos em tempos. */
+.notif-ring.has-new .notif-bell {
+  transform-origin: 50% 15%;
+  animation: bell-swing 2.6s ease-in-out infinite;
+}
+@keyframes bell-swing {
+  0%,
+  60%,
+  100% {
+    rotate: 0deg;
+  }
+  70% {
+    rotate: 14deg;
+  }
+  80% {
+    rotate: -12deg;
+  }
+  90% {
+    rotate: 6deg;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .notif-ring,
+  .notif-ring.has-new .notif-bell {
+    animation: none;
+  }
+}
 /* Ícone do item ativo com um leve brilho azul. */
 .nav-active svg {
   filter: drop-shadow(0 0 6px rgb(56 189 248 / 0.8));

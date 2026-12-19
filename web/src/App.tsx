@@ -12,6 +12,7 @@ import { MapPage } from './features/map/MapPage'
 import { EditProfilePage } from './features/profile/EditProfilePage'
 import { MyProfilePage, PublicProfilePage } from './features/profile/ProfilePages'
 import { MySummaryPage, PublicSummaryPage } from './features/profile/SummaryPage'
+import { NotificationsPage } from './features/notifications/NotificationsPage'
 import { NewSessionPage } from './features/sessions/NewSessionPage'
 import { SessionDetailPage } from './features/sessions/SessionDetailPage'
 import { SpotsPage } from './features/spots/SpotsPage'
@@ -21,7 +22,7 @@ const AUTH_ROUTES = ['/entrar', '/cadastro', '/esqueci-senha', '/redefinir-senha
 
 /** Login, cadastro e perfil usam a foto nítida; o resto, a foto borrada. */
 function backdropMode(pathname: string): BackdropMode {
-  return AUTH_ROUTES.includes(pathname) || pathname.startsWith('/perfil') || pathname.startsWith('/u/') ? 'photo' : 'blur'
+  return AUTH_ROUTES.includes(pathname) || pathname.startsWith('/perfil') || pathname.startsWith('/u/') || pathname === '/notificacoes' ? 'photo' : 'blur'
 }
 
 export default function App() {
@@ -48,6 +49,7 @@ export default function App() {
 
         <Route path="perfil" element={<RequireAuth><MyProfilePage /></RequireAuth>} />
         <Route path="perfil/editar" element={<RequireAuth><EditProfilePage /></RequireAuth>} />
+        <Route path="notificacoes" element={<RequireAuth><NotificationsPage /></RequireAuth>} />
         <Route path="perfil/resumo" element={<RequireAuth><MySummaryPage /></RequireAuth>} />
         <Route path="u/:username" element={<PublicProfilePage />} />
         <Route path="u/:username/resumo" element={<PublicSummaryPage />} />
