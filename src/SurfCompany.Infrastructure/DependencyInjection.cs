@@ -94,5 +94,6 @@ public static class DependencyInjection
 
         services.AddSingleton<TokenService>();
         services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<IAccountDeletionService, AccountDeletionService>();
     }
 }

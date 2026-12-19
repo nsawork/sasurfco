@@ -10,7 +10,7 @@ namespace SurfCompany.API.Controllers;
 
 [ApiController]
 [Route("api/auth")]
-public sealed class AuthController(IAuthService auth, ICurrentUser currentUser) : ControllerBase
+public sealed class AuthController(IAuthService auth, IAccountDeletionService accounts, ICurrentUser currentUser) : ControllerBase
 {
     /// <summary>Cria a conta e já entra. O refresh token vai no cookie HttpOnly.</summary>
     [HttpPost("register")]
@@ -90,6 +90,19 @@ public sealed class AuthController(IAuthService auth, ICurrentUser currentUser) 
     public async Task<IActionResult> ResetPassword(ResetPasswordRequest request, CancellationToken cancellationToken)
     {
         await auth.ResetPasswordAsync(request, cancellationToken);
+        return NoContent();
+    }
+
+    /// <summary>Apaga a minha conta e tudo o que eu criei. Pede a senha de novo. Sem volta.</summary>
+    [Authorize]
+    [HttpDelete("/api/me")]
+    [EnableRateLimiting(RateLimitPolicies.Auth)] // limita tentativas de adivinhar a senha
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> DeleteAccount(DeleteAccountRequest request, CancellationToken cancellationToken)
+    {
+        await accounts.DeleteAsync(currentUser.RequireUserId(), request, cancellationToken);
+        RefreshTokenCookie.Clear(Response);
         return NoContent();
     }
 }

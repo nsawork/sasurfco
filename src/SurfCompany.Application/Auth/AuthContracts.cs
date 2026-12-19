@@ -46,3 +46,12 @@ public interface IAuthService
 
     Task ResetPasswordAsync(ResetPasswordRequest request, CancellationToken cancellationToken);
 }
+
+/// <summary>Para apagar a conta, a senha é pedida de novo.</summary>
+public sealed record DeleteAccountRequest([Required, MaxLength(128)] string Password);
+
+public interface IAccountDeletionService
+{
+    /// <summary>Apaga a conta e tudo o que a pessoa criou (sessões, fotos, comentários, curtidas, notas, seguidores, avisos).</summary>
+    Task DeleteAsync(Guid userId, DeleteAccountRequest request, CancellationToken cancellationToken);
+}
