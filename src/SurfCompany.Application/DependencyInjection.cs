@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using SurfCompany.Application.Forecasts;
+using SurfCompany.Application.Notifications;
 using SurfCompany.Application.Profiles;
 using SurfCompany.Application.Sessions;
 using SurfCompany.Application.Social;
@@ -19,6 +20,7 @@ public static class DependencyInjection
         services.AddForecastsModule();
         services.AddSessionsModule();
         services.AddSocialModule();
+        services.AddNotificationsModule();
         return services;
     }
 }

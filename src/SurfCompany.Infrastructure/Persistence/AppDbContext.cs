@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using SurfCompany.Application.Common.Interfaces;
 using SurfCompany.Domain.Forecasts;
+using SurfCompany.Domain.Notifications;
 using SurfCompany.Domain.Sessions;
 using SurfCompany.Domain.Social;
 using SurfCompany.Domain.Spots;
@@ -31,6 +32,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<ContentReport> ContentReports => Set<ContentReport>();
     public DbSet<Follow> Follows => Set<Follow>();
     public DbSet<Friendship> Friendships => Set<Friendship>();
+    public DbSet<Notification> Notifications => Set<Notification>();
 
     /// <summary>
     /// Todas as datas são guardadas em UTC. Ao ler, o banco não sabe o fuso; aqui elas voltam marcadas como UTC,

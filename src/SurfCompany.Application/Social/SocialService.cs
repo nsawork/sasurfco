@@ -2,7 +2,9 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SurfCompany.Application.Common.Exceptions;
 using SurfCompany.Application.Common.Interfaces;
+using SurfCompany.Application.Notifications;
 using SurfCompany.Application.Sessions;
+using SurfCompany.Domain.Notifications;
 using SurfCompany.Domain.Social;
 
 namespace SurfCompany.Application.Social;
@@ -25,6 +27,7 @@ public sealed class SocialService(IAppDbContext db, ICurrentUser currentUser, Ti
         if (!await db.Follows.AnyAsync(f => f.FollowerId == me && f.FolloweeId == target, cancellationToken))
         {
             db.Follows.Add(new Follow(me, target)); // seguir a si mesmo é recusado aqui (regra da entidade)
+            await db.NotifyAsync(target, me, NotificationType.NewFollower, clock.GetUtcNow().UtcDateTime, cancellationToken);
             await SaveIgnoringDuplicateAsync(cancellationToken);
         }
         return await RelationshipAsync(me, target, cancellationToken);
@@ -34,6 +37,7 @@ public sealed class SocialService(IAppDbContext db, ICurrentUser currentUser, Ti
     {
         var (me, target) = await ResolveAsync(username, cancellationToken);
         await db.Follows.Where(f => f.FollowerId == me && f.FolloweeId == target).ExecuteDeleteAsync(cancellationToken);
+        await db.RemoveNotificationsAsync(me, NotificationType.NewFollower, cancellationToken, recipientId: target);
         return await RelationshipAsync(me, target, cancellationToken);
     }
 
@@ -48,7 +52,10 @@ public sealed class SocialService(IAppDbContext db, ICurrentUser currentUser, Ti
         var now = clock.GetUtcNow().UtcDateTime;
 
         if (existing is null)
+        {
             db.Friendships.Add(new Friendship(me, target, now));
+            await db.NotifyAsync(target, me, NotificationType.FriendRequest, now, cancellationToken);
+        }
         else if (existing.Status == FriendshipStatus.Pending && existing.AddresseeId == me)
             await AcceptAsync(existing, me, now, cancellationToken);
 
@@ -63,6 +70,9 @@ public sealed class SocialService(IAppDbContext db, ICurrentUser currentUser, Ti
         await db.Friendships
             .Where(f => (f.RequesterId == me && f.AddresseeId == target) || (f.RequesterId == target && f.AddresseeId == me))
             .ExecuteDeleteAsync(cancellationToken);
+        // O pedido some dos avisos dos dois lados (cancelado ou recusado).
+        await db.RemoveNotificationsAsync(me, NotificationType.FriendRequest, cancellationToken, recipientId: target);
+        await db.RemoveNotificationsAsync(target, NotificationType.FriendRequest, cancellationToken, recipientId: me);
         return await RelationshipAsync(me, target, cancellationToken);
     }
 
@@ -93,13 +103,19 @@ public sealed class SocialService(IAppDbContext db, ICurrentUser currentUser, Ti
         var request = await FindRequestToMeAsync(requestId, me, cancellationToken);
         if (request.Status != FriendshipStatus.Pending) throw new ConflictException("Esse pedido já foi aceito.");
         db.Friendships.Remove(request);
+        await db.RemoveNotificationsAsync(request.RequesterId, NotificationType.FriendRequest, cancellationToken, recipientId: me);
         await db.SaveChangesAsync(cancellationToken);
     }
 
-    /// <summary>Aceita e garante que os dois se sigam (cria só o que faltar).</summary>
+    /// <summary>
+    /// Aceita e garante que os dois se sigam (cria só o que faltar). Quem pediu recebe "aceitou seu pedido";
+    /// o aviso do pedido sai da minha lista (já foi respondido). Os "seguir" criados aqui não geram aviso de seguidor.
+    /// </summary>
     private async Task AcceptAsync(Friendship friendship, Guid me, DateTime now, CancellationToken cancellationToken)
     {
         friendship.Accept(me, now);
+        await db.NotifyAsync(friendship.RequesterId, me, NotificationType.FriendAccepted, now, cancellationToken);
+        await db.RemoveNotificationsAsync(friendship.RequesterId, NotificationType.FriendRequest, cancellationToken, recipientId: me);
         await EnsureFollowAsync(friendship.RequesterId, friendship.AddresseeId, cancellationToken);
         await EnsureFollowAsync(friendship.AddresseeId, friendship.RequesterId, cancellationToken);
     }

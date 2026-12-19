@@ -1,8 +1,10 @@
 using Microsoft.EntityFrameworkCore;
 using SurfCompany.Application.Common.Exceptions;
 using SurfCompany.Application.Common.Interfaces;
+using SurfCompany.Application.Notifications;
 using SurfCompany.Application.Sessions;
 using SurfCompany.Domain.Common;
+using SurfCompany.Domain.Notifications;
 using SurfCompany.Domain.Sessions;
 
 namespace SurfCompany.Application.Social;
@@ -18,10 +20,11 @@ public sealed class InteractionService(IAppDbContext db, ICurrentUser currentUse
     public async Task LikeAsync(Guid sessionId, CancellationToken cancellationToken)
     {
         var me = currentUser.RequireUserId();
-        await EnsureVisibleAsync(sessionId, me, cancellationToken);
+        var ownerId = await EnsureVisibleAsync(sessionId, me, cancellationToken);
         if (await db.SessionLikes.AnyAsync(l => l.SessionId == sessionId && l.UserId == me, cancellationToken)) return;
 
         db.SessionLikes.Add(new SessionLike(sessionId, me));
+        await db.NotifyAsync(ownerId, me, NotificationType.SessionLiked, Now, cancellationToken, sessionId);
         await SaveIgnoringDuplicateAsync(cancellationToken); // dois cliques ao mesmo tempo = continua 1 curtida
     }
 
@@ -29,6 +32,7 @@ public sealed class InteractionService(IAppDbContext db, ICurrentUser currentUse
     {
         var me = currentUser.RequireUserId();
         await db.SessionLikes.Where(l => l.SessionId == sessionId && l.UserId == me).ExecuteDeleteAsync(cancellationToken);
+        await db.RemoveNotificationsAsync(me, NotificationType.SessionLiked, cancellationToken, sessionId);
     }
 
     public async Task<IReadOnlyList<CommentDto>> ListCommentsAsync(Guid sessionId, CancellationToken cancellationToken)
@@ -44,17 +48,25 @@ public sealed class InteractionService(IAppDbContext db, ICurrentUser currentUse
         var ownerId = await EnsureVisibleAsync(sessionId, me, cancellationToken);
 
         Guid? parentId = null;
+        Guid? repliedTo = null; // autor do comentário respondido
         if (request.ParentId is { } replyTo)
         {
             // Resposta: o comentário respondido tem que ser desta sessão. Responder uma resposta = responder o de cima.
             var parent = await db.SessionComments.Where(c => c.Id == replyTo && c.SessionId == sessionId)
-                .Select(c => new { c.Id, c.ParentCommentId }).SingleOrDefaultAsync(cancellationToken)
+                .Select(c => new { c.Id, c.ParentCommentId, c.UserId }).SingleOrDefaultAsync(cancellationToken)
                 ?? throw new NotFoundException("Comentário", replyTo);
             parentId = parent.ParentCommentId ?? parent.Id;
+            repliedTo = parent.UserId;
         }
 
         var comment = new SessionComment(sessionId, me, request.Text, Now, parentId);
         db.SessionComments.Add(comment);
+        // Quem foi respondido recebe "respondeu seu comentário"; o dono da sessão recebe "comentou"
+        // (uma vez só, se o respondido for o próprio dono).
+        if (repliedTo is { } replied && replied != me)
+            db.Notifications.Add(Notification.Social(replied, me, NotificationType.CommentReplied, Now, sessionId, comment.Id));
+        if (ownerId != me && ownerId != repliedTo)
+            db.Notifications.Add(Notification.Social(ownerId, me, NotificationType.SessionCommented, Now, sessionId, comment.Id));
         if (request.Score is { } score) await UpsertScoreAsync(sessionId, ownerId, me, score, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
 
@@ -84,7 +96,10 @@ public sealed class InteractionService(IAppDbContext db, ICurrentUser currentUse
         var sessionOwner = await db.SurfSessions.Where(s => s.Id == comment.SessionId).Select(s => s.UserId).SingleAsync(cancellationToken);
         if (!comment.IsOwnedBy(me) && sessionOwner != me) throw new ForbiddenException("Você não pode apagar este comentário.");
 
-        // As respostas saem junto (as curtidas dos comentários saem em cascata no banco).
+        // As respostas saem junto (as curtidas dos comentários saem em cascata no banco), e os avisos de todos eles.
+        await db.Notifications.Where(n => n.CommentId == commentId
+                || db.SessionComments.Any(c => c.ParentCommentId == commentId && c.Id == n.CommentId))
+            .ExecuteDeleteAsync(cancellationToken);
         await db.SessionComments.Where(c => c.ParentCommentId == commentId).ExecuteDeleteAsync(cancellationToken);
         db.SessionComments.Remove(comment);
         await db.SaveChangesAsync(cancellationToken);
@@ -93,10 +108,11 @@ public sealed class InteractionService(IAppDbContext db, ICurrentUser currentUse
     public async Task LikeCommentAsync(Guid commentId, CancellationToken cancellationToken)
     {
         var me = currentUser.RequireUserId();
-        await EnsureCommentVisibleAsync(commentId, me, cancellationToken);
+        var (sessionId, authorId) = await EnsureCommentVisibleAsync(commentId, me, cancellationToken);
         if (await db.CommentLikes.AnyAsync(l => l.CommentId == commentId && l.UserId == me, cancellationToken)) return;
 
         db.CommentLikes.Add(new CommentLike(commentId, me));
+        await db.NotifyAsync(authorId, me, NotificationType.CommentLiked, Now, cancellationToken, sessionId, commentId);
         await SaveIgnoringDuplicateAsync(cancellationToken); // dois cliques ao mesmo tempo = continua 1 curtida
     }
 
@@ -104,6 +120,7 @@ public sealed class InteractionService(IAppDbContext db, ICurrentUser currentUse
     {
         var me = currentUser.RequireUserId();
         await db.CommentLikes.Where(l => l.CommentId == commentId && l.UserId == me).ExecuteDeleteAsync(cancellationToken);
+        await db.RemoveNotificationsAsync(me, NotificationType.CommentLiked, cancellationToken, commentId: commentId);
     }
 
     public async Task<ScoreSummaryDto> SetScoreAsync(Guid sessionId, decimal score, CancellationToken cancellationToken)
@@ -119,6 +136,7 @@ public sealed class InteractionService(IAppDbContext db, ICurrentUser currentUse
     {
         var me = currentUser.RequireUserId();
         await db.SessionScores.Where(s => s.SessionId == sessionId && s.UserId == me).ExecuteDeleteAsync(cancellationToken);
+        await db.RemoveNotificationsAsync(me, NotificationType.SessionScored, cancellationToken, sessionId);
         return await SummaryAsync(sessionId, me, cancellationToken);
     }
 
@@ -145,12 +163,13 @@ public sealed class InteractionService(IAppDbContext db, ICurrentUser currentUse
         await db.SurfSessions.Where(s => s.Id == sessionId).VisibleTo(viewer).Select(s => (Guid?)s.UserId).SingleOrDefaultAsync(cancellationToken)
             ?? throw new NotFoundException("Sessão", sessionId);
 
-    /// <summary>O comentário existe e a sessão dele é visível para quem pede? (senão 404)</summary>
-    private async Task EnsureCommentVisibleAsync(Guid commentId, Guid viewer, CancellationToken cancellationToken)
+    /// <summary>O comentário existe e a sessão dele é visível para quem pede? (senão 404) Devolve a sessão e o autor.</summary>
+    private async Task<(Guid SessionId, Guid AuthorId)> EnsureCommentVisibleAsync(Guid commentId, Guid viewer, CancellationToken cancellationToken)
     {
-        var sessionId = await db.SessionComments.Where(c => c.Id == commentId).Select(c => (Guid?)c.SessionId).SingleOrDefaultAsync(cancellationToken)
+        var comment = await db.SessionComments.Where(c => c.Id == commentId).Select(c => new { c.SessionId, c.UserId }).SingleOrDefaultAsync(cancellationToken)
             ?? throw new NotFoundException("Comentário", commentId);
-        await EnsureVisibleAsync(sessionId, viewer, cancellationToken);
+        await EnsureVisibleAsync(comment.SessionId, viewer, cancellationToken);
+        return (comment.SessionId, comment.UserId);
     }
 
     private async Task UpsertScoreAsync(Guid sessionId, Guid ownerId, Guid me, decimal score, CancellationToken cancellationToken)
@@ -159,6 +178,7 @@ public sealed class InteractionService(IAppDbContext db, ICurrentUser currentUse
         var existing = await db.SessionScores.SingleOrDefaultAsync(s => s.SessionId == sessionId && s.UserId == me, cancellationToken);
         if (existing is null) db.SessionScores.Add(new SessionScore(sessionId, me, score));
         else existing.Change(score, Now);
+        await db.NotifyScoreAsync(ownerId, me, sessionId, score, Now, cancellationToken);
     }
 
     private async Task<ScoreSummaryDto> SummaryAsync(Guid sessionId, Guid me, CancellationToken cancellationToken)

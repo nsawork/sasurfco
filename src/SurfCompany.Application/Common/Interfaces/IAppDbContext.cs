@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SurfCompany.Domain.Forecasts;
+using SurfCompany.Domain.Notifications;
 using SurfCompany.Domain.Sessions;
 using SurfCompany.Domain.Social;
 using SurfCompany.Domain.Spots;
@@ -27,6 +28,7 @@ public interface IAppDbContext
     DbSet<ContentReport> ContentReports { get; }
     DbSet<Follow> Follows { get; }
     DbSet<Friendship> Friendships { get; }
+    DbSet<Notification> Notifications { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

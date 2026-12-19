@@ -10,6 +10,7 @@ using SurfCompany.Application.Forecasts;
 using SurfCompany.Infrastructure.Email;
 using SurfCompany.Infrastructure.Forecasts;
 using SurfCompany.Infrastructure.Identity;
+using SurfCompany.Infrastructure.Notifications;
 using SurfCompany.Infrastructure.Persistence;
 using SurfCompany.Infrastructure.Storage;
 
@@ -47,6 +48,10 @@ public static class DependencyInjection
             services.AddSingleton<IEmailSender, DevelopmentEmailSender>();
         else
             services.AddSingleton<IEmailSender, UnconfiguredEmailSender>();
+
+        // Alerta do mar diário (desligado nos testes com SeaAlerts:Enabled=false).
+        if (configuration.GetValue("SeaAlerts:Enabled", true))
+            services.AddHostedService<SeaAlertWorker>();
 
         return services;
     }
