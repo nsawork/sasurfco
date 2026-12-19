@@ -56,10 +56,40 @@ public sealed class SurfSpotConfiguration : IEntityTypeConfiguration<SurfSpot>
             Spot("8f6d2a1e-0b1c-4c5e-9a10-00000000000c", "Praia Branca", "praia-branca", "Guarujá, SP", "Brasil",
                 -23.8667973, -46.1337548, null, Guaruja, forecastLat: -24, forecastLon: -46, facing: 124),
             Spot("8f6d2a1e-0b1c-4c5e-9a10-00000000000d", "Iporanga", "iporanga", "Guarujá, SP", "Brasil",
-                -23.9026193, -46.1523427, null, Guaruja, forecastLat: -24, forecastLon: -46, facing: 80));
+                -23.9026193, -46.1523427, null, Guaruja, forecastLat: -24, forecastLon: -46, facing: 80),
+
+            // Litoral norte e sul de SP (2026-12-19). Mesmo método do Guarujá: centro da areia no OpenStreetMap
+            // (natural=beach, via Overpass) e facing = ESTIMATIVA pela linha da costa do OSM (mar à direita do traçado).
+            // Nas enseadas entre pedras (Camburi, Paúba, as Vermelhas e o Sonho) a costa fica ambígua; ali valeu o eixo
+            // do contorno da areia. Todas caem perto de um ponto de mar do modelo de ondas (conferido na API);
+            // a Enseada de Bertioga, virada para leste, usa o ponto de mar aberto a leste (24°S 46°O), como o Guarujá.
+            // Praia Grande (cidade): o trecho do Boqueirão, o central.
+            Spot("8f6d2a1e-0b1c-4c5e-9a10-00000000000e", "Juquehy", "juquehy", "São Sebastião, SP", "Brasil",
+                -23.76927, -45.73839, null, LitoralSp, facing: 185),
+            Spot("8f6d2a1e-0b1c-4c5e-9a10-00000000000f", "Camburi", "camburi", "São Sebastião, SP", "Brasil",
+                -23.77803, -45.65280, null, LitoralSp, facing: 170),
+            Spot("8f6d2a1e-0b1c-4c5e-9a10-000000000010", "Paúba", "pauba", "São Sebastião, SP", "Brasil",
+                -23.80280, -45.55267, null, LitoralSp, facing: 245),
+            Spot("8f6d2a1e-0b1c-4c5e-9a10-000000000011", "Enseada", "enseada-bertioga", "Bertioga, SP", "Brasil",
+                -23.84686, -46.12908, null, LitoralSp, forecastLat: -24, forecastLon: -46, facing: 121),
+            Spot("8f6d2a1e-0b1c-4c5e-9a10-000000000012", "Riviera", "riviera", "Bertioga, SP", "Brasil",
+                -23.80900, -46.01994, null, LitoralSp, facing: 156),
+            Spot("8f6d2a1e-0b1c-4c5e-9a10-000000000013", "Itaguaré", "itaguare", "Bertioga, SP", "Brasil",
+                -23.78920, -45.98309, null, LitoralSp, facing: 153),
+            Spot("8f6d2a1e-0b1c-4c5e-9a10-000000000014", "Vermelha do Norte", "vermelha-do-norte", "Ubatuba, SP", "Brasil",
+                -23.41739, -45.03538, null, LitoralSp, facing: 140),
+            Spot("8f6d2a1e-0b1c-4c5e-9a10-000000000015", "Vermelha do Centro", "vermelha-do-centro", "Ubatuba, SP", "Brasil",
+                -23.46353, -45.04914, null, LitoralSp, facing: 137),
+            Spot("8f6d2a1e-0b1c-4c5e-9a10-000000000016", "Praia Grande", "praia-grande-ubatuba", "Ubatuba, SP", "Brasil",
+                -23.47266, -45.06565, null, LitoralSp, facing: 136),
+            Spot("8f6d2a1e-0b1c-4c5e-9a10-000000000017", "Praia do Sonho", "praia-do-sonho", "Itanhaém, SP", "Brasil",
+                -24.19450, -46.79818, null, LitoralSp, facing: 150),
+            Spot("8f6d2a1e-0b1c-4c5e-9a10-000000000018", "Boqueirão", "boqueirao", "Praia Grande, SP", "Brasil",
+                -24.01439, -46.41383, null, LitoralSp, facing: 183));
     }
 
     private static readonly DateTime Guaruja = new(2026, 12, 18, 0, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime LitoralSp = new(2026, 12, 19, 0, 0, 0, DateTimeKind.Utc);
 
     // HasData exige valores fixos (Id e data), senão cada migration geraria dados diferentes.
     private static object Spot(string id, string name, string slug, string region, string country,

@@ -796,6 +796,140 @@ namespace SurfCompany.Infrastructure.Persistence.Migrations
                             Name = "Iporanga",
                             Region = "Guarujá, SP",
                             Slug = "iporanga"
+                        },
+                        new
+                        {
+                            Id = new Guid("8f6d2a1e-0b1c-4c5e-9a10-00000000000e"),
+                            BeachFacingDeg = 185.0,
+                            Country = "Brasil",
+                            CreatedAtUtc = new DateTime(2026, 12, 19, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Latitude = -23.769269999999999,
+                            Longitude = -45.738390000000003,
+                            Name = "Juquehy",
+                            Region = "São Sebastião, SP",
+                            Slug = "juquehy"
+                        },
+                        new
+                        {
+                            Id = new Guid("8f6d2a1e-0b1c-4c5e-9a10-00000000000f"),
+                            BeachFacingDeg = 170.0,
+                            Country = "Brasil",
+                            CreatedAtUtc = new DateTime(2026, 12, 19, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Latitude = -23.778030000000001,
+                            Longitude = -45.652799999999999,
+                            Name = "Camburi",
+                            Region = "São Sebastião, SP",
+                            Slug = "camburi"
+                        },
+                        new
+                        {
+                            Id = new Guid("8f6d2a1e-0b1c-4c5e-9a10-000000000010"),
+                            BeachFacingDeg = 245.0,
+                            Country = "Brasil",
+                            CreatedAtUtc = new DateTime(2026, 12, 19, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Latitude = -23.802800000000001,
+                            Longitude = -45.552669999999999,
+                            Name = "Paúba",
+                            Region = "São Sebastião, SP",
+                            Slug = "pauba"
+                        },
+                        new
+                        {
+                            Id = new Guid("8f6d2a1e-0b1c-4c5e-9a10-000000000011"),
+                            BeachFacingDeg = 121.0,
+                            Country = "Brasil",
+                            CreatedAtUtc = new DateTime(2026, 12, 19, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ForecastLatitude = -24.0,
+                            ForecastLongitude = -46.0,
+                            Latitude = -23.84686,
+                            Longitude = -46.129080000000002,
+                            Name = "Enseada",
+                            Region = "Bertioga, SP",
+                            Slug = "enseada-bertioga"
+                        },
+                        new
+                        {
+                            Id = new Guid("8f6d2a1e-0b1c-4c5e-9a10-000000000012"),
+                            BeachFacingDeg = 156.0,
+                            Country = "Brasil",
+                            CreatedAtUtc = new DateTime(2026, 12, 19, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Latitude = -23.809000000000001,
+                            Longitude = -46.019939999999998,
+                            Name = "Riviera",
+                            Region = "Bertioga, SP",
+                            Slug = "riviera"
+                        },
+                        new
+                        {
+                            Id = new Guid("8f6d2a1e-0b1c-4c5e-9a10-000000000013"),
+                            BeachFacingDeg = 153.0,
+                            Country = "Brasil",
+                            CreatedAtUtc = new DateTime(2026, 12, 19, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Latitude = -23.789200000000001,
+                            Longitude = -45.983089999999997,
+                            Name = "Itaguaré",
+                            Region = "Bertioga, SP",
+                            Slug = "itaguare"
+                        },
+                        new
+                        {
+                            Id = new Guid("8f6d2a1e-0b1c-4c5e-9a10-000000000014"),
+                            BeachFacingDeg = 140.0,
+                            Country = "Brasil",
+                            CreatedAtUtc = new DateTime(2026, 12, 19, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Latitude = -23.417390000000001,
+                            Longitude = -45.035380000000004,
+                            Name = "Vermelha do Norte",
+                            Region = "Ubatuba, SP",
+                            Slug = "vermelha-do-norte"
+                        },
+                        new
+                        {
+                            Id = new Guid("8f6d2a1e-0b1c-4c5e-9a10-000000000015"),
+                            BeachFacingDeg = 137.0,
+                            Country = "Brasil",
+                            CreatedAtUtc = new DateTime(2026, 12, 19, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Latitude = -23.463529999999999,
+                            Longitude = -45.049140000000001,
+                            Name = "Vermelha do Centro",
+                            Region = "Ubatuba, SP",
+                            Slug = "vermelha-do-centro"
+                        },
+                        new
+                        {
+                            Id = new Guid("8f6d2a1e-0b1c-4c5e-9a10-000000000016"),
+                            BeachFacingDeg = 136.0,
+                            Country = "Brasil",
+                            CreatedAtUtc = new DateTime(2026, 12, 19, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Latitude = -23.472660000000001,
+                            Longitude = -45.065649999999998,
+                            Name = "Praia Grande",
+                            Region = "Ubatuba, SP",
+                            Slug = "praia-grande-ubatuba"
+                        },
+                        new
+                        {
+                            Id = new Guid("8f6d2a1e-0b1c-4c5e-9a10-000000000017"),
+                            BeachFacingDeg = 150.0,
+                            Country = "Brasil",
+                            CreatedAtUtc = new DateTime(2026, 12, 19, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Latitude = -24.194500000000001,
+                            Longitude = -46.798180000000002,
+                            Name = "Praia do Sonho",
+                            Region = "Itanhaém, SP",
+                            Slug = "praia-do-sonho"
+                        },
+                        new
+                        {
+                            Id = new Guid("8f6d2a1e-0b1c-4c5e-9a10-000000000018"),
+                            BeachFacingDeg = 183.0,
+                            Country = "Brasil",
+                            CreatedAtUtc = new DateTime(2026, 12, 19, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Latitude = -24.014389999999999,
+                            Longitude = -46.413829999999997,
+                            Name = "Boqueirão",
+                            Region = "Praia Grande, SP",
+                            Slug = "boqueirao"
                         });
                 });
 
