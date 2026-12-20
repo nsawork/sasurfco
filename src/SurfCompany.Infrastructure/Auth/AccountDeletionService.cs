@@ -20,6 +20,11 @@ public sealed class AccountDeletionService(
     IImageStorage imageStorage,
     ILogger<AccountDeletionService> logger) : IAccountDeletionService
 {
+    public async Task<AccountDataDto> GetSummaryAsync(Guid userId, CancellationToken cancellationToken) => new(
+        await db.SurfSessions.CountAsync(s => s.UserId == userId, cancellationToken),
+        await db.SessionPhotos.CountAsync(p => db.SurfSessions.Any(s => s.Id == p.SessionId && s.UserId == userId), cancellationToken),
+        await db.SessionComments.CountAsync(c => c.UserId == userId, cancellationToken));
+
     public async Task DeleteAsync(Guid userId, DeleteAccountRequest request, CancellationToken cancellationToken)
     {
         var user = await users.FindByIdAsync(userId.ToString()) ?? throw new NotFoundException("Conta", userId);

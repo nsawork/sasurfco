@@ -74,6 +74,8 @@ public sealed class AccountDeletionTests(ApiFactory factory) : IClassFixture<Api
         await stays.PutAsync($"/api/users/{goneUser.Username}/follow", null);
         await gone.PostAsync($"/api/users/{staysUser.Username}/friend-request", null);
         await gone.PutAsync("/api/me/favorites/maresias", null);
+        var summary = await gone.GetFromJsonAsync<AccountDataDto>("/api/me/data-summary", ApiJson.Options);
+        Assert.Equal(new AccountDataDto(1, 1, 1), summary); // 1 sessão, 1 foto, 1 comentário
         var photoId = goneSession.PhotoUrls.Single().Replace("https://imagens.teste/", "").Replace(".jpg", "");
 
         var response = await DeleteAccountAsync(gone, goneUser.Password);

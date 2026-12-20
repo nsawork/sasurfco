@@ -54,8 +54,10 @@ public sealed class FakeForecastProvider(TimeProvider clock) : IForecastProvider
         if (Fail) throw new HttpRequestException("Provedor de teste fora do ar.");
 
         var now = clock.GetUtcNow().UtcDateTime;
-        var start = new DateTime(now.Year, now.Month, now.Day, 0, 0, 0, DateTimeKind.Utc);
-        IReadOnlyList<ForecastHourData> hours = Enumerable.Range(0, days * 24)
+        // Como a Open-Meteo (past_days=1): começa no dia anterior, então uma sessão de "2 horas atrás" logo depois da
+        // meia-noite UTC (21h–23h em Brasília) ainda encontra a previsão daquela hora.
+        var start = new DateTime(now.Year, now.Month, now.Day, 0, 0, 0, DateTimeKind.Utc).AddDays(-1);
+        IReadOnlyList<ForecastHourData> hours = Enumerable.Range(0, (days + 1) * 24)
             .Select(h => new ForecastHourData(start.AddHours(h), new ForecastValues(
                 WaveHeightM: 1.2, WavePeriodS: 10, WaveDirectionDeg: 170,
                 SwellHeightM: 0.9, SwellPeriodS: 11, SwellDirectionDeg: 165,

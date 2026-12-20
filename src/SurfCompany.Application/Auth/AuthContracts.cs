@@ -50,8 +50,13 @@ public interface IAuthService
 /// <summary>Para apagar a conta, a senha é pedida de novo.</summary>
 public sealed record DeleteAccountRequest([Required, MaxLength(128)] string Password);
 
+/// <summary>O que some se a pessoa apagar a conta (mostrado antes de confirmar).</summary>
+public sealed record AccountDataDto(int Sessions, int Photos, int Comments);
+
 public interface IAccountDeletionService
 {
+    Task<AccountDataDto> GetSummaryAsync(Guid userId, CancellationToken cancellationToken);
+
     /// <summary>Apaga a conta e tudo o que a pessoa criou (sessões, fotos, comentários, curtidas, notas, seguidores, avisos).</summary>
     Task DeleteAsync(Guid userId, DeleteAccountRequest request, CancellationToken cancellationToken);
 }

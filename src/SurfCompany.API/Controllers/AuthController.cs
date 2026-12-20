@@ -93,6 +93,13 @@ public sealed class AuthController(IAuthService auth, IAccountDeletionService ac
         return NoContent();
     }
 
+    /// <summary>Quantas sessões, fotos e comentários eu tenho (mostrado antes de apagar a conta).</summary>
+    [Authorize]
+    [HttpGet("/api/me/data-summary")]
+    [ProducesResponseType<AccountDataDto>(StatusCodes.Status200OK)]
+    public Task<AccountDataDto> DataSummary(CancellationToken cancellationToken) =>
+        accounts.GetSummaryAsync(currentUser.RequireUserId(), cancellationToken);
+
     /// <summary>Apaga a minha conta e tudo o que eu criei. Pede a senha de novo. Sem volta.</summary>
     [Authorize]
     [HttpDelete("/api/me")]

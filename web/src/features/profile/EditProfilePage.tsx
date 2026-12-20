@@ -5,6 +5,7 @@ import { Avatar, Button, FormAlert, TextArea, TextField } from '../../components
 import { ApiError } from '../../lib/api'
 import { useAuth } from '../auth/authContext'
 import { PhotoShell } from '../../components/PhotoShell'
+import { DeleteAccountSheet } from './DeleteAccountSheet'
 import type { Profile } from './ProfileView'
 
 const MAX_AVATAR_BYTES = 5 * 1024 * 1024
@@ -22,6 +23,7 @@ export function EditProfilePage() {
   const [saving, setSaving] = useState(false)
   const [avatarError, setAvatarError] = useState<string | null>(null)
   const [uploading, setUploading] = useState(false)
+  const [deleting, setDeleting] = useState(false)
 
   useEffect(() => {
     authRequest<Profile>('/api/me/profile')
@@ -170,6 +172,16 @@ export function EditProfilePage() {
           </Button>
         </div>
       </form>
+
+      {/* Discreto de propósito: apagar a conta abre uma confirmação em dois passos. */}
+      <button
+        type="button"
+        onClick={() => setDeleting(true)}
+        className="mx-auto mt-7 block text-[13px] font-bold text-rose-300/90 hover:text-rose-200 hover:underline"
+      >
+        Apagar minha conta
+      </button>
+      {deleting && <DeleteAccountSheet onCancel={() => setDeleting(false)} />}
     </PhotoShell>
   )
 }
