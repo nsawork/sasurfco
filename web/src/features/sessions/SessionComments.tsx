@@ -212,7 +212,7 @@ function CommentForm({ sessionId, replyTo, inputRef, onCancelReply, onAdded }: F
           maxLength={1000}
           placeholder={replyTo ? `Responder @${replyTo.author.username}…` : 'Escreva um comentário…'}
           aria-label="Comentário"
-          className="min-h-9 flex-1 resize-none bg-transparent py-2 text-base text-white outline-none placeholder:text-white/40 sm:text-sm"
+          className="min-h-9 flex-1 resize-none bg-transparent py-2 text-base text-white outline-none placeholder:text-white/50 sm:text-sm"
         />
         <button
           type="submit"

@@ -146,6 +146,15 @@ não revelam quem tem conta.
   uma busca por ponto de previsão compartilhado e gravação em lote (uma consulta + um `SaveChanges`).
   O log mostra o tempo de busca e de gravação de cada atualização.
 
+## Acessibilidade (Fase 6)
+
+- Verificação própria em 13 telas (mapa, picos, ondas, feed, sessão, nova sessão, perfil, editar, resumo, avisos, fontes,
+  entrar, cadastro): todo botão e link tem nome para leitor de tela, todo campo tem rótulo, toda imagem tem `alt`
+  (decorativas com `alt=""`) e a página declara o idioma.
+- Foco de teclado: contorno azul igual em todo o site, só ao navegar com Tab; campos de texto com borda azul no foco.
+- Contraste: textos secundários com no mínimo 50% de opacidade sobre o fundo escuro (~5:1, acima do mínimo de 4,5:1).
+- Animações respeitam "reduzir movimento" do sistema (anel do mapa, botão de avisos, transições).
+
 ## Segredos (nunca no repositório)
 
 Em desenvolvimento ficam no **user-secrets** do .NET (fora da pasta do projeto):
@@ -229,5 +238,5 @@ o login (erros em português) e o "apagar conta" (passos, senha, contagem de 5 s
 3. Previsão do mar (Open-Meteo Marine), maré, energia, favoritos e histórico ✅
 4. Sessões de surf, fotos (Cloudinary), feed Explore/Seguindo, curtidas, comentários, nota dos juízes, seguir e amizade ✅
 5. Resumo do surfista e notificações (com alerta do mar diário) ✅
-6. Qualidade e segurança (em andamento: apagar conta ✅, revisão de segurança ✅, desempenho ✅, testes do site ✅)
+6. Qualidade e segurança (em andamento: apagar conta ✅, revisão de segurança ✅, desempenho ✅, testes do site ✅, acessibilidade ✅)
 7. Deploy, CI/CD e documentação final

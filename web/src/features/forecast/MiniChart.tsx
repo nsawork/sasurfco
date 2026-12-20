@@ -87,7 +87,7 @@ export function MiniChart({ heights, times, index, onChange, compactOnPhone = fa
         )}
         {!bare && (
         <span
-          className="pointer-events-none absolute right-0 -translate-y-full pb-0.5 text-[10px] text-white/30"
+          className="pointer-events-none absolute right-0 -translate-y-full pb-0.5 text-[10px] text-white/50"
           style={{ top: `${(oneMeterY / H) * 100}%` }}
         >
           1 m
@@ -95,7 +95,7 @@ export function MiniChart({ heights, times, index, onChange, compactOnPhone = fa
         )}
       </div>
       {!bare && (
-      <div className="mt-1 flex justify-between text-[10px] text-white/45">
+      <div className="mt-1 flex justify-between text-[10px] text-white/50">
         {times
           .filter((_, i) => i % 6 === 0)
           .map((t, i) => (

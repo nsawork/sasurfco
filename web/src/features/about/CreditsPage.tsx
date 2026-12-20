@@ -32,7 +32,7 @@ export function CreditsPage() {
               <a href={s.href} target="_blank" rel="noopener noreferrer" className="group flex items-center gap-2 py-3 text-sm">
                 <span className="font-bold whitespace-nowrap text-swell group-hover:underline">{s.label}</span>
                 <span className="min-w-0 truncate text-white/60">· {s.text}</span>
-                <ExternalLink className="ml-auto size-3.5 shrink-0 text-white/35" />
+                <ExternalLink className="ml-auto size-3.5 shrink-0 text-white/50" />
               </a>
             </li>
           ))}

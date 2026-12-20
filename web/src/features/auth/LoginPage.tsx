@@ -46,7 +46,7 @@ export function LoginPage() {
             href={SUPPORT_WHATSAPP}
             target="_blank"
             rel="noopener noreferrer"
-            className="absolute inset-x-0 top-full mt-3 text-[11px] text-white/40 underline-offset-2 hover:text-white/75 hover:underline"
+            className="absolute inset-x-0 top-full mt-3 text-[11px] text-white/50 underline-offset-2 hover:text-white/75 hover:underline"
           >
             Suporte
           </a>

@@ -223,7 +223,7 @@ function Stats({ stats, className = '' }: { stats: UserStats | null; className?:
     <dl className={`grid grid-cols-3 gap-2 ${className}`}>
       {items.map(([label, value]) => (
         <div key={label} className={`rounded-2xl px-2 py-3 text-center ${glassFlat}`}>
-          <dd className={`font-display text-2xl font-bold tabular-nums ${value == null ? 'text-white/45' : ''}`}>{value ?? '—'}</dd>
+          <dd className={`font-display text-2xl font-bold tabular-nums ${value == null ? 'text-white/50' : ''}`}>{value ?? '—'}</dd>
           <dt className="mt-1 text-xs text-white/60">{label}</dt>
         </div>
       ))}
@@ -291,7 +291,7 @@ function ProfileButtons({ profile, isOwner, actions, data, reload }: LayoutProps
         {actions}
       </div>
       {/* Créditos dos dados e imagens (exigidos pelas licenças) */}
-      <Link to="/creditos" className="px-1 text-[11px] text-white/45 underline-offset-2 hover:text-white/80 hover:underline">
+      <Link to="/creditos" className="px-1 text-[11px] text-white/50 underline-offset-2 hover:text-white/80 hover:underline">
         Fontes
       </Link>
     </div>

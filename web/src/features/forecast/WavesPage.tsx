@@ -236,7 +236,7 @@ function WindStrip({ hours }: { hours: ForecastHour[] }) {
     <>
       {row(12, 'sm:hidden')}
       {row(6, 'hidden sm:block')}
-      <p className="mt-1 text-[10px] text-white/40">Vento em km/h · a seta aponta para onde ele sopra.</p>
+      <p className="mt-1 text-[10px] text-white/50">Vento em km/h · a seta aponta para onde ele sopra.</p>
     </>
   )
 }
@@ -288,7 +288,7 @@ function DayCard({ index, hours, tides }: { index: number; hours: ForecastHour[]
               <span className="font-semibold">{formatNumber(h.waveHeightM)} m</span>
               <span className="text-white/55">{formatNumber(h.wavePeriodS, 0)} s</span>
               <span className="flex items-center justify-end gap-1 text-white/75">
-                <Wind className="size-3 text-white/40" />
+                <Wind className="size-3 text-white/50" />
                 <DirectionArrow degrees={h.windDirectionDeg} className="size-3.5 text-swell" />
                 {formatNumber(h.windSpeedKmh, 0)}
               </span>

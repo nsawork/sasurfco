@@ -70,7 +70,7 @@ export function SpotPicker({ spots, selectedSlug, now, favorites, canFavorite, o
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Buscar pico ou cidade…"
-          className="w-full bg-transparent text-base outline-none placeholder:text-white/40 sm:text-sm"
+          className="w-full bg-transparent text-base outline-none placeholder:text-white/50 sm:text-sm"
           aria-label="Buscar pico ou cidade"
         />
       </label>
@@ -102,7 +102,7 @@ export function SpotPicker({ spots, selectedSlug, now, favorites, canFavorite, o
                   aria-label={isFavorite ? `Tirar ${spot.name} dos favoritos` : `Favoritar ${spot.name}`}
                   className="grid size-7 shrink-0 place-items-center rounded-full hover:bg-white/10"
                 >
-                  <Star className={`size-4 ${isFavorite ? 'fill-amber-300 text-amber-300' : 'text-white/30'}`} />
+                  <Star className={`size-4 ${isFavorite ? 'fill-amber-300 text-amber-300' : 'text-white/50'}`} />
                 </button>
               ) : (
                 <span className="w-1" />

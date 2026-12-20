@@ -134,7 +134,7 @@ function FeedList({ tab }: { tab: Tab }) {
 
       <div ref={sentinel} />
       {status === 'more' && <p className="text-center text-sm text-white/50">Carregando mais…</p>}
-      {status === 'end' && items.length > 0 && <p className="text-center text-xs text-white/35">Você chegou ao fim 🤙</p>}
+      {status === 'end' && items.length > 0 && <p className="text-center text-xs text-white/50">Você chegou ao fim 🤙</p>}
     </div>
   )
 }

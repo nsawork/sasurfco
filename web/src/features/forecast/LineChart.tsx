@@ -63,7 +63,7 @@ export function LineChart({ values, selected, onSelect, ticks, low, high, format
         {ticks.map((t) => (
           <span
             key={t}
-            className="absolute right-0 -translate-y-1/2 text-[10px] font-semibold whitespace-nowrap text-white/45 tabular-nums"
+            className="absolute right-0 -translate-y-1/2 text-[10px] font-semibold whitespace-nowrap text-white/50 tabular-nums"
             style={{ top: `${(y(t) / H) * 100}%` }}
           >
             {formatTick(t)}

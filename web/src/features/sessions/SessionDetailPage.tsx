@@ -132,7 +132,7 @@ function JudgePanel({ session, onScored }: { session: Session; onScored(summary:
       <div className="flex items-end justify-between">
         <div>
           <h2 className="text-xs font-extrabold tracking-[0.14em] text-white/55 uppercase">Sua nota de juiz</h2>
-          <p className="mt-0.5 text-xs text-white/45">
+          <p className="mt-0.5 text-xs text-white/50">
             {session.myScore != null ? `Você deu ${formatNumber(session.myScore)}` : 'De 0 a 10, como num campeonato'}
           </p>
         </div>
@@ -150,7 +150,7 @@ function JudgePanel({ session, onScored }: { session: Session; onScored(summary:
         aria-label="Nota de 0 a 10"
         className="score-range mt-4 w-full"
       />
-      <div className="mt-1 flex justify-between text-[11px] text-white/45">
+      <div className="mt-1 flex justify-between text-[11px] text-white/50">
         <span>0</span>
         <span>5</span>
         <span>10</span>
@@ -182,10 +182,10 @@ function ReportLink({ sessionId }: { sessionId: string }) {
   const [state, setState] = useState<'idle' | 'open' | 'sent'>('idle')
   const [reason, setReason] = useState('')
 
-  if (state === 'sent') return <p className="text-center text-xs text-white/45">Denúncia enviada. Obrigado por avisar.</p>
+  if (state === 'sent') return <p className="text-center text-xs text-white/50">Denúncia enviada. Obrigado por avisar.</p>
   if (state === 'idle')
     return (
-      <button type="button" onClick={() => setState('open')} className="mx-auto flex items-center gap-1.5 text-xs font-semibold text-white/45 hover:text-white/75">
+      <button type="button" onClick={() => setState('open')} className="mx-auto flex items-center gap-1.5 text-xs font-semibold text-white/50 hover:text-white/75">
         <Flag className="size-3.5" /> Denunciar esta sessão
       </button>
     )

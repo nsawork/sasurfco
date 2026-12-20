@@ -45,7 +45,7 @@ export function SpotsPage() {
                         {spot.region} · {spot.country}
                       </span>
                     </span>
-                    <ChevronRight className="size-5 text-white/45" />
+                    <ChevronRight className="size-5 text-white/50" />
                   </Link>
                   {/* Estrela fora do link: marcar favorito não abre o mapa */}
                   {canFavorite && (

@@ -50,7 +50,7 @@ export function WaveChart({ hours, selected, onSelect }: Props) {
         {ticks.map((t) => (
           <span
             key={t}
-            className="absolute right-0 -translate-y-1/2 text-[10px] font-semibold text-white/45 tabular-nums"
+            className="absolute right-0 -translate-y-1/2 text-[10px] font-semibold text-white/50 tabular-nums"
             style={{ top: `${(tickY(t) / H) * 100}%` }}
           >
             {formatNumber(t)} m

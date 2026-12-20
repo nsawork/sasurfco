@@ -188,7 +188,7 @@ export function NewSessionPage() {
               aria-label="Legenda"
               className={`${input} resize-none`}
             />
-            <p className="mt-1 text-right text-[11px] text-white/40">{caption.length}/2200</p>
+            <p className="mt-1 text-right text-[11px] text-white/50">{caption.length}/2200</p>
             <div className="mt-3 grid grid-cols-2 gap-2">
               <Choice active={visibility === 'Public'} onClick={() => setVisibility('Public')} icon={<Globe2 className="size-4" />} label="Pública" hint="Aparece no feed" />
               <Choice active={visibility === 'Private'} onClick={() => setVisibility('Private')} icon={<Lock className="size-4" />} label="Só eu" hint="Diário pessoal" />
@@ -226,7 +226,7 @@ export function NewSessionPage() {
 }
 
 const input =
-  'w-full rounded-xl border border-white/15 bg-abyss/60 px-3.5 py-2.5 text-base text-white outline-none [color-scheme:dark] placeholder:text-white/35 focus:border-swell focus:ring-2 focus:ring-swell/25 sm:text-sm'
+  'w-full rounded-xl border border-white/15 bg-abyss/60 px-3.5 py-2.5 text-base text-white outline-none [color-scheme:dark] placeholder:text-white/50 focus:border-swell focus:ring-2 focus:ring-swell/25 sm:text-sm'
 
 /** O mar naquela hora, da previsão guardada (a mesma que a sessão vai copiar ao publicar). */
 function SeaAtTime({ spot, at }: { spot: string; at: Date }) {
@@ -252,7 +252,7 @@ function SeaAtTime({ spot, at }: { spot: string; at: Date }) {
     <div className="rounded-2xl border border-white/12 bg-abyss/55 p-3.5">
       <p className="text-[11px] font-extrabold tracking-[0.14em] text-white/55 uppercase">O mar naquela hora</p>
       {!hours || hours.spot !== spot ? (
-        <p className="mt-2 text-sm text-white/45">Buscando a previsão…</p>
+        <p className="mt-2 text-sm text-white/50">Buscando a previsão…</p>
       ) : !h ? (
         <p className="mt-2 text-sm text-white/55">Sem previsão guardada para esse horário — a sessão sai sem as condições.</p>
       ) : (

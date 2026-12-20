@@ -314,14 +314,14 @@ function Records({ records }: { records: SurfSummary['records'] }) {
                 <span className="flex items-center gap-1.5 text-[13px] text-white/70">
                   <Icon className="size-3.5 shrink-0" /> {label}
                 </span>
-                <span className="block truncate text-[11px] text-white/45">
+                <span className="block truncate text-[11px] text-white/50">
                   {record.spotName} · {recordDate.format(new Date(record.startedAtUtc)).replace(' de ', ' ').replace('.', '')}
                 </span>
               </span>
               <b className="shrink-0 font-display text-lg font-semibold tabular-nums">{format(record.value)}</b>
             </Link>
           ) : (
-            <div className="flex items-center justify-between gap-3 py-2 text-[13px] text-white/45">
+            <div className="flex items-center justify-between gap-3 py-2 text-[13px] text-white/50">
               <span className="flex items-center gap-1.5"><Icon className="size-3.5" /> {label}</span>
               <span>–</span>
             </div>

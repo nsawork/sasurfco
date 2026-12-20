@@ -29,10 +29,10 @@ export function TextField({ label, error, hint, pill, dense, id, className = '',
   const isPassword = input.type === 'password'
   const icon = pill ? pillIcon(input.type, input.name) : null
   const inputStyle = pill
-    ? `field-glass rounded-full border bg-abyss/45 ${icon ? 'pl-12' : 'pl-5'} ${isPassword ? 'pr-12' : 'pr-5'} py-3 text-white backdrop-blur-md placeholder:text-white/45 focus:border-swell/70 focus:bg-abyss/60 focus:ring-2 focus:ring-swell/25 ${
+    ? `field-glass rounded-full border bg-abyss/45 ${icon ? 'pl-12' : 'pl-5'} ${isPassword ? 'pr-12' : 'pr-5'} py-3 text-white backdrop-blur-md placeholder:text-white/50 focus:border-swell/70 focus:bg-abyss/60 focus:ring-2 focus:ring-swell/25 ${
         error ? 'border-red-400/70' : 'border-white/15'
       }`
-    : `rounded-xl border bg-abyss/60 px-4 ${dense ? 'py-2.5' : 'py-3'} text-white placeholder:text-white/30 focus:border-swell focus:ring-2 focus:ring-swell/25 ${
+    : `rounded-xl border bg-abyss/60 px-4 ${dense ? 'py-2.5' : 'py-3'} text-white placeholder:text-white/50 focus:border-swell focus:ring-2 focus:ring-swell/25 ${
         error ? 'border-red-400/70' : 'border-white/15'
       }`
   return (
@@ -69,7 +69,7 @@ export function TextField({ label, error, hint, pill, dense, id, className = '',
           {error}
         </p>
       ) : (
-        hint && <p className="mt-1.5 text-xs text-white/45">{hint}</p>
+        hint && <p className="mt-1.5 text-xs text-white/50">{hint}</p>
       )}
     </div>
   )
@@ -85,12 +85,12 @@ export function TextArea({ label, error, hint, dense, id, ...textarea }: FieldPr
       <textarea
         id={inputId}
         aria-invalid={Boolean(error)}
-        className={`w-full resize-none rounded-xl border bg-abyss/60 px-4 ${dense ? 'py-2.5' : 'py-3'} text-base text-white outline-none sm:text-[15px] transition placeholder:text-white/30 focus:border-swell focus:ring-2 focus:ring-swell/25 ${
+        className={`w-full resize-none rounded-xl border bg-abyss/60 px-4 ${dense ? 'py-2.5' : 'py-3'} text-base text-white outline-none sm:text-[15px] transition placeholder:text-white/50 focus:border-swell focus:ring-2 focus:ring-swell/25 ${
           error ? 'border-red-400/70' : 'border-white/15'
         }`}
         {...textarea}
       />
-      {error ? <p className="mt-1.5 text-xs text-red-300">{error}</p> : hint && <p className="mt-1.5 text-xs text-white/45">{hint}</p>}
+      {error ? <p className="mt-1.5 text-xs text-red-300">{error}</p> : hint && <p className="mt-1.5 text-xs text-white/50">{hint}</p>}
     </div>
   )
 }
