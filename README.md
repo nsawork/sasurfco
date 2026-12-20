@@ -193,6 +193,17 @@ dotnet test
 Os testes de integração sobem a API inteira com `WebApplicationFactory` e usam um banco próprio (`SurfCompany_Tests`),
 criado pelas migrations no início e apagado no fim. A variável `SURFCOMPANY_TEST_DB` permite apontar para outro SQL Server (CI).
 
+Testes do site (React), com Vitest + Testing Library num navegador simulado (jsdom), fuso fixo em Brasília:
+
+```bash
+cd web
+npm test
+```
+
+Cobrem as formatações (números, pontos cardeais, "há 12 min", "Amanhã às 07:00"), o calendário do resumo
+(semana começando no domingo, dia no horário de Brasília), o botão de avisos (número, "99+", some sem login),
+o login (erros em português) e o "apagar conta" (passos, senha, contagem de 5 s, sair da conta).
+
 ## Decisões técnicas
 
 - **.NET 10 LTS** (suporte longo) em vez do .NET 11 (suporte curto). Versões dos pacotes centralizadas em `Directory.Packages.props`.
@@ -218,5 +229,5 @@ criado pelas migrations no início e apagado no fim. A variável `SURFCOMPANY_TE
 3. Previsão do mar (Open-Meteo Marine), maré, energia, favoritos e histórico ✅
 4. Sessões de surf, fotos (Cloudinary), feed Explore/Seguindo, curtidas, comentários, nota dos juízes, seguir e amizade ✅
 5. Resumo do surfista e notificações (com alerta do mar diário) ✅
-6. Qualidade e segurança (em andamento: apagar conta ✅, revisão de segurança ✅, desempenho ✅)
+6. Qualidade e segurança (em andamento: apagar conta ✅, revisão de segurança ✅, desempenho ✅, testes do site ✅)
 7. Deploy, CI/CD e documentação final

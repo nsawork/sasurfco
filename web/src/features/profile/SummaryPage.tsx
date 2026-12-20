@@ -6,14 +6,10 @@ import { useAuth } from '../auth/authContext'
 import { formatHour, formatNumber, WIND_KINDS } from '../forecast/forecastFormat'
 import { formatScore } from '../sessions/sessionApi'
 import type { SummaryRecord, SurfSummary } from './summaryApi'
+import { calendar, MONTHS, parseDay, todayInBrazil } from './summaryCalendar'
 
-const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
-const BRAZIL_OFFSET_MS = 3 * 60 * 60 * 1000
 const recordDate = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'America/Sao_Paulo' })
 const weekday = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'short' })
-
-/** Hoje no horário de Brasília ("2026-12-18"). */
-const todayInBrazil = () => new Date(Date.now() - BRAZIL_OFFSET_MS).toISOString().slice(0, 10)
 
 /** /perfil/resumo (o meu) e /u/:username/resumo (de outra pessoa). */
 export function MySummaryPage() {
@@ -203,30 +199,13 @@ function Toggle({ active, onClick, children }: { active: boolean; onClick(): voi
  * No ano escolhido: de 1º de janeiro a 31 de dezembro. Em "Tudo": as últimas 53 semanas.
  */
 function Heatmap({ days, year }: { days: SurfSummary['days']; year: number | null }) {
-  const counts = new Map(days.map((d) => [d.date, d.sessions]))
   const scroller = useRef<HTMLDivElement>(null)
   // No celular o calendário rola de lado: começa mostrando o fim (os dias mais recentes).
   useEffect(() => {
     const el = scroller.current
     if (el) el.scrollLeft = el.scrollWidth
   }, [year])
-  const today = todayInBrazil()
-  const end = year == null ? parseDay(today) : Date.UTC(year, 11, 31)
-  const first = year == null ? end - 364 * DAY : Date.UTC(year, 0, 1)
-  const start = first - new Date(first).getUTCDay() * DAY // volta até o domingo
-
-  const cells: { date: string; count: number; inside: boolean }[] = []
-  for (let t = start; t <= end; t += DAY) {
-    const date = new Date(t).toISOString().slice(0, 10)
-    cells.push({ date, count: counts.get(date) ?? 0, inside: t >= first && date <= today })
-  }
-  const weeks = Math.ceil(cells.length / 7)
-  // Nome do mês sobre a semana em que ele começa (em "Tudo", os 12 meses depois do primeiro dia mostrado).
-  const firstDate = new Date(first)
-  const monthLabels = MONTHS.map((_, i) => {
-    const t = year == null ? Date.UTC(firstDate.getUTCFullYear(), firstDate.getUTCMonth() + i + 1, 1) : Date.UTC(year, i, 1)
-    return { label: MONTHS[new Date(t).getUTCMonth()], week: Math.floor((t - start) / DAY / 7) }
-  }).filter((m) => m.week < weeks)
+  const { cells, weeks, monthLabels } = calendar(days, year, todayInBrazil())
 
   return (
     <div ref={scroller} className="no-scrollbar -mx-5 overflow-x-auto px-5">
@@ -254,8 +233,6 @@ function Heatmap({ days, year }: { days: SurfSummary['days']; year: number | nul
   )
 }
 
-const DAY = 24 * 60 * 60 * 1000
-const parseDay = (date: string) => Date.parse(`${date}T00:00:00Z`)
 const formatDate = (date: string) => new Date(parseDay(date)).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', timeZone: 'UTC' })
 
 function SpotRanking({ spots }: { spots: SurfSummary['topSpots'] }) {

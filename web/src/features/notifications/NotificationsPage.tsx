@@ -3,13 +3,11 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { Avatar } from '../../components/ui'
 import { useAuth } from '../auth/authContext'
-import { formatHour, formatNumber, WIND_KINDS } from '../forecast/forecastFormat'
+import { formatNumber, WIND_KINDS } from '../forecast/forecastFormat'
 import { cloudinaryResized } from '../sessions/sessionApi'
+import { localDay, timeAgo, whenLabel } from './notificationTime'
 import { NOTIFICATIONS_CHANGED, type AppNotification, type NotificationList, type NotificationType } from './notificationsApi'
 
-const BRAZIL_OFFSET_MS = 3 * 60 * 60 * 1000
-const localDay = (iso: string | number) => new Date(new Date(iso).getTime() - BRAZIL_OFFSET_MS).toISOString().slice(0, 10)
-const weekday = new Intl.DateTimeFormat('pt-BR', { weekday: 'long' })
 
 /** Ícone e cor de cada tipo (o selinho no canto do avatar). */
 const KIND: Record<Exclude<NotificationType, 'seaAlert'>, { icon: LucideIcon; color: string }> = {
@@ -202,25 +200,3 @@ function Row({ to, unread, when, avatar, thumb, children }: { to: string; unread
 function UnreadDot() {
   return <span aria-label="nova" className="size-2 shrink-0 rounded-full bg-sky-400 shadow-[0_0_8px_#38bdf8]" />
 }
-
-/** "Amanhã às 07:00", "Hoje às 16:00" ou "Sábado às 09:00". */
-function whenLabel(iso: string) {
-  const day = localDay(iso)
-  const now = Date.now()
-  const prefix =
-    day === localDay(now) ? 'Hoje' : day === localDay(now + 24 * 60 * 60 * 1000) ? 'Amanhã' : capitalize(weekday.format(new Date(iso)))
-  return `${prefix} às ${formatHour(iso)}`
-}
-
-/** "agora", "12 min", "3 h", "ontem", "5 d". */
-function timeAgo(iso: string) {
-  const minutes = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60_000))
-  if (minutes < 1) return 'agora'
-  if (minutes < 60) return `${minutes} min`
-  const hours = Math.round(minutes / 60)
-  if (hours < 24) return `${hours} h`
-  const days = Math.round(hours / 24)
-  return days === 1 ? 'ontem' : `${days} d`
-}
-
-const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
