@@ -23,6 +23,9 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     // Chave usada só nos testes; a real fica em user-secrets / variável de ambiente.
     private const string TestSigningKey = "chave-de-teste-surfcompany-com-mais-de-32-caracteres";
 
+    /// <summary>Chave das rotas internas só nos testes (em produção vem de variável de ambiente).</summary>
+    public const string TestInternalKey = "chave-interna-de-teste";
+
     private readonly string _connectionString;
 
     public FakeEmailSender Emails { get; } = new();
@@ -61,6 +64,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("RateLimiting:UploadsPermitPerMinute", UploadsPermitPerMinute.ToString());
         builder.UseSetting("RateLimiting:GlobalPermitPerMinute", GlobalPermitPerMinute.ToString());
         builder.UseSetting("SeaAlerts:Enabled", "false"); // os testes chamam o alerta do mar direto
+        builder.UseSetting("Internal:SeaAlertKey", TestInternalKey);
 
         builder.ConfigureTestServices(services =>
         {

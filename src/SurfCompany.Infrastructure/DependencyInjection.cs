@@ -18,6 +18,13 @@ namespace SurfCompany.Infrastructure;
 
 public static class DependencyInjection
 {
+    /// <summary>Aplica as migrations pendentes no banco (usado ao subir em produção). Repete se o banco estiver acordando.</summary>
+    public static async Task MigrateDatabaseAsync(this IServiceProvider services)
+    {
+        await using var scope = services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
+    }
+
     public static IServiceCollection AddInfrastructure(
         this IServiceCollection services, IConfiguration configuration, IHostEnvironment environment)
     {
@@ -44,7 +51,12 @@ public static class DependencyInjection
         services.Configure<CloudinaryOptions>(configuration.GetSection(CloudinaryOptions.SectionName));
         services.AddSingleton<IImageStorage, CloudinaryImageStorage>();
 
-        if (environment.IsDevelopment())
+        // E-mail: SMTP de verdade quando configurado (produção: Gmail do app); senão, no PC o link vai para o log
+        // e fora dele o pedido é ignorado com um erro no log (o link nunca é registrado fora do desenvolvimento).
+        services.Configure<SmtpOptions>(configuration.GetSection(SmtpOptions.SectionName));
+        if (configuration.GetSection(SmtpOptions.SectionName).Get<SmtpOptions>() is { IsConfigured: true })
+            services.AddSingleton<IEmailSender, SmtpEmailSender>();
+        else if (environment.IsDevelopment())
             services.AddSingleton<IEmailSender, DevelopmentEmailSender>();
         else
             services.AddSingleton<IEmailSender, UnconfiguredEmailSender>();

@@ -1,0 +1,24 @@
+# Alerta do mar: todo dia às 18h de Brasília (21:00 UTC) chama a API para criar os avisos de amanhã.
+# Em produção a API "dorme" sem visitas, então o relógio interno dela não basta; este agendamento a acorda.
+# A chamada repete algumas vezes porque o primeiro pedido pode pegar a API e o banco ainda acordando.
+name: Alerta do mar
+
+on:
+  schedule:
+    - cron: '0 21 * * *'
+  workflow_dispatch: # botão "Run workflow" no GitHub, para rodar à mão
+
+permissions: {}
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    if: vars.API_URL != ''
+    steps:
+      - name: Chamar a API
+        env:
+          API_URL: ${{ vars.API_URL }}
+          KEY: ${{ secrets.SEA_ALERT_KEY }}
+        run: |
+          curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 20 --max-time 120 \
+            -X POST "$API_URL/internal/sea-alerts" -H "X-Internal-Key: $KEY"

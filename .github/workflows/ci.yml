@@ -56,3 +56,11 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+
+  docker:
+    name: Imagem Docker da API
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Só confere que a imagem monta (o PC não tem Docker); a publicação fica no workflow de deploy.
+      - run: docker build --tag sasurfco-api:ci .

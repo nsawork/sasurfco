@@ -1,0 +1,10 @@
+# Fora da imagem: o site, os testes, saídas de compilação e arquivos locais.
+**/bin/
+**/obj/
+web/
+tests/
+.git/
+.github/
+scripts/
+**/*.user
+**/appsettings.Development.json

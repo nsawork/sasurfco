@@ -17,7 +17,7 @@ public sealed class DevelopmentEmailSender(ILogger<DevelopmentEmailSender> logge
 }
 
 /// <summary>
-/// Fora do desenvolvimento, enquanto nenhum provedor de e-mail for configurado (Fase 7):
+/// Fora do desenvolvimento, quando o SMTP não está configurado (variáveis Smtp__*):
 /// não envia e não registra o link (ele daria acesso à conta).
 /// </summary>
 public sealed class UnconfiguredEmailSender(ILogger<UnconfiguredEmailSender> logger) : IEmailSender

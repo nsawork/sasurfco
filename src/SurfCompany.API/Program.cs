@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.HttpOverrides;
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -36,9 +37,32 @@ var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get
 builder.Services.AddCors(options => options.AddPolicy(FrontendCors, policy =>
     policy.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod().AllowCredentials()));
 
+// Atrás de proxies (Vercel -> Azure), o IP do visitante chega no cabeçalho X-Forwarded-For. Sem isto, os limites
+// por IP veriam todo mundo como o mesmo IP (o do proxy). Só ligado em produção (ForwardedHeaders__Enabled=true);
+// ForwardLimit = quantos proxies confiar (Vercel + entrada do Azure = 2).
+var forwardedHeaders = builder.Configuration.GetValue("ForwardedHeaders:Enabled", false);
+if (forwardedHeaders)
+{
+    builder.Services.Configure<ForwardedHeadersOptions>(options =>
+    {
+        options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+        options.ForwardLimit = builder.Configuration.GetValue("ForwardedHeaders:ForwardLimit", 2);
+        // Os endereços dos proxies do Azure e da Vercel mudam; por isso não dá para listar quais são confiáveis.
+        options.KnownIPNetworks.Clear();
+        options.KnownProxies.Clear();
+    });
+}
+
 var app = builder.Build();
 
+// Em produção o banco é atualizado (migrations) ao subir a API (Database__MigrateOnStartup=true).
+if (app.Configuration.GetValue("Database:MigrateOnStartup", false))
+    await app.Services.MigrateDatabaseAsync();
+
+
 // ---- Pipeline HTTP (a ordem importa, como os middlewares do Express) ----
+if (forwardedHeaders) app.UseForwardedHeaders(); // primeiro de tudo: o resto já enxerga o IP e o https reais
+
 // Cabeçalhos de segurança em toda resposta:
 // - nosniff: o navegador não "adivinha" o tipo do arquivo (um texto não vira script);
 // - DENY / frame-ancestors: a API não pode ser aberta dentro de um <iframe> de outro site (clickjacking);
