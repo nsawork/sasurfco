@@ -1,6 +1,8 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using SurfCompany.API.Auth;
 using SurfCompany.Application.Common.Images;
 using SurfCompany.Application.Forecasts;
 using SurfCompany.Application.Sessions;
@@ -25,6 +27,7 @@ public sealed class SessionsController(ISessionService sessions, ISurfSummarySer
 {
     /// <summary>Registra uma sessão (com até 5 fotos JPG/PNG/WEBP de até 5 MB cada).</summary>
     [Authorize]
+    [EnableRateLimiting(RateLimitPolicies.Uploads)]
     [HttpPost("api/sessions")]
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(SurfSession.MaxPhotos * ImageValidator.MaxBytes + 256 * 1024)]
@@ -62,6 +65,7 @@ public sealed class SessionsController(ISessionService sessions, ISurfSummarySer
     public Task<SpotForecastDto> SeaDay(Guid id, CancellationToken cancellationToken) => sessions.GetSeaDayAsync(id, cancellationToken);
 
     [Authorize]
+    [EnableRateLimiting(RateLimitPolicies.Uploads)]
     [HttpPut("api/sessions/{id:guid}")]
     [ProducesResponseType<SessionDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
@@ -69,6 +73,7 @@ public sealed class SessionsController(ISessionService sessions, ISurfSummarySer
         sessions.UpdateAsync(id, request, cancellationToken);
 
     [Authorize]
+    [EnableRateLimiting(RateLimitPolicies.Uploads)]
     [HttpDelete("api/sessions/{id:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]

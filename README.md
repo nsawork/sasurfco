@@ -51,16 +51,21 @@ Dependências entre camadas: `API → Application + Infrastructure`, `Infrastruc
 | POST | `/api/auth/forgot-password` | público* | Envia link de redefinição (responde 202 sempre) |
 | POST | `/api/auth/reset-password` | público* | Define nova senha com o token do link |
 | GET | `/api/profiles/{username}` | público | Perfil público (sem e-mail) |
-| GET/PUT | `/api/me/profile` | logado | Ver/editar o próprio perfil |
-| PUT | `/api/me/avatar` | logado | Trocar a foto (JPG/PNG/WEBP até 5 MB) |
+| GET/PUT | `/api/me/profile` | logado*** | Ver/editar o próprio perfil |
+| PUT | `/api/me/avatar` | logado*** | Trocar a foto (JPG/PNG/WEBP até 5 MB) |
+| GET | `/api/me/data-summary` | logado | Quantas sessões, fotos e comentários a pessoa tem (antes de apagar a conta) |
+| DELETE | `/api/me` | logado* | Apagar a conta e tudo o que a pessoa criou (pede a senha de novo) |
 | GET | `/api/spots/{slug}/forecast?days=` | público | Previsão hora a hora (ondas, vento, maré, energia, tipo de vento) + cheias/secas |
 | GET | `/api/spots/{slug}/forecast/history?days=` | público | Previsões passadas guardadas |
 | GET | `/api/forecast/map?hours=` | público | Altura, direções e tipo de vento de todos os picos (mapa) |
-| GET/PUT/DELETE | `/api/me/favorites[/{slug}]` | logado | Picos favoritos |
-| POST | `/api/sessions` | logado** | Registrar sessão (multipart: dados + até 5 fotos) |
-| GET/PUT/DELETE | `/api/sessions/{id}` | público / dono | Ver (privada só o dono) / editar / apagar |
+| GET/PUT/DELETE | `/api/me/favorites[/{slug}]` | logado** | Picos favoritos |
+| POST | `/api/sessions` | logado*** | Registrar sessão (multipart: dados + até 5 fotos) |
+| GET/PUT/DELETE | `/api/sessions/{id}` | público / dono*** | Ver (privada só o dono) / editar / apagar |
+| GET | `/api/sessions/{id}/sea-day` | público | O mar do dia da sessão, hora a hora |
 | GET | `/api/profiles/{username}/sessions?cursor=` | público | Sessões de um surfista (paginação por marcador) |
 | GET | `/api/profiles/{username}/stats` | público | Sessões, praias visitadas, seguidores, seguindo, amigos |
+| GET | `/api/profiles/{username}/summary?year=` | público | Resumo do surfista (só sessões que quem vê pode ver) |
+| GET | `/api/profiles/{username}/favorites` | público | Praias favoritas de um surfista |
 | GET | `/api/feed?tab=explore\|following&cursor=` | público / logado | Feed (Seguindo exige login) |
 | PUT/DELETE | `/api/sessions/{id}/like` | logado** | Curtir / descurtir (1 por pessoa) |
 | GET/POST | `/api/sessions/{id}/comments` | público / logado** | Comentários (com nota opcional) |
@@ -72,9 +77,12 @@ Dependências entre camadas: `API → Application + Infrastructure`, `Infrastruc
 | POST / DELETE | `/api/users/{username}/friend-request` · `/friend` | logado** | Pedir amizade / desfazer, cancelar ou recusar |
 | GET | `/api/me/friend-requests` | logado | Pedidos de amizade recebidos |
 | POST | `/api/friend-requests/{id}/accept\|decline` | quem recebeu** | Aceitar / recusar |
+| GET | `/api/me/notifications` · `/unread-count` | logado | Avisos (curtidas agrupadas) e contador de não lidos |
+| POST | `/api/me/notifications/read-all` | logado | Marcar todos como lidos |
 | GET | `/health` | público | Saúde da API e conexão com o banco |
 
-\* com limite de tentativas por IP. \*\* com limite anti-spam por usuário (política `social`).
+\* com limite de tentativas por IP (política `auth`). \*\* com limite anti-spam por usuário (política `social`).
+\*\*\* com limite de envios por usuário (política `uploads`). Todas as rotas também têm um limite geral por IP.
 
 ## Segurança da autenticação
 
@@ -100,6 +108,30 @@ Dependências entre camadas: `API → Application + Infrastructure`, `Infrastruc
   subiram são apagadas; apagar a sessão apaga as fotos do Cloudinary.
 - **Privacidade de localização**: a sessão guarda só o pico público, nunca a posição do usuário.
 - **XSS**: textos (legenda, comentários) são guardados como texto puro e o React sempre escapa ao exibir.
+
+## Revisão de segurança (Fase 6)
+
+Feita em 2026-12-19, rota por rota. O que foi conferido e o resultado:
+
+| Item | Resultado |
+|---|---|
+| Pacotes com falha conhecida (`dotnet list package --vulnerable`, `npm audit`) | nenhum |
+| Quem pode o quê (cada rota) | escrita sempre com login; dono conferido no serviço; privado responde 404 |
+| Login (hash, bloqueio, JWT de 15 min, refresh em cookie `HttpOnly`/`Secure`/`SameSite=Strict`, chave ≥ 32 caracteres validada ao subir) | ok |
+| Mensagens de erro | 500 genérico, detalhes só no log |
+| Segredos no repositório e no histórico do git | nenhum (user-secrets / variáveis de ambiente) |
+| `innerHTML` no front | só nos marcadores do mapa, com números e ícones fixos (nome do pico via `textContent`) |
+| **Corrigido:** criar/editar sessão e trocar perfil/foto sem limite | nova política `uploads` (20/min por usuário): protege a cota do Cloudinary |
+| **Corrigido:** rotas públicas sem limite | limite geral por IP (300/min) em toda a API |
+| **Corrigido:** cabeçalhos de segurança | `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy` e CSP `default-src 'none'` em toda resposta (inclusive erros) |
+| Conta apagada | dados removidos numa transação; o access token já emitido vale no máximo os 15 min restantes |
+
+**Para o deploy (Fase 7):** atrás de um proxy (Vercel/servidor), configurar `ForwardedHeaders` para os limites por IP
+enxergarem o IP real do visitante (senão todos parecem o mesmo IP); cabeçalhos de segurança também no site (React),
+via configuração da hospedagem.
+
+**Decisão consciente:** o cadastro avisa "e-mail já cadastrado" (melhor para quem usa o app); o login e o "esqueci a senha"
+não revelam quem tem conta.
 
 ## Segredos (nunca no repositório)
 
@@ -172,6 +204,6 @@ criado pelas migrations no início e apagado no fim. A variável `SURFCOMPANY_TE
 2. Autenticação (Identity + JWT + refresh token) e perfil do usuário ✅
 3. Previsão do mar (Open-Meteo Marine), maré, energia, favoritos e histórico ✅
 4. Sessões de surf, fotos (Cloudinary), feed Explore/Seguindo, curtidas, comentários, nota dos juízes, seguir e amizade ✅
-5. Dashboard e notificações
-6. Qualidade e segurança
+5. Resumo do surfista e notificações (com alerta do mar diário) ✅
+6. Qualidade e segurança (em andamento: apagar conta ✅, revisão de segurança ✅)
 7. Deploy, CI/CD e documentação final

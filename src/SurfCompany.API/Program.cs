@@ -39,7 +39,31 @@ builder.Services.AddCors(options => options.AddPolicy(FrontendCors, policy =>
 var app = builder.Build();
 
 // ---- Pipeline HTTP (a ordem importa, como os middlewares do Express) ----
+// Cabeçalhos de segurança em toda resposta:
+// - nosniff: o navegador não "adivinha" o tipo do arquivo (um texto não vira script);
+// - DENY / frame-ancestors: a API não pode ser aberta dentro de um <iframe> de outro site (clickjacking);
+// - no-referrer: o endereço da página não vaza para outros sites;
+// - CSP "default-src 'none'": a API só devolve dados, então nada de scripts, estilos ou imagens rodando a partir dela
+//   (o Swagger, que é uma página, fica de fora; ele só existe no ambiente de desenvolvimento).
+// Gravados no último instante (OnStarting): o tratador de erros limpa os cabeçalhos ao montar uma resposta de erro.
+app.Use(async (context, next) =>
+{
+    context.Response.OnStarting(() =>
+    {
+        var headers = context.Response.Headers;
+        headers.XContentTypeOptions = "nosniff";
+        headers.XFrameOptions = "DENY";
+        headers["Referrer-Policy"] = "no-referrer";
+        headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
+        if (!context.Request.Path.StartsWithSegments("/swagger"))
+            headers.ContentSecurityPolicy = "default-src 'none'; frame-ancestors 'none'";
+        return Task.CompletedTask;
+    });
+    await next();
+});
+
 app.UseExceptionHandler();
+
 
 if (app.Environment.IsDevelopment())
 {

@@ -32,6 +32,8 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     protected virtual int AuthPermitPerMinute => 1000;
     protected virtual int SocialPermitPerMinute => 1000;
+    protected virtual int UploadsPermitPerMinute => 1000;
+    protected virtual int GlobalPermitPerMinute => 100_000;
 
     public ApiFactory()
     {
@@ -56,6 +58,8 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Jwt:SigningKey", TestSigningKey);
         builder.UseSetting("RateLimiting:AuthPermitPerMinute", AuthPermitPerMinute.ToString());
         builder.UseSetting("RateLimiting:SocialPermitPerMinute", SocialPermitPerMinute.ToString());
+        builder.UseSetting("RateLimiting:UploadsPermitPerMinute", UploadsPermitPerMinute.ToString());
+        builder.UseSetting("RateLimiting:GlobalPermitPerMinute", GlobalPermitPerMinute.ToString());
         builder.UseSetting("SeaAlerts:Enabled", "false"); // os testes chamam o alerta do mar direto
 
         builder.ConfigureTestServices(services =>

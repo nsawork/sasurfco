@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using SurfCompany.API.Auth;
 using SurfCompany.Application.Spots;
 
 namespace SurfCompany.API.Controllers;
@@ -16,6 +18,7 @@ public sealed class FavoritesController(IFavoriteService favorites) : Controller
         favorites.ListMineAsync(cancellationToken);
 
     /// <summary>PUT porque repetir dá o mesmo resultado: o pico continua favorito.</summary>
+    [EnableRateLimiting(RateLimitPolicies.Social)]
     [HttpPut("{slug}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -25,6 +28,7 @@ public sealed class FavoritesController(IFavoriteService favorites) : Controller
         return NoContent();
     }
 
+    [EnableRateLimiting(RateLimitPolicies.Social)]
     [HttpDelete("{slug}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]

@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using SurfCompany.API.Auth;
 using SurfCompany.Application.Common.Images;
 using SurfCompany.Application.Profiles;
 using SurfCompany.Application.Spots;
@@ -31,6 +33,7 @@ public sealed class ProfilesController(IProfileService profiles, IFavoriteServic
         profiles.GetMineAsync(cancellationToken);
 
     [Authorize]
+    [EnableRateLimiting(RateLimitPolicies.Uploads)]
     [HttpPut("api/me/profile")]
     [ProducesResponseType<ProfileDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -40,6 +43,7 @@ public sealed class ProfilesController(IProfileService profiles, IFavoriteServic
 
     /// <summary>Troca a foto de perfil (JPG, PNG ou WEBP, até 5 MB).</summary>
     [Authorize]
+    [EnableRateLimiting(RateLimitPolicies.Uploads)]
     [HttpPut("api/me/avatar")]
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(ImageValidator.MaxBytes + 64 * 1024)]
