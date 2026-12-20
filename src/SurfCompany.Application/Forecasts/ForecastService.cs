@@ -33,6 +33,12 @@ public sealed class ForecastService(
     /// <summary>Quantos dias buscamos do provedor de cada vez.</summary>
     public const int DaysToFetch = 7;
 
+    /// <summary>
+    /// Quantos pontos buscados ao mesmo tempo no mapa (cada um são 3 chamadas). Com 6 (18 chamadas juntas) a Open-Meteo
+    /// respondia "muitos pedidos" (429) ou demorava ~6 s em parte delas; 3 é rápido sem exagerar com o serviço grátis.
+    /// </summary>
+    public const int ParallelFetches = 3;
+
     public async Task<SpotForecastDto> GetSpotForecastAsync(string slug, int days, CancellationToken cancellationToken)
     {
         var spot = await FindSpotAsync(slug, cancellationToken);
@@ -61,19 +67,7 @@ public sealed class ForecastService(
     {
         var spots = await db.SurfSpots.AsNoTracking().OrderBy(s => s.Name).ToListAsync(cancellationToken);
 
-        var stale = false;
-        foreach (var spot in spots)
-        {
-            try
-            {
-                stale |= await EnsureFreshAsync(spot, cancellationToken);
-            }
-            catch (ServiceUnavailableException)
-            {
-                // Um pico sem previsão não derruba o mapa inteiro: ele só aparece sem números.
-                stale = true;
-            }
-        }
+        var stale = await RefreshAllAsync(spots, cancellationToken);
 
         var from = CurrentHour();
         var times = Enumerable.Range(0, Math.Clamp(hours, 1, 72)).Select(h => from.AddHours(h)).ToList();
@@ -150,25 +144,101 @@ public sealed class ForecastService(
         }
     }
 
-    /// <summary>Atualiza as horas que já existem e cria as novas (uma linha por pico e hora).</summary>
-    private async Task SaveAsync(Guid spotId, IReadOnlyList<ForecastHourData> data, CancellationToken cancellationToken)
+    /// <summary>
+    /// Atualiza a previsão de vários picos de uma vez (o mapa): em vez de um por um, busca até 3 pontos ao mesmo tempo,
+    /// e picos que usam o mesmo ponto de previsão (ex.: os do Guarujá virados para leste) viram uma busca só.
+    /// O banco é gravado um pico de cada vez, porque o DbContext não aceita uso em paralelo.
+    /// Um pico sem previsão não derruba o mapa: ele só aparece sem números. Devolve true se algum ficou desatualizado.
+    /// </summary>
+    private async Task<bool> RefreshAllAsync(IReadOnlyList<SurfSpot> spots, CancellationToken cancellationToken)
     {
+        var ids = spots.Select(s => s.Id).ToList();
+        var known = await LastFetchBySpotAsync(ids, cancellationToken);
+        if (spots.All(s => IsFresh(known.GetValueOrDefault(s.Id)))) return false;
+
+        await refreshLock.WaitAsync(cancellationToken);
+        try
+        {
+            // Outro pedido pode ter atualizado enquanto esperávamos a vez.
+            var lastBySpot = await LastFetchBySpotAsync(ids, cancellationToken);
+            var groups = spots.Where(s => !IsFresh(lastBySpot.GetValueOrDefault(s.Id)))
+                .GroupBy(s => (Lat: s.ForecastPointLatitude, Lon: s.ForecastPointLongitude))
+                .ToList();
+
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            using var gate = new SemaphoreSlim(ParallelFetches);
+            var fetched = await Task.WhenAll(groups.Select(async group =>
+            {
+                await gate.WaitAsync(cancellationToken);
+                try
+                {
+                    return new PointFetch(group.ToList(), await provider.GetHourlyAsync(group.Key.Lat, group.Key.Lon, DaysToFetch, cancellationToken), null);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    return new PointFetch(group.ToList(), null, ex);
+                }
+                finally
+                {
+                    gate.Release();
+                }
+            }));
+
+            var fetchMs = watch.ElapsedMilliseconds;
+            var failed = fetched.Where(r => r.Data is null).ToList();
+            foreach (var result in failed)
+                logger.LogWarning(result.Error, "Falha ao buscar a previsão de {Spots}", string.Join(", ", result.Spots.Select(s => s.Slug)));
+            // Tudo gravado de uma vez (uma consulta para ler o que existe e um único SaveChanges), não pico por pico.
+            await SaveManyAsync(fetched.Where(r => r.Data is not null)
+                .SelectMany(r => r.Spots.Select(spot => (spot.Id, r.Data!))).ToList(), cancellationToken);
+            var stale = failed.Count > 0;
+            logger.LogInformation("Mapa: {Points} ponto(s) de previsão buscados em {FetchMs} ms e gravados em {SaveMs} ms",
+                groups.Count, fetchMs, watch.ElapsedMilliseconds - fetchMs);
+            return stale;
+        }
+        finally
+        {
+            refreshLock.Release();
+        }
+    }
+
+    /// <summary>O resultado da busca de um ponto de previsão (para todos os picos que usam esse ponto).</summary>
+    private sealed record PointFetch(IReadOnlyList<SurfSpot> Spots, IReadOnlyList<ForecastHourData>? Data, Exception? Error);
+
+    private async Task<Dictionary<Guid, DateTime?>> LastFetchBySpotAsync(IReadOnlyList<Guid> spotIds, CancellationToken cancellationToken) =>
+        await db.SpotForecastHours.Where(h => spotIds.Contains(h.SpotId))
+            .GroupBy(h => h.SpotId)
+            .Select(g => new { g.Key, Last = (DateTime?)g.Max(h => h.FetchedAtUtc) })
+            .ToDictionaryAsync(x => x.Key, x => x.Last, cancellationToken);
+
+    /// <summary>Atualiza as horas que já existem e cria as novas (uma linha por pico e hora).</summary>
+    private Task SaveAsync(Guid spotId, IReadOnlyList<ForecastHourData> data, CancellationToken cancellationToken) =>
+        SaveManyAsync([(spotId, data)], cancellationToken);
+
+    /// <summary>O mesmo para vários picos de uma vez: lê as horas que já existem com uma consulta só e salva tudo junto.</summary>
+    private async Task SaveManyAsync(IReadOnlyList<(Guid SpotId, IReadOnlyList<ForecastHourData> Data)> batch, CancellationToken cancellationToken)
+    {
+        if (batch.Count == 0) return;
         var now = clock.GetUtcNow().UtcDateTime;
-        var first = data.Min(d => d.TimeUtc);
-        var last = data.Max(d => d.TimeUtc);
+        var spotIds = batch.Select(b => b.SpotId).Distinct().ToList();
+        var first = batch.Min(b => b.Data.Min(d => d.TimeUtc));
+        var last = batch.Max(b => b.Data.Max(d => d.TimeUtc));
 
         var existing = await db.SpotForecastHours
-            .Where(h => h.SpotId == spotId && h.TimeUtc >= first && h.TimeUtc <= last)
-            .ToDictionaryAsync(h => h.TimeUtc, cancellationToken);
+            .Where(h => spotIds.Contains(h.SpotId) && h.TimeUtc >= first && h.TimeUtc <= last)
+            .ToDictionaryAsync(h => (h.SpotId, h.TimeUtc), cancellationToken);
 
-        foreach (var hour in data)
+        foreach (var (spotId, data) in batch)
         {
-            if (!existing.TryGetValue(hour.TimeUtc, out var row))
+            foreach (var hour in data)
             {
-                row = new SpotForecastHour(spotId, hour.TimeUtc);
-                db.SpotForecastHours.Add(row);
+                if (!existing.TryGetValue((spotId, hour.TimeUtc), out var row))
+                {
+                    row = new SpotForecastHour(spotId, hour.TimeUtc);
+                    db.SpotForecastHours.Add(row);
+                }
+                row.Update(hour.Values, provider.SourceName, now);
             }
-            row.Update(hour.Values, provider.SourceName, now);
         }
 
         await db.SaveChangesAsync(cancellationToken);
