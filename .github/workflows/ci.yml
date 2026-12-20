@@ -1,0 +1,58 @@
+# CI: a cada envio para o GitHub (e a cada pull request), roda todos os testes da API e do site.
+# O resultado aparece como ✅ ou ❌ no repositório e no selo do README.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  api:
+    name: API (.NET + SQL Server)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      # SQL Server temporário num contêiner, só para os testes. A senha é sorteada aqui mesmo a cada execução
+      # (nunca fica gravada em arquivo) e escondida dos logs.
+      - name: Subir SQL Server para os testes
+        run: |
+          PASSWORD="$(openssl rand -hex 16)Aa1!"
+          echo "::add-mask::$PASSWORD"
+          docker run -d --name sql -e ACCEPT_EULA=Y -e "MSSQL_SA_PASSWORD=$PASSWORD" -p 1433:1433 mcr.microsoft.com/mssql/server:2022-latest
+          for i in $(seq 1 40); do
+            docker exec sql /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$PASSWORD" -Q "SELECT 1" > /dev/null 2>&1 && break
+            sleep 3
+          done
+          echo "SURFCOMPANY_TEST_DB=Server=localhost,1433;User Id=sa;Password=$PASSWORD;TrustServerCertificate=True" >> "$GITHUB_ENV"
+
+      - name: Testes da API
+        run: dotnet test --configuration Release
+
+  web:
+    name: Site (React)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build

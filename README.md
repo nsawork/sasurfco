@@ -1,5 +1,7 @@
 # SaSurf Co.
 
+[![CI](https://github.com/nsawork/sasurfco/actions/workflows/ci.yml/badge.svg)](https://github.com/nsawork/sasurfco/actions/workflows/ci.yml)
+
 Plataforma web de previsão do mar, registro de sessões de surf e comunidade de surfistas
 (o nome interno do código é **SurfCompany**).
 
@@ -238,5 +240,5 @@ o login (erros em português) e o "apagar conta" (passos, senha, contagem de 5 s
 3. Previsão do mar (Open-Meteo Marine), maré, energia, favoritos e histórico ✅
 4. Sessões de surf, fotos (Cloudinary), feed Explore/Seguindo, curtidas, comentários, nota dos juízes, seguir e amizade ✅
 5. Resumo do surfista e notificações (com alerta do mar diário) ✅
-6. Qualidade e segurança (em andamento: apagar conta ✅, revisão de segurança ✅, desempenho ✅, testes do site ✅, acessibilidade ✅)
+6. Qualidade e segurança ✅ (apagar conta ✅, revisão de segurança ✅, desempenho ✅, testes do site ✅, acessibilidade ✅, CI ✅)
 7. Deploy, CI/CD e documentação final
