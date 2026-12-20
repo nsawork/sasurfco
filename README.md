@@ -133,6 +133,19 @@ via configuração da hospedagem.
 **Decisão consciente:** o cadastro avisa "e-mail já cadastrado" (melhor para quem usa o app); o login e o "esqueci a senha"
 não revelam quem tem conta.
 
+## Desempenho (Fase 6)
+
+| Medida | Antes | Depois |
+|---|---|---|
+| JavaScript baixado ao abrir o site (arquivo principal) | 1.515 kB | 275 kB |
+| Primeira carga do mapa com a previsão vencida (27 picos) | ~29 s | ~8 s |
+
+- **Telas sob demanda** (`React.lazy`): cada tela é um arquivo próprio, baixado ao abrir. O mapa (MapLibre, ~1,1 MB) só
+  desce quando a pessoa abre o mapa; quem chega por um link de sessão, perfil ou login não baixa a biblioteca.
+- **Previsão do mapa**: até 3 pontos buscados ao mesmo tempo (com 6, a Open-Meteo respondia 429 ou demorava),
+  uma busca por ponto de previsão compartilhado e gravação em lote (uma consulta + um `SaveChanges`).
+  O log mostra o tempo de busca e de gravação de cada atualização.
+
 ## Segredos (nunca no repositório)
 
 Em desenvolvimento ficam no **user-secrets** do .NET (fora da pasta do projeto):
@@ -205,5 +218,5 @@ criado pelas migrations no início e apagado no fim. A variável `SURFCOMPANY_TE
 3. Previsão do mar (Open-Meteo Marine), maré, energia, favoritos e histórico ✅
 4. Sessões de surf, fotos (Cloudinary), feed Explore/Seguindo, curtidas, comentários, nota dos juízes, seguir e amizade ✅
 5. Resumo do surfista e notificações (com alerta do mar diário) ✅
-6. Qualidade e segurança (em andamento: apagar conta ✅, revisão de segurança ✅)
+6. Qualidade e segurança (em andamento: apagar conta ✅, revisão de segurança ✅, desempenho ✅)
 7. Deploy, CI/CD e documentação final
