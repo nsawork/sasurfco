@@ -19,6 +19,15 @@ public sealed class SpotsEndpointsTests(ApiFactory factory) : IClassFixture<ApiF
     }
 
     [Fact]
+    public async Task Ping_responde_sem_depender_do_banco()
+    {
+        var response = await _client.GetAsync("/ping");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("pong", await response.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
     public async Task Listar_picos_retorna_os_picos_iniciais()
     {
         var spots = await _client.GetFromJsonAsync<List<SpotDto>>("/api/spots");

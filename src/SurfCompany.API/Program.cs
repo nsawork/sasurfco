@@ -37,9 +37,9 @@ var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get
 builder.Services.AddCors(options => options.AddPolicy(FrontendCors, policy =>
     policy.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod().AllowCredentials()));
 
-// Atrás de proxies (Vercel -> Azure), o IP do visitante chega no cabeçalho X-Forwarded-For. Sem isto, os limites
+// Atrás de proxies (Vercel -> Render), o IP do visitante chega no cabeçalho X-Forwarded-For. Sem isto, os limites
 // por IP veriam todo mundo como o mesmo IP (o do proxy). Só ligado em produção (ForwardedHeaders__Enabled=true);
-// ForwardLimit = quantos proxies confiar (Vercel + entrada do Azure = 2).
+// ForwardLimit = quantos proxies confiar (Vercel + entrada do Render = 2).
 var forwardedHeaders = builder.Configuration.GetValue("ForwardedHeaders:Enabled", false);
 if (forwardedHeaders)
 {
@@ -47,7 +47,7 @@ if (forwardedHeaders)
     {
         options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
         options.ForwardLimit = builder.Configuration.GetValue("ForwardedHeaders:ForwardLimit", 2);
-        // Os endereços dos proxies do Azure e da Vercel mudam; por isso não dá para listar quais são confiáveis.
+        // Os endereços dos proxies do Render e da Vercel mudam; por isso não dá para listar quais são confiáveis.
         options.KnownIPNetworks.Clear();
         options.KnownProxies.Clear();
     });
@@ -108,6 +108,9 @@ app.UseAuthorization();
 
 app.MapControllers();
 app.MapHealthChecks("/health");
+// Ping do "mantenha acordada" (GitHub Actions a cada 10 min): responde sem tocar no banco,
+// para a API não dormir no Render e o Neon continuar dormindo quando ninguém usa.
+app.MapGet("/ping", () => Results.Text("pong"));
 
 app.Run();
 

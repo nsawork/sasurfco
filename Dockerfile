@@ -1,4 +1,4 @@
-# Imagem da API para produção (Azure Container Apps). Montada em duas etapas:
+# Imagem da API para produção (Render, serviço Docker grátis). Montada em duas etapas:
 # 1) com o SDK do .NET, compila e publica; 2) só com o runtime (imagem menor e sem ferramentas de compilação).
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
@@ -12,6 +12,7 @@ WORKDIR /app
 COPY --from=build /app .
 # Roda com um usuário sem privilégios (já existe na imagem oficial), nunca como administrador.
 USER $APP_UID
+# No Render, a variável PORT do serviço deve ser 8080 (a porta em que a API escuta).
 ENV ASPNETCORE_HTTP_PORTS=8080
 EXPOSE 8080
 ENTRYPOINT ["dotnet", "SurfCompany.API.dll"]

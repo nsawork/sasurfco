@@ -1,0 +1,22 @@
+# Mantém a API acordada no Render grátis (ele "dorme" depois de 15 min sem visitas).
+# A cada 10 min chama /ping, que responde sem tocar no banco: a API fica acordada e o Neon continua
+# dormindo quando ninguém usa. 10 min (e não 14) porque o agendamento do GitHub às vezes atrasa alguns minutos.
+# Um serviço ligado o mês todo usa até 744 h, dentro das 750 h grátis do Render.
+name: Manter API acordada
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch: # botão "Run workflow" no GitHub, para rodar à mão
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    if: vars.API_URL != ''
+    steps:
+      - name: Chamar /ping
+        env:
+          API_URL: ${{ vars.API_URL }}
+        run: curl --fail --silent --show-error --retry 3 --retry-all-errors --retry-delay 20 --max-time 90 "$API_URL/ping"
