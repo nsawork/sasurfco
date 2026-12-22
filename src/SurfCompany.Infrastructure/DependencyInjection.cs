@@ -51,10 +51,18 @@ public static class DependencyInjection
         services.Configure<CloudinaryOptions>(configuration.GetSection(CloudinaryOptions.SectionName));
         services.AddSingleton<IImageStorage, CloudinaryImageStorage>();
 
-        // E-mail: SMTP de verdade quando configurado (produção: Gmail do app); senão, no PC o link vai para o log
-        // e fora dele o pedido é ignorado com um erro no log (o link nunca é registrado fora do desenvolvimento).
+        // E-mail: EmailJS quando configurado (produção no Render grátis, que bloqueia SMTP; envia pelo Gmail do app
+        // via HTTPS); senão SMTP de verdade; senão, no PC o link vai para o log e fora dele o pedido é ignorado
+        // com um erro no log (o link nunca é registrado fora do desenvolvimento).
+        services.Configure<EmailJsOptions>(configuration.GetSection(EmailJsOptions.SectionName));
         services.Configure<SmtpOptions>(configuration.GetSection(SmtpOptions.SectionName));
-        if (configuration.GetSection(SmtpOptions.SectionName).Get<SmtpOptions>() is { IsConfigured: true })
+        if (configuration.GetSection(EmailJsOptions.SectionName).Get<EmailJsOptions>() is { IsConfigured: true })
+            services.AddHttpClient<IEmailSender, EmailJsEmailSender>(client =>
+            {
+                client.BaseAddress = new Uri("https://api.emailjs.com/");
+                client.Timeout = TimeSpan.FromSeconds(15);
+            });
+        else if (configuration.GetSection(SmtpOptions.SectionName).Get<SmtpOptions>() is { IsConfigured: true })
             services.AddSingleton<IEmailSender, SmtpEmailSender>();
         else if (environment.IsDevelopment())
             services.AddSingleton<IEmailSender, DevelopmentEmailSender>();

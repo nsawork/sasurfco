@@ -169,6 +169,11 @@ dotnet user-secrets set "Cloudinary:ApiSecret" "<api secret>" --project src/Surf
 ```
 
 Em produção, as mesmas chaves vão em variáveis de ambiente (`Jwt__SigningKey`, `Cloudinary__ApiSecret`...).
+
+E-mail em produção: o Render grátis bloqueia SMTP (portas 25, 465 e 587), então o "esqueci a senha" sai pela API do
+**EmailJS** (HTTPS), que envia pelo Gmail do app. Variáveis: `EmailJs__ServiceId`, `EmailJs__TemplateId`,
+`EmailJs__PublicKey` e `EmailJs__PrivateKey` (o modelo do EmailJS recebe `{{to_email}}` e `{{reset_link}}`).
+Sem EmailJS, a API usa SMTP (`Smtp__*`) se estiver configurado.
 Sem o Cloudinary configurado, o envio de foto responde 503 com uma mensagem clara; o resto funciona.
 Em desenvolvimento, o link de "esqueci a senha" aparece no log da API (o envio de e-mail real entra no deploy).
 
