@@ -37,6 +37,16 @@ export function whenLabel(iso: string | undefined, index: number) {
   return `${new Date(iso).toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '')}, ${formatHour(iso)}`
 }
 
+/** Quanto falta para a hora escolhida: "daqui a 5 h", "daqui a 1 dia e 3 h", "daqui a 2 dias". */
+export function untilLabel(iso: string, now: Date = new Date()) {
+  const hours = Math.max(0, Math.round((new Date(iso).getTime() - now.getTime()) / 3_600_000))
+  if (hours < 24) return `daqui a ${hours} h`
+  const days = Math.floor(hours / 24)
+  const rest = hours % 24
+  const dayText = days === 1 ? '1 dia' : `${days} dias`
+  return rest === 0 ? `daqui a ${dayText}` : `daqui a ${dayText} e ${rest} h`
+}
+
 /** Gíria do surf para o vento em relação à praia: nome, cor e explicação curta. */
 export const WIND_KINDS: Record<WindKind, { label: string; className: string; hint: string }> = {
   terral: { label: 'terral', className: 'text-emerald-300', hint: 'Terral: vem da terra e sopra para o mar, contra a onda. Segura a onda e deixa ela lisa (o melhor).' },

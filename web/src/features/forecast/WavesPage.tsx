@@ -7,9 +7,10 @@ import { useFavorites } from '../spots/useFavorites'
 import { useSpots, type Spot } from '../spots/useSpots'
 import { DirectionArrow } from './ForecastBits'
 import { useSpotForecast, type ForecastHour, type TideExtreme } from './forecastApi'
-import { WIND_KINDS, cardinal, formatHour, formatNumber, whenLabel } from './forecastFormat'
+import { WIND_KINDS, cardinal, formatHour, formatNumber } from './forecastFormat'
 import { tideAt } from './tide'
 import { EnergyChart } from './EnergyChart'
+import { SelectedTime } from './SelectedTime'
 import { TideChart } from './TideChart'
 import { TodayCard } from './TodayCard'
 import { WaveChart } from './WaveChart'
@@ -116,10 +117,11 @@ export function WavesPage() {
                 <LockedFavoriteButton className="grid size-9 place-items-center rounded-full bg-white/10 hover:bg-white/20" starClassName="size-4.5" />
               )}
             </div>
-            <p className="truncate text-sm text-white/60">
-              {spot ? `${spot.region} · ` : ''}
-              {hour ? whenLabel(hour.timeUtc, selected) : 'carregando…'}
-            </p>
+            <p className="truncate text-sm text-white/60">{spot ? spot.region : hour ? '' : 'carregando…'}</p>
+            {/* Hora escolhida em destaque: verde "AGORA" ou azul "QUI 14:00" com "daqui a 5 h". */}
+            <div className="mt-1.5">
+              <SelectedTime iso={hour?.timeUtc} index={selected} />
+            </div>
           </div>
           {hour && (
             <p className="shrink-0 font-display text-6xl leading-none font-bold tracking-tight tabular-nums">

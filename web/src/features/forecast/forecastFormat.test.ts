@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cardinal, formatHour, formatNumber, niceScale, whenLabel } from './forecastFormat'
+import { cardinal, formatHour, formatNumber, niceScale, untilLabel, whenLabel } from './forecastFormat'
 
 describe('formatNumber', () => {
   it('usa vírgula e a quantidade de casas pedida', () => {
@@ -45,5 +45,15 @@ describe('"Ondas · horário" (whenLabel)', () => {
     expect(whenLabel(iso, 0)).toBe('agora')
     expect(whenLabel(iso, 5)).toBe(`sáb, ${formatHour(iso)}`)
     expect(formatHour(iso)).toBe('09:00')
+  })
+})
+
+describe('"daqui a..." (untilLabel)', () => {
+  const now = new Date('2026-12-22T12:00:00Z')
+  it('em horas, dias ou dias e horas', () => {
+    expect(untilLabel('2026-12-22T17:00:00Z', now)).toBe('daqui a 5 h')
+    expect(untilLabel('2026-12-23T12:00:00Z', now)).toBe('daqui a 1 dia')
+    expect(untilLabel('2026-12-23T15:00:00Z', now)).toBe('daqui a 1 dia e 3 h')
+    expect(untilLabel('2026-12-24T12:00:00Z', now)).toBe('daqui a 2 dias')
   })
 })

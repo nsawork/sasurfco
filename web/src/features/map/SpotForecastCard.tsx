@@ -2,6 +2,7 @@ import { ChevronRight, Star } from 'lucide-react'
 import { Link } from 'react-router'
 import type { ForecastHour, MapForecast, TideExtreme } from '../forecast/forecastApi'
 import { whenLabel } from '../forecast/forecastFormat'
+import { SelectedTime } from '../forecast/SelectedTime'
 import { MiniChart } from '../forecast/MiniChart'
 import { NowConditions } from '../forecast/NowConditions'
 import { tideAt } from '../forecast/tide'
@@ -83,7 +84,13 @@ export function SpotForecastCard(props: Props) {
         {forecastError ? (
           <p className="rounded-xl bg-white/5 px-3 py-2.5 text-sm text-white/70 lg:flex-1">{forecastError}</p>
         ) : (
-          <NowConditions hour={hour} tide={tide} when={whenLabel(selectedTime, hourIndex)} compactOnPhone />
+          <NowConditions
+            hour={hour}
+            tide={tide}
+            when={whenLabel(selectedTime, hourIndex)}
+            compactOnPhone
+            timeSlot={<SelectedTime iso={selectedTime} index={hourIndex} size="md" />}
+          />
         )}
 
         {/* Próximas 24 h: tocar ou arrastar escolhe a hora */}
