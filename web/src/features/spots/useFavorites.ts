@@ -3,7 +3,8 @@ import { useAuth } from '../auth/authContext'
 import type { Spot } from './useSpots'
 
 /**
- * Picos favoritos de quem está logado. Sem login, a lista fica vazia e `canFavorite` é false.
+ * Picos favoritos de quem está logado. Sem login, a lista fica vazia, `canFavorite` é false e `needsLogin` é true
+ * (as telas mostram a estrela com cadeado, que leva ao login).
  * A troca é otimista: a estrela muda na hora e volta atrás se a API recusar.
  */
 export function useFavorites() {
@@ -43,5 +44,6 @@ export function useFavorites() {
     [slugs, authRequest],
   )
 
-  return { favorites: loggedIn ? slugs : new Set<string>(), canFavorite: loggedIn, toggle }
+  // needsLogin: só para quem com certeza não entrou (enquanto confere o login, nem estrela nem cadeado piscam).
+  return { favorites: loggedIn ? slugs : new Set<string>(), canFavorite: loggedIn, needsLogin: state.status === 'anonymous', toggle }
 }

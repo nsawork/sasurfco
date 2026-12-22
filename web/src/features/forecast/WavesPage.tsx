@@ -1,6 +1,8 @@
 import { Star, Waves, Wind } from 'lucide-react'
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
+import { getLastSpot, rememberSpot } from '../../lib/lastSpot'
+import { LockedFavoriteButton } from '../spots/LockedFavoriteButton'
 import { useFavorites } from '../spots/useFavorites'
 import { useSpots, type Spot } from '../spots/useSpots'
 import { DirectionArrow } from './ForecastBits'
@@ -18,15 +20,19 @@ const DAYS = 7
 const PHONE_CHART_DAYS = 3
 /** A partir deste dia (contando hoje como 1) a previsão é mostrada como tendência. */
 const TREND_FROM_DAY = 6
+const DEFAULT_SLUG = 'maresias'
 /** Horários mostrados em cada cartão de dia. */
 const CARD_HOURS = [6, 9, 12, 15, 18]
 
 /** /ondas?spot=maresias — previsão completa de um pico: gráfico dos 7 dias e um cartão por dia. */
 export function WavesPage() {
   const spotsState = useSpots()
-  const { favorites, canFavorite, toggle } = useFavorites()
+  const { favorites, canFavorite, needsLogin, toggle } = useFavorites()
   const [params, setParams] = useSearchParams()
-  const slug = params.get('spot') ?? 'maresias'
+  // Sem ?spot na URL, abre no último pico escolhido (aqui ou no Mapa); pico que não existe mais volta ao padrão.
+  const requestedSlug = params.get('spot') ?? getLastSpot() ?? DEFAULT_SLUG
+  const slug =
+    spotsState.status === 'ready' && !spotsState.spots.some((s) => s.slug === requestedSlug) ? DEFAULT_SLUG : requestedSlug
 
   const forecast = useSpotForecast(slug, DAYS)
   const hours = useMemo(() => (forecast.status === 'ready' ? forecast.data.hours : []), [forecast])
@@ -50,6 +56,9 @@ export function WavesPage() {
     return list.sort((a, b) => Number(favorites.has(b.slug)) - Number(favorites.has(a.slug)) || a.name.localeCompare(b.name))
   }, [spotsState, favorites])
   const spot = spots.find((s) => s.slug === slug)
+  useEffect(() => {
+    if (spot) rememberSpot(spot.slug)
+  }, [spot])
 
   function chooseSpot(next: Spot) {
     setParams({ spot: next.slug }, { replace: true })
@@ -60,8 +69,9 @@ export function WavesPage() {
     <main className="relative isolate min-h-full">
 
       <div className="mx-auto max-w-6xl px-4 pt-[max(1.25rem,env(safe-area-inset-top))] pb-32 lg:px-10 lg:pt-10">
-        {/* Picos: abas só com o nome; a escolhida fica branca com uma linha azul brilhante embaixo. */}
-        <div className="no-scrollbar -mx-4 flex gap-6 overflow-x-auto border-b border-white/15 px-4 lg:mx-0 lg:px-0" role="tablist">
+        {/* Picos: abas só com o nome; a escolhida fica branca com uma linha azul brilhante embaixo.
+            Só arrasta para os lados: o dedo aqui não sobe nem desce a página (touch-pan-x). */}
+        <div className="no-scrollbar -mx-4 flex touch-pan-x gap-6 overflow-x-auto overflow-y-hidden overscroll-x-contain border-b border-white/15 px-4 lg:mx-0 lg:px-0" role="tablist">
           {spots.map((s) => {
             const active = s.slug === slug
             return (
@@ -101,6 +111,9 @@ export function WavesPage() {
                 >
                   <Star className={`size-4.5 ${favorites.has(spot.slug) ? 'fill-amber-300 text-amber-300' : 'text-white/70'}`} />
                 </button>
+              )}
+              {needsLogin && spot && (
+                <LockedFavoriteButton className="grid size-9 place-items-center rounded-full bg-white/10 hover:bg-white/20" starClassName="size-4.5" />
               )}
             </div>
             <p className="truncate text-sm text-white/60">

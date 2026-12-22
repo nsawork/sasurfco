@@ -15,7 +15,7 @@ export function AppBackdrop({ mode }: { mode: BackdropMode }) {
   const fade = 'transition-opacity duration-500 ease-out'
 
   return (
-    <div aria-hidden="true" className="fixed inset-0 -z-10 overflow-hidden bg-abyss">
+    <div aria-hidden="true" className="fixed-backdrop -z-10 overflow-hidden bg-abyss">
       {/* Foto nítida, sempre por baixo */}
       <img src={photo} alt="" className="absolute inset-0 size-full object-cover object-[60%_center]" />
       {/* Mesma foto borrada por cima: aparece nas páginas "blur" e some no perfil */}

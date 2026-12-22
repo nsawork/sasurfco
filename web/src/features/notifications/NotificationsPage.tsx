@@ -65,7 +65,7 @@ export function NotificationsPage() {
 
   return (
     <div className="page-in relative min-h-full">
-      <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 bg-[linear-gradient(180deg,rgb(4_18_31/0.4),rgb(4_18_31/0.85))]" />
+      <div aria-hidden="true" className="fixed-backdrop pointer-events-none -z-10 bg-[linear-gradient(180deg,rgb(4_18_31/0.4),rgb(4_18_31/0.85))]" />
       <main className="mx-auto max-w-2xl px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-32 [text-shadow:0_1px_4px_rgb(0_0_0/0.8)] lg:pt-10">
         <button type="button" onClick={() => navigate(-1)} className="inline-flex items-center gap-1.5 text-sm font-semibold text-white/70 hover:text-white">
           <ArrowLeft className="size-4" /> Voltar

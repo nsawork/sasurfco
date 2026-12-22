@@ -2,6 +2,7 @@ import { Map as MapLibreMap, Marker, type StyleSpecification } from 'maplibre-gl
 import { Navigation, Waves } from 'lucide-react'
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
+import { getLastSpot, rememberSpot } from '../../lib/lastSpot'
 import '../../lib/maplibre'
 import { satelliteConfig } from '../../lib/mapConfig'
 import { clearMarkerDirections, createMarkerElement, setMarkerDirections, setMarkerValue } from './markers'
@@ -58,8 +59,13 @@ export function MapPage() {
   const spots = useMemo(() => (spotsState.status === 'ready' ? spotsState.spots : []), [spotsState])
 
   const [searchParams, setSearchParams] = useSearchParams()
-  const selectedSlug = searchParams.get('spot') ?? DEFAULT_SLUG
+  // Sem ?spot na URL, abre no último pico escolhido (aqui ou em Ondas); pico que não existe mais volta ao padrão.
+  const requestedSlug = searchParams.get('spot') ?? getLastSpot() ?? DEFAULT_SLUG
+  const selectedSlug = spots.length > 0 && !spots.some((s) => s.slug === requestedSlug) ? DEFAULT_SLUG : requestedSlug
   const selected = spots.find((s) => s.slug === selectedSlug)
+  useEffect(() => {
+    if (selected) rememberSpot(selected.slug)
+  }, [selected])
   const [pickerOpen, setPickerOpen] = useState(false)
 
   // Previsão: alturas de todos os picos (marcadores e linha do tempo) e detalhes do pico escolhido.
@@ -74,7 +80,7 @@ export function MapPage() {
     const index = mapForecast.data.timesUtc.findIndex((t) => Date.parse(t) === Date.parse(targetTime))
     if (index >= 0) setHourIndex(index)
   }
-  const { favorites, canFavorite, toggle: toggleFavorite } = useFavorites()
+  const { favorites, canFavorite, needsLogin, toggle: toggleFavorite } = useFavorites()
 
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<MapLibreMap | null>(null)
@@ -247,6 +253,7 @@ export function MapPage() {
               now={spotsNow}
               favorites={favorites}
               canFavorite={canFavorite}
+              needsLogin={needsLogin}
               onToggleFavorite={toggleFavorite}
               onSelect={selectSpot}
               onClose={() => setPickerOpen(false)}
@@ -274,6 +281,7 @@ export function MapPage() {
             onHourChange={setHourIndex}
             isFavorite={favorites.has(selected.slug)}
             canFavorite={canFavorite}
+            needsLogin={needsLogin}
             onToggleFavorite={() => toggleFavorite(selected.slug)}
           />
         </section>

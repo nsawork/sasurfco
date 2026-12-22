@@ -1,5 +1,5 @@
-import { lazy, Suspense, type ComponentType } from 'react'
-import { Route, Routes, useLocation } from 'react-router'
+import { lazy, Suspense, useEffect, type ComponentType } from 'react'
+import { Route, Routes, useLocation, useNavigationType } from 'react-router'
 import { AppBackdrop, type BackdropMode } from './components/AppBackdrop'
 import { BottomNav } from './components/BottomNav'
 import { WakeUpScreen } from './components/WakeUpScreen'
@@ -39,8 +39,21 @@ function backdropMode(pathname: string): BackdropMode {
   return AUTH_ROUTES.includes(pathname) || pathname.startsWith('/perfil') || pathname.startsWith('/u/') || pathname === '/notificacoes' ? 'photo' : 'blur'
 }
 
+/**
+ * Toda página aberta começa no topo (antes abria no meio quando a anterior estava rolada).
+ * O "voltar" do navegador (POP) não entra aqui: ele devolve a pessoa para onde ela estava.
+ * Trocar só o ?spot (Mapa/Ondas) não muda o caminho, então não pula para o topo.
+ */
+function useScrollToTopOnNewPage(pathname: string) {
+  const navigationType = useNavigationType()
+  useEffect(() => {
+    if (navigationType !== 'POP') window.scrollTo(0, 0)
+  }, [pathname, navigationType])
+}
+
 export default function App() {
   const { pathname } = useLocation()
+  useScrollToTopOnNewPage(pathname)
   const showNav = !AUTH_ROUTES.includes(pathname)
 
   return (

@@ -60,7 +60,7 @@ function SummaryView({ username, isOwner }: { username: string; isOwner: boolean
   return (
     <div className="page-in relative min-h-full">
       {/* Escurece um pouco a foto inteira (no computador o fundo do perfil só escurece à direita). */}
-      <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 bg-[linear-gradient(180deg,rgb(4_18_31/0.4),rgb(4_18_31/0.85))]" />
+      <div aria-hidden="true" className="fixed-backdrop pointer-events-none -z-10 bg-[linear-gradient(180deg,rgb(4_18_31/0.4),rgb(4_18_31/0.85))]" />
 
       <main className="mx-auto max-w-5xl px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-32 [text-shadow:0_1px_4px_rgb(0_0_0/0.8)] lg:px-10 lg:pt-10">
         <Link to={isOwner ? '/perfil' : `/u/${username}`} className="inline-flex items-center gap-1.5 text-sm font-semibold text-white/70 hover:text-white">

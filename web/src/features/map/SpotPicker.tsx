@@ -2,6 +2,7 @@ import { Search, Star } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import type { WindKind } from '../forecast/forecastApi'
 import { WIND_KINDS, formatNumber } from '../forecast/forecastFormat'
+import { LockedFavoriteButton } from '../spots/LockedFavoriteButton'
 import type { Spot } from '../spots/useSpots'
 
 export interface SpotNow {
@@ -16,6 +17,7 @@ interface Props {
   now: Map<string, SpotNow>
   favorites: Set<string>
   canFavorite: boolean
+  needsLogin: boolean
   onToggleFavorite(slug: string): void
   onSelect(slug: string): void
   onClose(): void
@@ -34,7 +36,7 @@ const normalize = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}
  * Lista de picos do mapa: busca, abas por estado e um cartãozinho por pico (★ favorito, altura e vento).
  * Os favoritos ficam sempre em cima.
  */
-export function SpotPicker({ spots, selectedSlug, now, favorites, canFavorite, onToggleFavorite, onSelect, onClose }: Props) {
+export function SpotPicker({ spots, selectedSlug, now, favorites, canFavorite, needsLogin, onToggleFavorite, onSelect, onClose }: Props) {
   const [query, setQuery] = useState('')
   const [uf, setUf] = useState<string | null>(null)
 
@@ -104,6 +106,8 @@ export function SpotPicker({ spots, selectedSlug, now, favorites, canFavorite, o
                 >
                   <Star className={`size-4 ${isFavorite ? 'fill-amber-300 text-amber-300' : 'text-white/50'}`} />
                 </button>
+              ) : needsLogin ? (
+                <LockedFavoriteButton className="grid size-7 shrink-0 place-items-center rounded-full hover:bg-white/10" starClassName="size-4" />
               ) : (
                 <span className="w-1" />
               )}

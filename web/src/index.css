@@ -439,6 +439,21 @@ body::-webkit-scrollbar {
   }
 }
 
+/*
+ * Fundo fixo que não acompanha a barra de endereço do celular: com "inset-0" o fundo mudava de altura a cada
+ * rolagem (a barra some/aparece), a foto era redimensionada (efeito de zoom) e o desfoque recalculado (travava).
+ * Com a altura da tela grande (lvh) ele fica parado, numa camada própria que o celular desenha uma vez só.
+ */
+.fixed-backdrop {
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 100vh;
+  height: 100lvh;
+  transform: translateZ(0);
+}
+
 /* Tela "acordando o servidor": ondulações saindo do logo e troca suave das dicas. */
 @keyframes wake-ripple {
   from {

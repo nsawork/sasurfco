@@ -1,12 +1,13 @@
 import { ChevronRight, MapPin, Star } from 'lucide-react'
 import { Link } from 'react-router'
+import { LockedFavoriteButton } from './LockedFavoriteButton'
 import { useFavorites } from './useFavorites'
 import { useSpots } from './useSpots'
 
 /** Lista de picos. Os favoritos ficam sempre em cima (como na lista do mapa), com a estrela para marcar. */
 export function SpotsPage() {
   const state = useSpots()
-  const { favorites, canFavorite, toggle } = useFavorites()
+  const { favorites, canFavorite, needsLogin, toggle } = useFavorites()
 
   const spots =
     state.status === 'ready'
@@ -33,7 +34,7 @@ export function SpotsPage() {
                   <Link
                     to={`/?spot=${encodeURIComponent(spot.slug)}`}
                     className={`flex items-center gap-4 rounded-2xl border bg-abyss/55 p-4 shadow-lg shadow-black/20 transition-colors hover:border-swell/40 hover:bg-ocean/55 ${
-                      canFavorite ? 'pr-24' : ''
+                      canFavorite || needsLogin ? 'pr-24' : ''
                     } ${isFavorite ? 'border-amber-300/35' : 'border-white/12'}`}
                   >
                     <span className="grid size-11 shrink-0 place-items-center rounded-full bg-tide/35 text-swell">
@@ -58,6 +59,12 @@ export function SpotsPage() {
                     >
                       <Star className={`size-5 ${isFavorite ? 'fill-amber-300 text-amber-300' : 'text-white/55'}`} />
                     </button>
+                  )}
+                  {needsLogin && (
+                    <LockedFavoriteButton
+                      className="absolute top-1/2 right-12 grid size-10 -translate-y-1/2 place-items-center rounded-full hover:bg-white/10"
+                      starClassName="size-5"
+                    />
                   )}
                 </li>
               )

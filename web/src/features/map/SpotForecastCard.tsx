@@ -5,6 +5,7 @@ import { whenLabel } from '../forecast/forecastFormat'
 import { MiniChart } from '../forecast/MiniChart'
 import { NowConditions } from '../forecast/NowConditions'
 import { tideAt } from '../forecast/tide'
+import { LockedFavoriteButton } from '../spots/LockedFavoriteButton'
 import type { Spot } from '../spots/useSpots'
 
 interface Props {
@@ -20,6 +21,8 @@ interface Props {
   onHourChange(index: number): void
   isFavorite: boolean
   canFavorite: boolean
+  /** Sem login: estrela com cadeado que leva ao login. */
+  needsLogin: boolean
   onToggleFavorite(): void
 }
 
@@ -54,6 +57,12 @@ export function SpotForecastCard(props: Props) {
             >
               <Star className={`size-4 lg:size-5 ${props.isFavorite ? 'fill-amber-300 text-amber-300' : 'text-white/70'}`} />
             </button>
+          )}
+          {props.needsLogin && (
+            <LockedFavoriteButton
+              className="grid size-8 shrink-0 place-items-center rounded-full bg-white/10 transition hover:bg-white/20 lg:size-10"
+              starClassName="size-4 lg:size-5"
+            />
           )}
         </div>
 
