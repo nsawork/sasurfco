@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "https://sasurfco-api.onrender.com/api/:path*" },
+    { "source": "/ping", "destination": "https://sasurfco-api.onrender.com/ping" },
+    { "source": "/health", "destination": "https://sasurfco-api.onrender.com/health" },
+    { "source": "/((?!assets/).*)", "destination": "/index.html" }
+  ]
+}
