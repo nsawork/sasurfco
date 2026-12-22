@@ -8,9 +8,9 @@ namespace SurfCompany.Application.Social;
 /// O feed é só uma consulta sobre as sessões públicas (nenhuma tabela de "posts" duplicando dados):
 /// Explore = de todo mundo; Seguindo = de quem você segue (e as suas).
 /// </summary>
-public sealed class FeedService(IAppDbContext db, ICurrentUser currentUser) : IFeedService
+public sealed class FeedService(IAppDbContext db, ICurrentUser currentUser, IImageStorage images) : IFeedService
 {
-    public Task<SessionPage> GetAsync(FeedTab tab, string? cursor, int pageSize, CancellationToken cancellationToken)
+    public async Task<SessionPage> GetAsync(FeedTab tab, string? cursor, int pageSize, CancellationToken cancellationToken)
     {
         var sessions = db.SurfSessions.Where(s => s.Visibility == SessionVisibility.Public);
 
@@ -21,6 +21,8 @@ public sealed class FeedService(IAppDbContext db, ICurrentUser currentUser) : IF
             sessions = sessions.Where(s => s.UserId == me || followees.Contains(s.UserId));
         }
 
-        return SessionQueries.PageAsync(sessions, db, currentUser.UserId, cursor, pageSize, cancellationToken);
+        var page = await SessionQueries.PageAsync(sessions, db, currentUser.UserId, cursor, pageSize, cancellationToken);
+        // Sem conta: as postagens vêm com cadeado (fotos só borradas, sem legenda nem comentários).
+        return currentUser.UserId is null ? SessionTeaser.ForVisitor(page, images) : page;
     }
 }

@@ -30,7 +30,9 @@ export function SessionDetailPage() {
 
   useEffect(() => {
     if (auth.status === 'loading') return // espera saber quem está vendo (curtida e nota "minhas")
-    Promise.all([authRequest<Session>(`/api/sessions/${id}`), authRequest<Comment[]>(`/api/sessions/${id}/comments`)]).then(
+    // Sem login não busca os comentários: a sessão vem com cadeado e a API só mostra comentários para quem entrou.
+    const comments = auth.status === 'authenticated' ? authRequest<Comment[]>(`/api/sessions/${id}/comments`) : Promise.resolve([])
+    Promise.all([authRequest<Session>(`/api/sessions/${id}`), comments]).then(
       ([session, comments]) => setLoad({ status: 'ready', session, comments }),
       (e: unknown) => setLoad({ status: 'error', message: e instanceof ApiError ? e.message : 'Não foi possível abrir a sessão.' }),
     )

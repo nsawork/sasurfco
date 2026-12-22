@@ -61,7 +61,8 @@ public static class SessionQueries
                  orderby c.CreatedAtUtc descending
                  select new CommentPreviewDto(new SessionAuthorDto(u.Username, u.DisplayName, u.AvatarUrl), c.Text))
                 .Take(RecentCommentsCount)
-                .ToList())
+                .ToList(),
+                false)
         };
 
     /// <summary>Uma sessão pelo id, se quem está vendo pode vê-la; senão 404.</summary>

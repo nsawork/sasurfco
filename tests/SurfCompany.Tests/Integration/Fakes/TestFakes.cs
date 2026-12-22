@@ -34,6 +34,8 @@ public sealed class FakeImageStorage : IImageStorage
         Deleted.Add(storageId);
         return Task.CompletedTask;
     }
+
+    public string LockedPreviewUrl(string url) => $"{url}?borrada";
 }
 
 /// <summary>

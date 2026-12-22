@@ -59,6 +59,19 @@ public sealed class CloudinaryImageStorage : IImageStorage
         return new StoredImage(result.SecureUrl.ToString(), result.PublicId);
     }
 
+    /// <summary>
+    /// Prévia com cadeado: o próprio Cloudinary gera uma versão pequena (400 px), de baixa qualidade e bem borrada
+    /// a partir do endereço da original (transformação no meio da URL). Imagem de fora do Cloudinary: sem prévia.
+    /// </summary>
+    public string LockedPreviewUrl(string url)
+    {
+        const string marker = "/image/upload/";
+        var index = url.IndexOf(marker, StringComparison.Ordinal);
+        return index < 0 ? string.Empty : url.Insert(index + marker.Length, LockedTransformation + "/");
+    }
+
+    public const string LockedTransformation = "w_400,q_30,e_blur:2000";
+
     public async Task DeleteAsync(string storageId, CancellationToken cancellationToken)
     {
         if (_cloudinary is null) return;

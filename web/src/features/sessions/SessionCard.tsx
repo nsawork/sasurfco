@@ -5,6 +5,7 @@ import { Avatar } from '../../components/ui'
 import { useAuth } from '../auth/authContext'
 import { formatNumber } from '../forecast/forecastFormat'
 import { CaptionTicker } from './CaptionTicker'
+import { LockedOverlay } from './LockedOverlay'
 import { ScorePlacard } from './ScorePlacard'
 import { SessionPhotos } from './SessionPhotos'
 import { SessionSeaSummary } from './SessionSeaSummary'
@@ -59,7 +60,7 @@ export function SessionCard({ session, onChange, rotateComments = true, showSea 
     }
   }
 
-  return (
+  const card = (
     <article className="mx-auto w-full max-w-[520px]">
       {/* Sem fundo nem borda: onde a foto não ocupa o quadrado, aparece o fundo da página. */}
       <div className="relative aspect-[4/5] overflow-hidden rounded-[26px]">
@@ -117,4 +118,7 @@ export function SessionCard({ session, onChange, rotateComments = true, showSea 
       </footer>
     </article>
   )
+
+  // Sem conta: a postagem inteira embaçada, com o cadeado por cima.
+  return session.isLocked ? <div className="mx-auto w-full max-w-[520px]"><LockedOverlay>{card}</LockedOverlay></div> : card
 }

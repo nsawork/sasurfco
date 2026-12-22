@@ -32,6 +32,7 @@ public sealed record CommentPreviewDto(SessionAuthorDto Author, string Text);
 /// <summary>
 /// Uma sessão como o app mostra: autor, pico, fotos, condições daquela hora, curtidas, comentários e a nota
 /// dos juízes (média com 2 casas, ex.: 6,77). Os campos "...ByMe/My..." dependem de quem está vendo.
+/// IsLocked = visitante sem conta: fotos só borradas, sem legenda nem comentários (o app mostra o cadeado).
 /// </summary>
 public sealed record SessionDto(
     Guid Id,
@@ -53,7 +54,8 @@ public sealed record SessionDto(
     int ScoreCount,
     decimal? MyScore,
     bool IsMine,
-    IReadOnlyList<CommentPreviewDto> RecentComments);
+    IReadOnlyList<CommentPreviewDto> RecentComments,
+    bool IsLocked);
 
 /// <summary>Uma página de sessões. NextCursor = marcador para buscar a próxima (null = acabou).</summary>
 public sealed record SessionPage(IReadOnlyList<SessionDto> Items, string? NextCursor);

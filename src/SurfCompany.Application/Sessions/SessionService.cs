@@ -63,8 +63,11 @@ public sealed class SessionService(
         return await SessionQueries.GetVisibleAsync(db, session.Id, userId, cancellationToken);
     }
 
-    public Task<SessionDto> GetAsync(Guid id, CancellationToken cancellationToken) =>
-        SessionQueries.GetVisibleAsync(db, id, currentUser.UserId, cancellationToken);
+    public async Task<SessionDto> GetAsync(Guid id, CancellationToken cancellationToken)
+    {
+        var session = await SessionQueries.GetVisibleAsync(db, id, currentUser.UserId, cancellationToken);
+        return currentUser.UserId is null ? SessionTeaser.ForVisitor(session, imageStorage) : session;
+    }
 
     public async Task<SessionDto> UpdateAsync(Guid id, UpdateSessionRequest request, CancellationToken cancellationToken)
     {
@@ -99,7 +102,8 @@ public sealed class SessionService(
         var ownerId = await FindUserIdAsync(username, cancellationToken);
         var viewerId = currentUser.UserId;
         var sessions = db.SurfSessions.Where(s => s.UserId == ownerId).VisibleTo(viewerId);
-        return await SessionQueries.PageAsync(sessions, db, viewerId, cursor, pageSize, cancellationToken);
+        var page = await SessionQueries.PageAsync(sessions, db, viewerId, cursor, pageSize, cancellationToken);
+        return viewerId is null ? SessionTeaser.ForVisitor(page, imageStorage) : page;
     }
 
     public async Task<UserStatsDto> GetStatsAsync(string username, CancellationToken cancellationToken)

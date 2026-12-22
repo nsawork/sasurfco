@@ -5,6 +5,7 @@ import { ConfirmSheet } from '../../components/ConfirmSheet'
 import { Avatar } from '../../components/ui'
 import { ApiError } from '../../lib/api'
 import { useAuth } from '../auth/authContext'
+import { LockedOverlay } from '../sessions/LockedOverlay'
 import { cloudinaryResized, formatScore, timeAgo, type Session } from '../sessions/sessionApi'
 import { FocusStrip } from './FocusStrip'
 import type { Spot } from '../spots/useSpots'
@@ -12,32 +13,52 @@ import type { FriendRequest, Relationship } from './useProfileData'
 
 /** Sessões numa fileira com um lugar em foco (foto de capa, pico, nota). */
 export function SessionStrip({ sessions }: { sessions: Session[] }) {
+  const frame = 'group relative block size-full overflow-hidden rounded-3xl border border-white/15'
   return (
     <FocusStrip items={sessions} getKey={(s) => s.id}>
-      {(s) => (
-        <Link to={`/sessoes/${s.id}`} className="group relative block size-full overflow-hidden rounded-3xl border border-white/15">
-          {s.photoUrls[0] ? (
-            <img src={cloudinaryResized(s.photoUrls[0], 400)} alt={`Sessão em ${s.spot.name}`} loading="lazy" className="size-full object-cover transition group-hover:scale-105" />
-          ) : (
-            <span className="grid size-full place-items-center bg-white/[0.04]">
-              <Waves className="size-8 text-sky-300/60" />
-            </span>
-          )}
-          <span className="absolute inset-x-0 bottom-0 bg-linear-to-t from-abyss/90 to-transparent px-3 pt-8 pb-2.5 text-left">
-            <span className="block truncate text-sm font-bold">{s.spot.name}</span>
-            <span className="block text-[11px] text-white/60">{timeAgo(s.createdAtUtc)}</span>
-          </span>
-          {s.scoreAverage != null && (
-            <span className="absolute top-2 right-2 rounded-lg border border-sky-400 bg-abyss/85 px-1.5 py-0.5 font-display text-xs font-bold text-sky-50 tabular-nums">
-              {formatScore(s.scoreAverage)}
-            </span>
-          )}
-          {s.visibility === 'private' && (
-            <span className="absolute top-2 left-2 rounded-md bg-abyss/85 px-1.5 py-0.5 text-[10px] font-semibold text-amber-200">só eu</span>
-          )}
-        </Link>
-      )}
+      {(s) =>
+        s.isLocked ? (
+          // Sem conta: miniatura borrada com cadeado (tocar leva ao login).
+          <div className="size-full overflow-hidden rounded-3xl border border-white/15">
+            <LockedOverlay compact>
+              <div className={frame}>
+                <SessionTileContent session={s} />
+              </div>
+            </LockedOverlay>
+          </div>
+        ) : (
+          <Link to={`/sessoes/${s.id}`} className={frame}>
+            <SessionTileContent session={s} />
+          </Link>
+        )
+      }
     </FocusStrip>
+  )
+}
+
+function SessionTileContent({ session: s }: { session: Session }) {
+  return (
+    <>
+      {s.photoUrls[0] ? (
+        <img src={cloudinaryResized(s.photoUrls[0], 400)} alt={`Sessão em ${s.spot.name}`} loading="lazy" className="size-full object-cover transition group-hover:scale-105" />
+      ) : (
+        <span className="grid size-full place-items-center bg-white/[0.04]">
+          <Waves className="size-8 text-sky-300/60" />
+        </span>
+      )}
+      <span className="absolute inset-x-0 bottom-0 bg-linear-to-t from-abyss/90 to-transparent px-3 pt-8 pb-2.5 text-left">
+        <span className="block truncate text-sm font-bold">{s.spot.name}</span>
+        <span className="block text-[11px] text-white/60">{timeAgo(s.createdAtUtc)}</span>
+      </span>
+      {s.scoreAverage != null && (
+        <span className="absolute top-2 right-2 rounded-lg border border-sky-400 bg-abyss/85 px-1.5 py-0.5 font-display text-xs font-bold text-sky-50 tabular-nums">
+          {formatScore(s.scoreAverage)}
+        </span>
+      )}
+      {s.visibility === 'private' && (
+        <span className="absolute top-2 left-2 rounded-md bg-abyss/85 px-1.5 py-0.5 text-[10px] font-semibold text-amber-200">só eu</span>
+      )}
+    </>
   )
 }
 

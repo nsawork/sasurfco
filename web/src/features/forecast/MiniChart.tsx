@@ -39,7 +39,7 @@ export function MiniChart({ heights, times, index, onChange, compactOnPhone = fa
   return (
     <div>
       <div
-        className={`relative touch-pan-y select-none lg:h-16 ${compactOnPhone ? 'h-10' : 'h-16'}`}
+        className={`relative touch-pan-y select-none lg:h-16 ${compactOnPhone ? 'h-8' : 'h-16'}`}
         onPointerMove={pick}
         onPointerDown={pick}
         {...(locked

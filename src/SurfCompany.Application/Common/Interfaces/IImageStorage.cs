@@ -12,4 +12,10 @@ public interface IImageStorage
     Task<StoredImage> UploadAsync(Stream content, string fileName, string folder, CancellationToken cancellationToken);
 
     Task DeleteAsync(string storageId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Versão pequena e bem borrada de uma imagem, para quem não entrou na conta (postagens com cadeado).
+    /// A original nunca vai para o visitante. Vazio = não dá para gerar a prévia (a imagem é omitida).
+    /// </summary>
+    string LockedPreviewUrl(string url);
 }

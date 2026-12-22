@@ -39,14 +39,19 @@ export function SpotForecastCard(props: Props) {
   const tide = selectedTime ? tideAt(props.tides, selectedTime) : null
 
   return (
-    <div className="glass rounded-[24px] p-3.5 shadow-2xl shadow-black/40 lg:rounded-[26px] lg:px-6 lg:py-5">
-      <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:gap-4">
+    <div className="glass rounded-[24px] p-3 shadow-2xl shadow-black/40 lg:rounded-[26px] lg:px-6 lg:py-5">
+      {/* Celular: cartão compacto (nome e "Previsão" numa linha, sem reloginhos) para aparecer mais o mapa. */}
+      <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:gap-4">
         {/* Pico */}
         <div className="flex items-start justify-between gap-3 lg:w-44 lg:shrink-0 lg:flex-col lg:justify-start">
-          <div className="min-w-0">
-            <h1 className="truncate text-xl font-bold tracking-tight lg:text-2xl">{spot.name}</h1>
-            <p className="truncate text-xs text-white/60 lg:text-sm">{spot.region}</p>
+          <div className="flex min-w-0 items-baseline gap-1.5 lg:block">
+            <h1 className="shrink-0 truncate text-lg font-bold tracking-tight lg:text-2xl">{spot.name}</h1>
+            <p className="truncate text-xs text-white/60 lg:text-sm">
+              <span className="lg:hidden">· </span>
+              {spot.region}
+            </p>
           </div>
+          <div className="flex shrink-0 items-center gap-2">
           {props.canFavorite && (
             <button
               type="button"
@@ -64,6 +69,14 @@ export function SpotForecastCard(props: Props) {
               starClassName="size-4 lg:size-5"
             />
           )}
+            <Link
+              to={`/ondas?spot=${encodeURIComponent(spot.slug)}`}
+              className="flex items-center text-xs font-semibold text-swell lg:hidden"
+            >
+              Previsão
+              <ChevronRight className="size-3.5" />
+            </Link>
+          </div>
         </div>
 
         {/* Ondas + bússola + swell e vento */}
@@ -82,7 +95,8 @@ export function SpotForecastCard(props: Props) {
         )}
       </div>
 
-      <div className="mt-2 flex items-center justify-between gap-3 border-t border-white/10 pt-2 lg:mt-3 lg:pt-3">
+      {/* Celular: o "Previsão completa" já está no topo; o rodapé só aparece se a previsão estiver desatualizada. */}
+      <div className={`mt-2 items-center justify-between gap-3 border-t border-white/10 pt-2 lg:mt-3 lg:flex lg:pt-3 ${mapForecast?.isStale ? 'flex' : 'hidden'}`}>
         <div className="flex min-w-0 items-center gap-3">
           {mapForecast?.isStale && <p className="text-[11px] text-amber-200/80">Previsão pode estar desatualizada.</p>}
         </div>

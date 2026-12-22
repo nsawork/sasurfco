@@ -28,10 +28,10 @@ export function NowConditions({ hour, tide, when, compactOnPhone = false, always
   // alwaysStacked: tira as classes "lg:" (as do computador), ficando com a arrumação do celular.
   const cx = (classes: string) => (alwaysStacked ? classes.split(' ').filter((k) => !k.startsWith('lg:')).join(' ') : classes)
   // Classes que só mudam no celular; a partir de "lg" (computador) as duas versões são iguais.
-  const layout = c ? 'grid-cols-[1fr_auto_auto] gap-x-2.5 gap-y-2.5' : 'grid-cols-3 gap-x-3 gap-y-3'
-  const dial = c ? '[&_svg]:size-14' : '[&_svg]:size-24'
+  const layout = c ? 'grid-cols-[1fr_auto_auto] gap-x-2.5 gap-y-1.5' : 'grid-cols-3 gap-x-3 gap-y-3'
+  const dial = c ? '[&_svg]:size-12' : '[&_svg]:size-24'
   const label = c ? 'text-[9.5px]' : 'text-[11px]'
-  const value = c ? 'text-[12.5px] whitespace-nowrap' : 'min-h-10 text-sm'
+  const value = c ? 'text-[12px] whitespace-nowrap' : 'min-h-10 text-sm'
 
   return (
     // Celular: ondas em cima; embaixo, bússola em cima do Swell e relógio de maré em cima da Maré (colunas alinhadas).
@@ -40,7 +40,7 @@ export function NowConditions({ hour, tide, when, compactOnPhone = false, always
     <div className={cx(`grid items-center ${layout} lg:flex lg:flex-nowrap lg:gap-x-4 lg:border-l lg:border-white/10 lg:pl-6`)}>
       <div className={cx(`whitespace-nowrap lg:col-span-1 lg:w-36 lg:shrink-0 ${c ? '' : 'col-span-3'}`)}>
         <p className={cx(`${label} font-bold tracking-widest text-white uppercase lg:text-[11px]`)}>Ondas · {when}</p>
-        <p className={cx(`font-display leading-none font-semibold tracking-tight lg:text-5xl ${c ? 'text-[2.6rem]' : 'text-5xl'}`)}>
+        <p className={cx(`font-display leading-none font-semibold tracking-tight lg:text-5xl ${c ? 'text-[2.4rem]' : 'text-5xl'}`)}>
           {hour ? formatNumber(hour.waveHeightM) : '…'}
           <span className="ml-1 text-lg font-medium text-white/55">m</span>
         </p>
@@ -49,7 +49,7 @@ export function NowConditions({ hour, tide, when, compactOnPhone = false, always
           {hour && <span className="text-violet-200/90">{formatNumber(hour.energyJm2, 0)} J/m²</span>}
         </p>
       </div>
-      {/* Reloginhos: 96 px no "Hoje" do celular, 56 px no cartão compacto, 80 px no computador. */}
+      {/* Reloginhos: 96 px no "Hoje" do celular, 48 px no cartão compacto, 80 px no computador. */}
       <div className={cx(`${dial} lg:[&_svg]:size-20`)}>
         <Compass swellFromDeg={hour?.swellDirectionDeg ?? hour?.waveDirectionDeg ?? null} windFromDeg={hour?.windDirectionDeg ?? null} size={80} />
       </div>

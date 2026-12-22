@@ -26,6 +26,8 @@ export interface Session {
   isMine: boolean
   /** Até 5 comentários mais recentes (o primeiro é o mais novo), para o feed ir trocando. */
   recentComments: { author: SessionAuthor; text: string }[]
+  /** Visitante sem conta: foto só borrada, sem legenda nem comentários (a tela mostra o cadeado). */
+  isLocked: boolean
 }
 
 export interface SessionAuthor {

@@ -40,6 +40,8 @@ public sealed class InteractionsController(IInteractionService interactions) : C
         return NoContent();
     }
 
+    /// <summary>Comentários de uma sessão. Só com login: para o visitante a postagem vem com cadeado.</summary>
+    [Authorize]
     [HttpGet("api/sessions/{id:guid}/comments")]
     [ProducesResponseType<IReadOnlyList<CommentDto>>(StatusCodes.Status200OK)]
     public Task<IReadOnlyList<CommentDto>> Comments(Guid id, CancellationToken cancellationToken) =>
