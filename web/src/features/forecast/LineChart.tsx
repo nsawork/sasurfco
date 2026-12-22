@@ -1,4 +1,5 @@
 import { useId, useState, type PointerEvent, type ReactNode } from 'react'
+import { useMediaQuery } from '../../lib/useMediaQuery'
 
 const W = 1000
 const H = 100
@@ -38,8 +39,10 @@ interface Props {
  */
 export function LineChart({ values, selected, onSelect, ticks, low, high, formatTick, strongTick, stroke, fill, ariaLabel, overlay, formatValue }: Props) {
   const gradientId = useId()
-  // O balãozinho do valor só aparece com o mouse/dedo em cima (ou com o gráfico em foco pelo teclado).
+  // O balãozinho do valor: no computador aparece com o mouse em cima (ou com o gráfico em foco pelo teclado);
+  // em tela de toque (celular) fica sempre à vista, porque lá não existe "passar o mouse".
   const [hovering, setHovering] = useState(false)
+  const touchScreen = useMediaQuery('(hover: none)')
   const last = Math.max(1, values.length - 1)
   const x = (i: number) => (i / last) * W
   const y = (v: number) => H - BOTTOM_GAP - ((v - low) / (high - low)) * (H - TOP_GAP - BOTTOM_GAP)
@@ -119,7 +122,7 @@ export function LineChart({ values, selected, onSelect, ticks, low, high, format
             style={{ ...position(selected, values[selected]!), backgroundColor: stroke }}
           />
         )}
-        {formatValue && hovering && values[selected] != null && (
+        {formatValue && (hovering || touchScreen) && values[selected] != null && (
           <span
             className="pointer-events-none absolute z-10 rounded-lg border bg-[#1e1b4b]/95 px-2 py-0.5 font-display text-[13px] font-semibold whitespace-nowrap tabular-nums shadow-lg shadow-black/40"
             style={{
