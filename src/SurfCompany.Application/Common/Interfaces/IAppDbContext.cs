@@ -9,7 +9,7 @@ using SurfCompany.Domain.Users;
 namespace SurfCompany.Application.Common.Interfaces;
 
 /// <summary>
-/// Contrato do banco visto pela Application. A implementação (SQL Server) fica na Infrastructure,
+/// Contrato do banco visto pela Application. A implementação (Postgres) fica na Infrastructure,
 /// então os casos de uso não sabem qual banco está por trás.
 /// </summary>
 public interface IAppDbContext

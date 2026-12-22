@@ -33,7 +33,7 @@ public static class DependencyInjection
             throw new InvalidOperationException("ConnectionStrings:Default não configurada.");
 
         services.AddDbContext<AppDbContext>(options =>
-            options.UseSqlServer(connectionString, sql => sql.EnableRetryOnFailure()));
+            options.UseNpgsql(connectionString, npgsql => npgsql.EnableRetryOnFailure()));
         services.AddScoped<IAppDbContext>(sp => sp.GetRequiredService<AppDbContext>());
         services.AddHealthChecks().AddDbContextCheck<AppDbContext>("database");
 

@@ -7,7 +7,7 @@ using SurfCompany.Infrastructure.Identity;
 
 namespace SurfCompany.Infrastructure.Persistence.Configurations;
 
-// Regra do SQL Server: duas "rotas" de exclusão em cascata não podem chegar à mesma tabela
+// Regra herdada da época do SQL Server (mantida no Postgres): duas "rotas" de exclusão em cascata não podem chegar à mesma tabela
 // (ex.: apagar um usuário apagaria a curtida pelo usuário E pela sessão dele). Por isso, nas tabelas
 // que apontam para a sessão e para o usuário, só a ligação com a sessão apaga em cascata.
 
@@ -77,7 +77,7 @@ public sealed class SessionCommentConfiguration : IEntityTypeConfiguration<Sessi
         builder.HasIndex(c => c.UserId);
         builder.HasOne<SurfSession>().WithMany().HasForeignKey(c => c.SessionId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne<AppUser>().WithMany().HasForeignKey(c => c.UserId).OnDelete(DeleteBehavior.NoAction);
-        // Respostas: o SQL Server não deixa apagar em cascata dentro da mesma tabela; o serviço apaga as respostas antes.
+        // Respostas: sem cascata dentro da mesma tabela (regra herdada do SQL Server); o serviço apaga as respostas antes.
         builder.HasIndex(c => c.ParentCommentId);
         builder.HasOne<SessionComment>().WithMany().HasForeignKey(c => c.ParentCommentId).OnDelete(DeleteBehavior.NoAction);
     }

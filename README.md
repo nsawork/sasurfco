@@ -5,7 +5,7 @@
 Plataforma web de previsão do mar, registro de sessões de surf e comunidade de surfistas
 (o nome interno do código é **SurfCompany**).
 
-Backend em **C# / .NET 10 (LTS)** com ASP.NET Core, Entity Framework Core e SQL Server.
+Backend em **C# / .NET 10 (LTS)** com ASP.NET Core, Entity Framework Core e PostgreSQL.
 Frontend em **React + TypeScript + Vite + Tailwind CSS**, com mapa em MapLibre GL.
 
 > Projeto em desenvolvimento, construído por fases. Status atual: **Fase 4 concluída (sessões, feed e rede social)**.
@@ -30,7 +30,7 @@ Módulo novo = pasta nova em cada camada + uma linha de registro, sem mexer nos 
 src/
   SurfCompany.Domain/          entidades e regras de negócio (não depende de nada)
   SurfCompany.Application/     casos de uso, DTOs, interfaces (ex.: IAppDbContext)
-  SurfCompany.Infrastructure/  EF Core + SQL Server, migrations, integrações externas
+  SurfCompany.Infrastructure/  EF Core + PostgreSQL, migrations, integrações externas
   SurfCompany.API/             controllers, tratamento global de erros, CORS, OpenAPI
 tests/
   SurfCompany.Tests/           xUnit: testes de unidade e de integração (API completa + banco real)
@@ -176,7 +176,7 @@ Documentação interativa (Swagger UI) em `http://localhost:5220/swagger` no amb
 
 ## Como rodar localmente (Windows, sem Docker)
 
-Pré-requisitos: .NET SDK 10, SQL Server Express LocalDB, Node.js 20+.
+Pré-requisitos: .NET SDK 10, PostgreSQL 17 (local, em localhost:5432), Node.js 20+.
 
 ```bash
 # 1. Ferramentas, chave do JWT (ver "Segredos") e banco
@@ -202,7 +202,7 @@ dotnet test
 ```
 
 Os testes de integração sobem a API inteira com `WebApplicationFactory` e usam um banco próprio (`SurfCompany_Tests`),
-criado pelas migrations no início e apagado no fim. A variável `SURFCOMPANY_TEST_DB` permite apontar para outro SQL Server (CI).
+criado pelas migrations no início e apagado no fim. A variável `SURFCOMPANY_TEST_DB` permite apontar para outro Postgres (CI).
 
 Testes do site (React), com Vitest + Testing Library num navegador simulado (jsdom), fuso fixo em Brasília:
 

@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   api:
-    name: API (.NET + SQL Server)
+    name: API (.NET + Postgres)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -21,18 +21,18 @@ jobs:
         with:
           global-json-file: global.json
 
-      # SQL Server temporário num contêiner, só para os testes. A senha é sorteada aqui mesmo a cada execução
-      # (nunca fica gravada em arquivo) e escondida dos logs.
-      - name: Subir SQL Server para os testes
+      # Postgres 17 temporário num contêiner (mesma versão do Neon), só para os testes. A senha é sorteada aqui
+      # mesmo a cada execução (nunca fica gravada em arquivo) e escondida dos logs.
+      - name: Subir Postgres para os testes
         run: |
-          PASSWORD="$(openssl rand -hex 16)Aa1!"
+          PASSWORD="$(openssl rand -hex 16)"
           echo "::add-mask::$PASSWORD"
-          docker run -d --name sql -e ACCEPT_EULA=Y -e "MSSQL_SA_PASSWORD=$PASSWORD" -p 1433:1433 mcr.microsoft.com/mssql/server:2022-latest
+          docker run -d --name pg -e "POSTGRES_PASSWORD=$PASSWORD" -p 5432:5432 postgres:17
           for i in $(seq 1 40); do
-            docker exec sql /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$PASSWORD" -Q "SELECT 1" > /dev/null 2>&1 && break
-            sleep 3
+            docker exec pg pg_isready -U postgres > /dev/null 2>&1 && break
+            sleep 2
           done
-          echo "SURFCOMPANY_TEST_DB=Server=localhost,1433;User Id=sa;Password=$PASSWORD;TrustServerCertificate=True" >> "$GITHUB_ENV"
+          echo "SURFCOMPANY_TEST_DB=Host=localhost;Port=5432;Username=postgres;Password=$PASSWORD" >> "$GITHUB_ENV"
 
       - name: Testes da API
         run: dotnet test --configuration Release

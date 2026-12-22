@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
-using Microsoft.Data.SqlClient;
+using Npgsql;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -16,7 +16,7 @@ namespace SurfCompany.Tests.Integration;
 /// Sobe a API inteira em memória, com um banco exclusivo desta fábrica (nome aleatório),
 /// criado pelas migrations no início e apagado no fim.
 /// E-mail, armazenamento de imagens e relógio são trocados por versões controladas pelo teste.
-/// No CI, a variável SURFCOMPANY_TEST_DB aponta para outro SQL Server.
+/// No CI, a variável SURFCOMPANY_TEST_DB aponta para o Postgres do contêiner.
 /// </summary>
 public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
@@ -43,10 +43,10 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         Forecasts = new FakeForecastProvider(Clock);
 
         var baseConnection = Environment.GetEnvironmentVariable("SURFCOMPANY_TEST_DB")
-            ?? @"Server=(localdb)\MSSQLLocalDB;Database=SurfCompany_Tests;Trusted_Connection=True;TrustServerCertificate=True";
-        _connectionString = new SqlConnectionStringBuilder(baseConnection)
+            ?? "Host=localhost;Port=5432;Username=postgres";
+        _connectionString = new NpgsqlConnectionStringBuilder(baseConnection)
         {
-            InitialCatalog = $"SurfCompany_Tests_{Guid.NewGuid():N}"
+            Database = $"surfcompany_tests_{Guid.NewGuid():N}"
         }.ConnectionString;
 
         // HTTPS para o cookie "Secure" funcionar; cookies controlados manualmente em cada teste.
