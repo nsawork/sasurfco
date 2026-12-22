@@ -438,3 +438,22 @@ body::-webkit-scrollbar {
     animation-duration: 0.01s;
   }
 }
+
+/* Tela "acordando o servidor": ondulações saindo do logo e troca suave das dicas. */
+@keyframes wake-ripple {
+  from {
+    transform: scale(0.6);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+
+@keyframes wake-fade {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}

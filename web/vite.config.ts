@@ -13,6 +13,7 @@ export default defineConfig({
     proxy: {
       '/api': 'http://localhost:5220',
       '/health': 'http://localhost:5220',
+      '/ping': 'http://localhost:5220',
     },
   },
 })

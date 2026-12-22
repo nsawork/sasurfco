@@ -2,6 +2,7 @@ import { lazy, Suspense, type ComponentType } from 'react'
 import { Route, Routes, useLocation } from 'react-router'
 import { AppBackdrop, type BackdropMode } from './components/AppBackdrop'
 import { BottomNav } from './components/BottomNav'
+import { WakeUpScreen } from './components/WakeUpScreen'
 import { RequireAuth } from './features/auth/RequireAuth'
 
 /**
@@ -71,6 +72,7 @@ export default function App() {
         </Routes>
       </Suspense>
       {showNav && <BottomNav />}
+      <WakeUpScreen />
     </div>
   )
 }
