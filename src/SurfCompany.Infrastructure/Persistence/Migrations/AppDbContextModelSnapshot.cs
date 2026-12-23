@@ -240,6 +240,35 @@ namespace SurfCompany.Infrastructure.Persistence.Migrations
                     b.ToTable("SpotForecastHours", (string)null);
                 });
 
+            modelBuilder.Entity("SurfCompany.Domain.Forecasts.SpotWaterTemperature", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("FetchedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("MeasuredAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("SpotId")
+                        .HasColumnType("uuid");
+
+                    b.Property<double>("TempC")
+                        .HasColumnType("double precision");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SpotId")
+                        .IsUnique();
+
+                    b.ToTable("SpotWaterTemperatures", (string)null);
+                });
+
             modelBuilder.Entity("SurfCompany.Domain.Notifications.Notification", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1228,6 +1257,15 @@ namespace SurfCompany.Infrastructure.Persistence.Migrations
                 });
 
             modelBuilder.Entity("SurfCompany.Domain.Forecasts.SpotForecastHour", b =>
+                {
+                    b.HasOne("SurfCompany.Domain.Spots.SurfSpot", null)
+                        .WithMany()
+                        .HasForeignKey("SpotId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SurfCompany.Domain.Forecasts.SpotWaterTemperature", b =>
                 {
                     b.HasOne("SurfCompany.Domain.Spots.SurfSpot", null)
                         .WithMany()

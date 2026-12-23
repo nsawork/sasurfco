@@ -55,7 +55,9 @@ public sealed record SpotForecastDto(
     DateTime? FetchedAtUtc,
     bool IsStale,
     IReadOnlyList<ForecastHourDto> Hours,
-    IReadOnlyList<TideExtremeDto> Tides);
+    IReadOnlyList<TideExtremeDto> Tides,
+    /// <summary>Dia da medida de temperatura da água por satélite (o mesmo valor vale para todas as horas).</summary>
+    DateTime? WaterTempMeasuredAtUtc = null);
 
 /// <summary>Altura das ondas de todos os picos, hora a hora, para o mapa e a linha do tempo.</summary>
 public sealed record MapForecastDto(

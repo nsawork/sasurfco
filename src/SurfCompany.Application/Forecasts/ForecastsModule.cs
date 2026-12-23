@@ -8,6 +8,7 @@ public static class ForecastsModule
     {
         services.AddSingleton<ForecastRefreshLock>();
         services.AddScoped<IForecastService, ForecastService>();
+        services.AddScoped<IWaterTemperatureService, WaterTemperatureService>();
         return services;
     }
 }

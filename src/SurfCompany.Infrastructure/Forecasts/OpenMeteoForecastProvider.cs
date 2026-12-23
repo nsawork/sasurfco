@@ -54,9 +54,9 @@ public sealed class OpenMeteoForecastProvider(HttpClient http, IOptions<OpenMete
                       "&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m" +
                       $"&models={_options.WindModel}&wind_speed_unit=kmh&timezone=UTC&past_days=1&forecast_days={days}{key}";
 
-        // Maré e temperatura da água vêm juntas (modelos de correntes/oceano, sem "models").
+        // Maré (modelo de correntes, sem "models"). A temperatura da água vem do satélite (NASA MUR), não daqui.
         var tideUrl = $"{_options.MarineBaseUrl.TrimEnd('/')}/v1/marine?latitude={lat}&longitude={lon}" +
-                      $"&hourly=sea_level_height_msl,sea_surface_temperature&timezone=UTC&past_days=1&forecast_days={days}{key}";
+                      $"&hourly=sea_level_height_msl&timezone=UTC&past_days=1&forecast_days={days}{key}";
         // Clima com o modelo padrão da região (sem "models"): ar, chuva, nuvens, tipo de tempo, UV e dia/noite.
         var weatherUrl = $"{_options.WeatherBaseUrl.TrimEnd('/')}/v1/forecast?latitude={lat}&longitude={lon}" +
                          "&hourly=temperature_2m,apparent_temperature,precipitation_probability,precipitation,cloud_cover,weather_code,uv_index,is_day" +
@@ -109,8 +109,7 @@ public sealed class OpenMeteoForecastProvider(HttpClient http, IOptions<OpenMete
                     CloudCoverPct: Weather("cloud_cover"),
                     WeatherCode: Weather("weather_code") is { } code ? (int)code : null,
                     UvIndex: Weather("uv_index"),
-                    IsDay: Weather("is_day") is { } day ? day >= 1 : null,
-                    WaterTempC: Tide("sea_surface_temperature")));
+                    IsDay: Weather("is_day") is { } day ? day >= 1 : null));
             })
             .ToList();
     }

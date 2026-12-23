@@ -252,6 +252,13 @@ public sealed class ForecastService(
             .OrderBy(h => h.TimeUtc)
             .ToListAsync(cancellationToken);
 
+        // Água: só a medida do satélite (o modelo da previsão erra ~3° para cima perto da costa). Sem medida recente,
+        // fica sem água e sem roupa sugerida.
+        var water = await db.SpotWaterTemperatures.AsNoTracking().FirstOrDefaultAsync(w => w.SpotId == spot.Id, cancellationToken);
+        var nowUtc = clock.GetUtcNow().UtcDateTime;
+        if (water is not null && nowUtc - water.MeasuredAtUtc > WaterTemperatureService.MaxAge) water = null;
+        double? waterTemp = water?.TempC;
+
         var times = rows.Select(r => DateTime.SpecifyKind(r.TimeUtc, DateTimeKind.Utc)).ToList();
         var seaLevel = TideAnalyzer.Smooth(rows.Select(r => r.SeaLevelM).ToList());
         var tides = TideAnalyzer.FindExtremes(times, seaLevel);
@@ -266,14 +273,14 @@ public sealed class ForecastService(
                 WaveEnergy.JoulesPerSquareMeter(h.WaveHeightM),
                 WindRelation.Classify(h.WindDirectionDeg, spot.BeachFacingDeg),
                 h.AirTempC, h.ApparentTempC, h.RainChancePct, h.RainMm, h.CloudCoverPct, h.WeatherCode, h.UvIndex, h.IsDay,
-                h.WaterTempC is { } water ? Math.Round(water, 1) : null,
-                Wetsuit.Suggest(h.WaterTempC)))
+                waterTemp,
+                Wetsuit.Suggest(waterTemp)))
             .Where(h => h.TimeUtc >= from)
             .ToList();
 
         var shown = rows.Where(r => r.TimeUtc >= from).ToList();
         var fetchedAt = shown.Count > 0 ? shown.Max(r => r.FetchedAtUtc) : (DateTime?)null;
-        return new SpotForecastDto(spot.Slug, spot.Name, shown.LastOrDefault()?.Source, fetchedAt, stale, hours, tides);
+        return new SpotForecastDto(spot.Slug, spot.Name, shown.LastOrDefault()?.Source, fetchedAt, stale, hours, tides, water?.MeasuredAtUtc);
     }
 
     /// <summary>Quanto olhar para trás para achar a última cheia/seca (a maré troca a cada ~6 h).</summary>

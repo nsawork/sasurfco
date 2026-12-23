@@ -32,6 +32,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     public FakeImageStorage Images { get; } = new();
     public MutableTimeProvider Clock { get; } = new();
     public FakeForecastProvider Forecasts { get; }
+    public FakeWaterTemperatureProvider Water { get; } = new();
 
     protected virtual int AuthPermitPerMinute => 1000;
     protected virtual int SocialPermitPerMinute => 1000;
@@ -64,6 +65,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("RateLimiting:UploadsPermitPerMinute", UploadsPermitPerMinute.ToString());
         builder.UseSetting("RateLimiting:GlobalPermitPerMinute", GlobalPermitPerMinute.ToString());
         builder.UseSetting("SeaAlerts:Enabled", "false"); // os testes chamam o alerta do mar direto
+        builder.UseSetting("WaterTemperature:Enabled", "false"); // os testes atualizam a água direto
         builder.UseSetting("Internal:SeaAlertKey", TestInternalKey);
 
         builder.ConfigureTestServices(services =>
@@ -76,6 +78,8 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             services.AddSingleton<TimeProvider>(Clock);
             services.RemoveAll<IForecastProvider>();
             services.AddSingleton<IForecastProvider>(Forecasts);
+            services.RemoveAll<IWaterTemperatureProvider>();
+            services.AddSingleton<IWaterTemperatureProvider>(Water);
         });
     }
 

@@ -6,6 +6,18 @@ using SurfCompany.Infrastructure.Identity;
 
 namespace SurfCompany.Infrastructure.Persistence.Configurations;
 
+/// <summary>Temperatura da água por satélite: no máximo uma linha por pico.</summary>
+public sealed class SpotWaterTemperatureConfiguration : IEntityTypeConfiguration<SpotWaterTemperature>
+{
+    public void Configure(EntityTypeBuilder<SpotWaterTemperature> builder)
+    {
+        builder.ToTable("SpotWaterTemperatures");
+        builder.HasKey(w => w.Id);
+        builder.HasIndex(w => w.SpotId).IsUnique();
+        builder.HasOne<SurfSpot>().WithMany().HasForeignKey(w => w.SpotId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
 public sealed class SpotForecastHourConfiguration : IEntityTypeConfiguration<SpotForecastHour>
 {
     public void Configure(EntityTypeBuilder<SpotForecastHour> builder)

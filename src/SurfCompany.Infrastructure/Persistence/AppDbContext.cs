@@ -21,6 +21,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<SurfSpot> SurfSpots => Set<SurfSpot>();
     public DbSet<FavoriteSpot> FavoriteSpots => Set<FavoriteSpot>();
     public DbSet<SpotForecastHour> SpotForecastHours => Set<SpotForecastHour>();
+    public DbSet<SpotWaterTemperature> SpotWaterTemperatures => Set<SpotWaterTemperature>();
     public DbSet<UserProfile> UserProfiles => Set<UserProfile>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<SurfSession> SurfSessions => Set<SurfSession>();

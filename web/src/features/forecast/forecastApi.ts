@@ -30,7 +30,7 @@ export interface ForecastHour {
   weatherCode: number | null
   uvIndex: number | null
   isDay: boolean | null
-  /** Temperatura da água do mar (°C). */
+  /** Temperatura da água do mar (°C), medida por satélite (NASA MUR); null sem medida recente. */
   waterTempC: number | null
   /** Roupa sugerida pela temperatura da água (ex.: "3/2 mm"), calculada na API. */
   wetsuit: string | null
@@ -53,6 +53,8 @@ export interface SpotForecast {
   isStale: boolean
   hours: ForecastHour[]
   tides: TideExtreme[]
+  /** Dia da medida da temperatura da água por satélite (NASA MUR). */
+  waterTempMeasuredAtUtc: string | null
 }
 
 export interface MapForecast {

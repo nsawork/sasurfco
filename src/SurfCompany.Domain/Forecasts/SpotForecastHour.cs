@@ -47,7 +47,7 @@ public class SpotForecastHour : Entity
     public double? UvIndex { get; private set; }
     public bool? IsDay { get; private set; }
 
-    /// <summary>Temperatura da água do mar (°C), usada para sugerir a roupa de borracha.</summary>
+    /// <summary>Não usada desde 2026-12-23: a temperatura da água vem do satélite (SpotWaterTemperature), não do modelo.</summary>
     public double? WaterTempC { get; private set; }
 
     /// <summary>Provedor e modelos de onde os números vieram (ex.: "Open-Meteo · NOAA GFS Wave 0.25°").</summary>

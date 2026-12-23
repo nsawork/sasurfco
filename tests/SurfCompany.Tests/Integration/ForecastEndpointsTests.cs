@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using SurfCompany.Domain.Forecasts;
 using System.Net;
 using System.Net.Http.Json;
@@ -27,8 +28,11 @@ public sealed class ForecastEndpointsTests(ApiFactory factory) : IClassFixture<A
     }
 
     [Fact]
-    public async Task Previsao_traz_o_clima_da_hora_e_a_roupa_pela_temperatura_da_agua()
+    public async Task Previsao_traz_o_clima_da_hora_e_a_agua_do_satelite_com_a_roupa()
     {
+        await using (var scope = factory.Services.CreateAsyncScope())
+            await scope.ServiceProvider.GetRequiredService<IWaterTemperatureService>().RefreshAsync(CancellationToken.None);
+
         var forecast = await _client.GetFromJsonAsync<SpotForecastDto>("/api/spots/maresias/forecast?days=1", ApiJson.Options);
 
         var hour = forecast!.Hours[0];
@@ -37,8 +41,9 @@ public sealed class ForecastEndpointsTests(ApiFactory factory) : IClassFixture<A
         Assert.Equal(2, hour.WeatherCode);
         Assert.Equal(7, hour.UvIndex);
         Assert.True(hour.IsDay);
-        Assert.Equal(22.4, hour.WaterTempC); // arredondada em 1 casa
-        Assert.Equal("Lycra ou 2 mm", hour.Wetsuit);
+        Assert.Equal(25.5, hour.WaterTempC); // do satélite, arredondada em 1 casa
+        Assert.Equal("Bermuda ou lycra", hour.Wetsuit);
+        Assert.NotNull(forecast.WaterTempMeasuredAtUtc);
     }
 
     [Fact]

@@ -69,6 +69,19 @@ public static class DependencyInjection
         else
             services.AddSingleton<IEmailSender, UnconfiguredEmailSender>();
 
+        // Temperatura da água por satélite (NASA MUR via NOAA): cliente HTTP com resiliência e relógio que atualiza
+        // duas vezes ao dia (desligado nos testes com WaterTemperature:Enabled=false).
+        services.Configure<WaterTemperatureOptions>(configuration.GetSection(WaterTemperatureOptions.SectionName));
+        var water = configuration.GetSection(WaterTemperatureOptions.SectionName).Get<WaterTemperatureOptions>() ?? new WaterTemperatureOptions();
+        services.AddHttpClient<IWaterTemperatureProvider, MurWaterTemperatureProvider>(client =>
+            {
+                client.BaseAddress = new Uri(water.BaseUrl);
+                client.DefaultRequestHeaders.UserAgent.ParseAdd("SurfCompany/1.0 (projeto de portfolio)");
+            })
+            .AddStandardResilienceHandler();
+        if (water.Enabled)
+            services.AddHostedService<WaterTemperatureWorker>();
+
         // Alerta do mar diário (desligado nos testes com SeaAlerts:Enabled=false).
         if (configuration.GetValue("SeaAlerts:Enabled", true))
             services.AddHostedService<SeaAlertWorker>();

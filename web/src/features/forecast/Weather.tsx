@@ -21,7 +21,11 @@ export function WeatherChips({ hour }: { hour: ForecastHour }) {
       )}
       {hour.rainChancePct != null && <span className={chip}>🌧 {formatNumber(hour.rainChancePct, 0)}%</span>}
       {hour.uvIndex != null && hour.isDay !== false && <span className={chip}>☀️ UV {formatNumber(hour.uvIndex, 0)}</span>}
-      {hour.waterTempC != null && <span className={chip}>🌊 água {formatNumber(hour.waterTempC, 0)}°</span>}
+      {hour.waterTempC != null && (
+        <span className={chip} title="Temperatura da água medida por satélite (NASA MUR), um valor por dia">
+          🌊 água {formatNumber(hour.waterTempC, 0)}°
+        </span>
+      )}
       {hour.wetsuit && (
         <span className="rounded-full border border-sky-300/60 bg-sky-300/15 px-2.5 py-1 text-xs font-bold whitespace-nowrap text-sky-100 shadow-[0_0_10px_rgb(125_211_252/0.25)]">
           Roupa: {hour.wetsuit}

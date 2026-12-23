@@ -4,7 +4,8 @@ import { SUPPORT_WHATSAPP } from '../../lib/support'
 
 /** Origem dos dados (as licenças pedem que apareça): só o link e o que vem de lá. */
 const SOURCES = [
-  { label: 'Open-Meteo', href: 'https://open-meteo.com/', text: 'ondas, vento e maré' },
+  { label: 'Open-Meteo', href: 'https://open-meteo.com/', text: 'ondas, vento, maré e clima' },
+  { label: 'NASA JPL MUR SST', href: 'https://podaac.jpl.nasa.gov/dataset/MUR-JPL-L4-GLOB-v4.1', text: 'temperatura da água (satélite), via NOAA CoastWatch' },
   { label: 'CC BY 4.0', href: 'https://creativecommons.org/licenses/by/4.0/', text: 'licença dos dados da Open-Meteo' },
   { label: 'Esri World Imagery', href: 'https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9', text: 'imagens de satélite' },
   { label: 'MapLibre', href: 'https://maplibre.org/', text: 'mapa' },

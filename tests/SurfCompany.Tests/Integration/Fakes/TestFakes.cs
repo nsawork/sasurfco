@@ -65,9 +65,25 @@ public sealed class FakeForecastProvider(TimeProvider clock) : IForecastProvider
                 SwellHeightM: 0.9, SwellPeriodS: 11, SwellDirectionDeg: 165,
                 WindSpeedKmh: 8, WindDirectionDeg: 90, WindGustKmh: 15,
                 AirTempC: 26, ApparentTempC: 28, RainChancePct: 20, RainMm: 0, CloudCoverPct: 40,
-                WeatherCode: 2, UvIndex: 7, IsDay: true, WaterTempC: 22.36)))
+                WeatherCode: 2, UvIndex: 7, IsDay: true)))
             .ToList();
         return Task.FromResult(hours);
+    }
+}
+
+/// <summary>Satélite falso da temperatura da água: o teste escolhe o valor (null = sem mar medido por perto).</summary>
+public sealed class FakeWaterTemperatureProvider : IWaterTemperatureProvider
+{
+    public double? TempC { get; set; } = 25.46;
+    public DateTime MeasuredAtUtc { get; set; } = DateTime.UtcNow.AddDays(-1);
+    public int Calls;
+
+    public string SourceName => "Satélite de teste";
+
+    public Task<WaterTemperatureReading?> GetLatestAsync(double latitude, double longitude, CancellationToken cancellationToken)
+    {
+        Interlocked.Increment(ref Calls);
+        return Task.FromResult(TempC is { } t ? new WaterTemperatureReading(MeasuredAtUtc, t) : null);
     }
 }
 

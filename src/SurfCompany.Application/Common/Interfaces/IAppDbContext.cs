@@ -17,6 +17,7 @@ public interface IAppDbContext
     DbSet<SurfSpot> SurfSpots { get; }
     DbSet<FavoriteSpot> FavoriteSpots { get; }
     DbSet<SpotForecastHour> SpotForecastHours { get; }
+    DbSet<SpotWaterTemperature> SpotWaterTemperatures { get; }
     DbSet<UserProfile> UserProfiles { get; }
     DbSet<RefreshToken> RefreshTokens { get; }
     DbSet<SurfSession> SurfSessions { get; }
