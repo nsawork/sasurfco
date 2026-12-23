@@ -3,6 +3,8 @@ import { formatHour, formatNumber, whenLabel } from './forecastFormat'
 import { MiniChart } from './MiniChart'
 import { NowConditions } from './NowConditions'
 import { tideAt } from './tide'
+import { WeatherLine } from './Weather'
+import { weatherLook } from './weatherLook'
 
 interface Props {
   /** Horas de hoje (do agora até a meia-noite). */
@@ -44,7 +46,11 @@ export function TodayCard({ todayHours, next24, todayTides, allTides, selected, 
           )}
         </div>
 
-        <NowConditions hour={hour} tide={hour ? tideAt(allTides, hour.timeUtc) : null} when={whenLabel(hour?.timeUtc, index)} />
+        <div className="min-w-0">
+          <NowConditions hour={hour} tide={hour ? tideAt(allTides, hour.timeUtc) : null} when={whenLabel(hour?.timeUtc, index)} />
+          {/* Clima da hora escolhida (muda ao arrastar o gráfico) */}
+          <WeatherLine hour={hour} />
+        </div>
 
         {next24.length > 1 && (
           <div className="min-w-0 lg:flex-1">
@@ -55,6 +61,24 @@ export function TodayCard({ todayHours, next24, todayTides, allTides, selected, 
               index={index}
               onChange={onSelect}
             />
+            {/* Próximos horários de 3 em 3 h: tempo e temperatura. Tocar escolhe a hora. No celular desliza para o lado. */}
+            <div className="no-scrollbar -mx-1 mt-2 flex touch-pan-x gap-1.5 overflow-x-auto overflow-y-hidden overscroll-x-contain px-1">
+              {next24.map((h, i) => (i % 3 === 0 ? (
+                <button
+                  key={h.timeUtc}
+                  type="button"
+                  onClick={() => onSelect(i)}
+                  title={weatherLook(h.weatherCode, h.isDay)?.label}
+                  className={`flex shrink-0 flex-col items-center rounded-xl px-2.5 py-1 text-xs tabular-nums transition ${
+                    i === index ? 'bg-sky-500/25 ring-1 ring-sky-400/60' : 'bg-white/[0.06] hover:bg-white/10'
+                  }`}
+                >
+                  <span className="text-white/55">{i === 0 ? 'agora' : `${formatHour(h.timeUtc).slice(0, 2)}h`}</span>
+                  <span className="text-base leading-tight">{weatherLook(h.weatherCode, h.isDay)?.icon ?? '·'}</span>
+                  <span className="font-semibold">{h.airTempC != null ? `${formatNumber(h.airTempC, 0)}°` : '—'}</span>
+                </button>
+              ) : null))}
+            </div>
           </div>
         )}
       </div>
