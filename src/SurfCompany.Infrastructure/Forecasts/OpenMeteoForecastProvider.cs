@@ -143,14 +143,22 @@ public sealed class OpenMeteoForecastProvider(HttpClient http, IOptions<OpenMete
         return items.Select(item => Hourly.From(item.Deserialize<OpenMeteoResponse>())).ToList();
     }
 
-    /// <summary>Maré e clima são extras: se só eles falharem, a previsão das ondas e do vento continua valendo.</summary>
+    /// <summary>Quanto esperar por vento, maré ou clima antes de desistir (as ondas não esperam por eles).</summary>
+    private static readonly TimeSpan ExtraTimeout = TimeSpan.FromSeconds(90);
+
+    /// <summary>
+    /// Vento, maré e clima são extras: qualquer falha (429 da Open-Meteo, tempo esgotado, resposta estranha) vira null e
+    /// as ondas são salvas mesmo assim. Só repassa o cancelamento pedido por quem chamou (ex.: a API desligando).
+    /// </summary>
     private async Task<IReadOnlyList<Hourly>?> GetExtraAsync(string url, int count, CancellationToken cancellationToken)
     {
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        limit.CancelAfter(ExtraTimeout);
         try
         {
-            return await GetManyAsync(url, count, cancellationToken);
+            return await GetManyAsync(url, count, limit.Token);
         }
-        catch (Exception ex) when (ex is HttpRequestException or JsonException or InvalidOperationException)
+        catch (Exception) when (!cancellationToken.IsCancellationRequested)
         {
             return null;
         }
