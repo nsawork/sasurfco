@@ -18,6 +18,7 @@ public sealed class SessionService(
     ICurrentUser currentUser,
     IImageStorage imageStorage,
     IForecastService forecasts,
+    IWaveCalibrationService calibration,
     TimeProvider clock,
     ILogger<SessionService> logger) : ISessionService
 {
@@ -176,13 +177,14 @@ public sealed class SessionService(
         var h = await db.SpotForecastHours.AsNoTracking()
             .SingleOrDefaultAsync(x => x.SpotId == spot.Id && x.TimeUtc == hour, cancellationToken);
         if (h is null) return null;
+        var factor = await calibration.GetFactorAsync(spot.Id, cancellationToken); // mesma altura que o app mostra na praia
 
         return new SessionConditions(
-            h.WaveHeightM, h.WavePeriodS, h.WaveDirectionDeg,
-            h.SwellHeightM, h.SwellPeriodS, h.SwellDirectionDeg,
+            ForecastService.Scale(h.WaveHeightM, factor), h.WavePeriodS, h.WaveDirectionDeg,
+            ForecastService.Scale(h.SwellHeightM, factor), h.SwellPeriodS, h.SwellDirectionDeg,
             h.WindSpeedKmh, h.WindDirectionDeg, WindRelation.Classify(h.WindDirectionDeg, spot.BeachFacingDeg),
             h.SeaLevelM is { } level ? Math.Round(level, 2) : null,
-            WaveEnergy.JoulesPerSquareMeter(h.WaveHeightM));
+            WaveEnergy.JoulesPerSquareMeter(ForecastService.Scale(h.WaveHeightM, factor)));
     }
 }
 

@@ -198,7 +198,7 @@ public sealed class NotificationsTests(ApiFactory factory) : IClassFixture<ApiFa
         Assert.Null(alert.Actor);
         Assert.Equal("maresias", alert.SeaAlert!.SpotSlug);
         Assert.Equal("Maresias", alert.SeaAlert.SpotName);
-        Assert.Equal(1.2, alert.SeaAlert.WaveHeightM); // a previsão de teste é 1,2 m o tempo todo
+        Assert.Equal(1.0, alert.SeaAlert.WaveHeightM); // 1,2 m do modelo de teste × fator de Maresias (86%) = 1,03, guardado com 1 casa
         // É amanhã, de dia, no horário de Brasília.
         var local = alert.SeaAlert.TimeUtc.AddHours(-3);
         Assert.Equal(Now.AddHours(-3).Date.AddDays(1), local.Date);

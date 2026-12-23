@@ -25,6 +25,7 @@ public sealed class ForecastService(
     IForecastProvider provider,
     ForecastRefreshLock refreshLock,
     TimeProvider clock,
+    IWaveCalibrationService calibration,
     ILogger<ForecastService> logger) : IForecastService
 {
     /// <summary>Por quanto tempo a previsão guardada vale antes de buscar de novo (os modelos atualizam a cada 6 h).</summary>
@@ -98,13 +99,15 @@ public sealed class ForecastService(
             .ToListAsync(cancellationToken);
 
         var bySpot = rows.ToLookup(r => r.SpotId);
+        // Fator de cada praia: quanto da onda de fora chega nela (ver WaveCalibrationService).
+        var factors = await calibration.GetFactorsAsync(cancellationToken);
         var result = spots
             .Select(spot =>
             {
                 var byTime = bySpot[spot.Id].ToDictionary(r => r.TimeUtc);
                 return new MapSpotForecastDto(
                     spot.Slug,
-                    times.Select(t => byTime.TryGetValue(t, out var r) ? r.WaveHeightM : null).ToList(),
+                    times.Select(t => byTime.TryGetValue(t, out var r) ? Scale(r.WaveHeightM, factors.GetValueOrDefault(spot.Id, WaveCalibrationService.DefaultFactor)) : null).ToList(),
                     times.Select(t => byTime.TryGetValue(t, out var r) ? r.SwellDirectionDeg : null).ToList(),
                     times.Select(t => byTime.TryGetValue(t, out var r) ? r.WindDirectionDeg : null).ToList(),
                     times.Select(t => byTime.TryGetValue(t, out var r) ? r.WindSpeedKmh : null).ToList(),
@@ -279,6 +282,8 @@ public sealed class ForecastService(
         if (water is not null && nowUtc - water.MeasuredAtUtc > WaterTemperatureService.MaxAge) water = null;
         double? waterTemp = water?.TempC;
 
+        var factor = await calibration.GetFactorAsync(spot.Id, cancellationToken);
+
         var times = rows.Select(r => DateTime.SpecifyKind(r.TimeUtc, DateTimeKind.Utc)).ToList();
         var seaLevel = TideAnalyzer.Smooth(rows.Select(r => r.SeaLevelM).ToList());
         var tides = TideAnalyzer.FindExtremes(times, seaLevel);
@@ -286,11 +291,11 @@ public sealed class ForecastService(
         var hours = rows
             .Select((h, i) => new ForecastHourDto(
                 times[i],
-                h.WaveHeightM, h.WavePeriodS, h.WaveDirectionDeg,
-                h.SwellHeightM, h.SwellPeriodS, h.SwellDirectionDeg,
+                Scale(h.WaveHeightM, factor), h.WavePeriodS, h.WaveDirectionDeg,
+                Scale(h.SwellHeightM, factor), h.SwellPeriodS, h.SwellDirectionDeg,
                 h.WindSpeedKmh, h.WindDirectionDeg, h.WindGustKmh,
                 seaLevel[i] is { } level ? Math.Round(level, 2) : null,
-                WaveEnergy.JoulesPerSquareMeter(h.WaveHeightM),
+                WaveEnergy.JoulesPerSquareMeter(Scale(h.WaveHeightM, factor)),
                 WindRelation.Classify(h.WindDirectionDeg, spot.BeachFacingDeg),
                 h.AirTempC, h.ApparentTempC, h.RainChancePct, h.RainMm, h.CloudCoverPct, h.WeatherCode, h.UvIndex, h.IsDay,
                 waterTemp,
@@ -315,6 +320,9 @@ public sealed class ForecastService(
 
     private Task<DateTime?> LastFetchAsync(Guid spotId, CancellationToken cancellationToken) =>
         db.SpotForecastHours.Where(h => h.SpotId == spotId).MaxAsync(h => (DateTime?)h.FetchedAtUtc, cancellationToken);
+
+    /// <summary>Altura na praia = altura do modelo × fator da praia (2 casas).</summary>
+    public static double? Scale(double? heightM, double factor) => heightM is { } h ? Math.Round(h * factor, 2) : null;
 
     private bool IsFresh(DateTime? lastFetchUtc) =>
         lastFetchUtc is not null && clock.GetUtcNow().UtcDateTime - lastFetchUtc.Value < FreshFor;

@@ -6,6 +6,19 @@ using SurfCompany.Infrastructure.Identity;
 
 namespace SurfCompany.Infrastructure.Persistence.Configurations;
 
+/// <summary>Comparações de altura (modelo x referência) que formam o fator de cada praia.</summary>
+public sealed class WaveCalibrationSampleConfiguration : IEntityTypeConfiguration<WaveCalibrationSample>
+{
+    public void Configure(EntityTypeBuilder<WaveCalibrationSample> builder)
+    {
+        builder.ToTable("WaveCalibrationSamples");
+        builder.HasKey(s => s.Id);
+        builder.Ignore(s => s.Ratio);
+        builder.HasIndex(s => s.SpotId);
+        builder.HasOne<SurfSpot>().WithMany().HasForeignKey(s => s.SpotId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
 /// <summary>Temperatura da água por satélite: no máximo uma linha por pico.</summary>
 public sealed class SpotWaterTemperatureConfiguration : IEntityTypeConfiguration<SpotWaterTemperature>
 {

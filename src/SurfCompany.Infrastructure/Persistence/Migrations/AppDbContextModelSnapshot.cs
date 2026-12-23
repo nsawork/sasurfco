@@ -269,6 +269,34 @@ namespace SurfCompany.Infrastructure.Persistence.Migrations
                     b.ToTable("SpotWaterTemperatures", (string)null);
                 });
 
+            modelBuilder.Entity("SurfCompany.Domain.Forecasts.WaveCalibrationSample", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<double>("ModelHeightM")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("ReferenceHeightM")
+                        .HasColumnType("double precision");
+
+                    b.Property<Guid>("SpotId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("TimeUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SpotId");
+
+                    b.ToTable("WaveCalibrationSamples", (string)null);
+                });
+
             modelBuilder.Entity("SurfCompany.Domain.Notifications.Notification", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1254,6 +1282,15 @@ namespace SurfCompany.Infrastructure.Persistence.Migrations
                 });
 
             modelBuilder.Entity("SurfCompany.Domain.Forecasts.SpotWaterTemperature", b =>
+                {
+                    b.HasOne("SurfCompany.Domain.Spots.SurfSpot", null)
+                        .WithMany()
+                        .HasForeignKey("SpotId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SurfCompany.Domain.Forecasts.WaveCalibrationSample", b =>
                 {
                     b.HasOne("SurfCompany.Domain.Spots.SurfSpot", null)
                         .WithMany()

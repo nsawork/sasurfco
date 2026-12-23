@@ -18,6 +18,7 @@ public interface IAppDbContext
     DbSet<FavoriteSpot> FavoriteSpots { get; }
     DbSet<SpotForecastHour> SpotForecastHours { get; }
     DbSet<SpotWaterTemperature> SpotWaterTemperatures { get; }
+    DbSet<WaveCalibrationSample> WaveCalibrationSamples { get; }
     DbSet<UserProfile> UserProfiles { get; }
     DbSet<RefreshToken> RefreshTokens { get; }
     DbSet<SurfSession> SurfSessions { get; }

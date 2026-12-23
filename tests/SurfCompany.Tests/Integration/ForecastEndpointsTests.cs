@@ -23,7 +23,7 @@ public sealed class ForecastEndpointsTests(ApiFactory factory) : IClassFixture<A
 
         var currentHour = DateTime.UtcNow.AddHours(-1);
         Assert.All(forecast.Hours, h => Assert.True(h.TimeUtc >= currentHour));
-        Assert.Equal(1.2, forecast.Hours[0].WaveHeightM);
+        Assert.Equal(1.03, forecast.Hours[0].WaveHeightM); // 1,2 m do modelo × fator de Maresias (86%, comparação com o Surfguru)
         Assert.Equal(8, forecast.Hours[0].WindSpeedKmh);
     }
 
@@ -75,7 +75,7 @@ public sealed class ForecastEndpointsTests(ApiFactory factory) : IClassFixture<A
             Assert.Equal(12, s.WindKinds.Count);
         });
         var joaquina = map.Spots.Single(s => s.Slug == "joaquina");
-        Assert.Equal(1.2, joaquina.WaveHeightsM[0]);
+        Assert.Equal(0.84, joaquina.WaveHeightsM[0]); // 1,2 m × fator padrão (70%): Joaquina ainda sem comparação
         Assert.Equal(165, joaquina.SwellDirectionsDeg[0]); // direção do swell (não a da onda total, 170)
         Assert.Equal(90, joaquina.WindDirectionsDeg[0]);
         Assert.Equal(8, joaquina.WindSpeedsKmh[0]);
