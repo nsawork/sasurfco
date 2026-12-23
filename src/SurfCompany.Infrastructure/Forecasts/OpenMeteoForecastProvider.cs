@@ -74,17 +74,11 @@ public sealed class OpenMeteoForecastProvider(HttpClient http, IOptions<OpenMete
                          "&hourly=temperature_2m,apparent_temperature,precipitation_probability,precipitation,cloud_cover,weather_code,uv_index,is_day" +
                          $"&timezone=UTC&past_days=1&forecast_days={days}{key}";
 
-        // As quatro chamadas saem ao mesmo tempo (como Promise.all no JavaScript).
-        var marineTask = GetManyAsync(marineUrl, points.Count, cancellationToken);
-        var windTask = GetManyAsync(windUrl, points.Count, cancellationToken);
-        var tideTask = GetExtraAsync(tideUrl, points.Count, cancellationToken);
-        var weatherTask = GetExtraAsync(weatherUrl, points.Count, cancellationToken);
-        await Task.WhenAll((Task)marineTask, windTask, tideTask, weatherTask);
-
-        var marine = await marineTask;
-        var wind = await windTask;
-        var tide = await tideTask;
-        var weather = await weatherTask;
+        // Uma consulta de cada vez (não as 4 juntas): menos "rajada" de pedidos para o limite da Open-Meteo.
+        var marine = await GetManyAsync(marineUrl, points.Count, cancellationToken);
+        var wind = await GetManyAsync(windUrl, points.Count, cancellationToken);
+        var tide = await GetExtraAsync(tideUrl, points.Count, cancellationToken);
+        var weather = await GetExtraAsync(weatherUrl, points.Count, cancellationToken);
         return Enumerable.Range(0, points.Count)
             .Select(p => Assemble(marine[p], wind[p], tide?[p], weather?[p]))
             .ToList();

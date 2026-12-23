@@ -44,9 +44,19 @@ public static class DependencyInjection
         // Previsão: cliente HTTP da Open-Meteo com o "pacote padrão" de resiliência
         // (repete chamadas que falham, tempo limite por tentativa e disjuntor se o serviço cair).
         services.Configure<OpenMeteoOptions>(configuration.GetSection(OpenMeteoOptions.SectionName));
+        // Mais paciência que o padrão (10 s por tentativa, 30 s no total): a busca roda em segundo plano, com as 27 praias
+        // numa resposta só (grande para o Render grátis), e o endereço do Render, dividido com outros sites, às vezes
+        // recebe "429 muitos pedidos". Com 30 s a atualização sempre desistia antes de terminar.
         services.AddHttpClient<IForecastProvider, OpenMeteoForecastProvider>(client =>
                 client.DefaultRequestHeaders.UserAgent.ParseAdd("SurfCompany/1.0 (projeto de portfolio)"))
-            .AddStandardResilienceHandler();
+            .AddStandardResilienceHandler(o =>
+            {
+                o.AttemptTimeout.Timeout = TimeSpan.FromSeconds(60);
+                o.TotalRequestTimeout.Timeout = TimeSpan.FromMinutes(4);
+                o.Retry.MaxRetryAttempts = 5;
+                o.Retry.Delay = TimeSpan.FromSeconds(5);
+                o.CircuitBreaker.SamplingDuration = TimeSpan.FromMinutes(2); // precisa ser pelo menos o dobro da tentativa
+            });
 
         services.Configure<CloudinaryOptions>(configuration.GetSection(CloudinaryOptions.SectionName));
         services.AddSingleton<IImageStorage, CloudinaryImageStorage>();
