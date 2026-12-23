@@ -43,11 +43,20 @@ public sealed class OpenMeteoForecastProvider(HttpClient http, IOptions<OpenMete
     public string SourceName =>
         $"Open-Meteo.com · {_options.WaveModelLabel} · vento {_options.WindModelLabel} · {_options.TideModelLabel}";
 
-    public async Task<IReadOnlyList<ForecastHourData>> GetHourlyAsync(double latitude, double longitude, int days, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<ForecastHourData>> GetHourlyAsync(double latitude, double longitude, int days, CancellationToken cancellationToken) =>
+        (await GetHourlyManyAsync([(latitude, longitude)], days, cancellationToken))[0];
+
+    /// <summary>
+    /// Vários pontos numa consulta só (a Open-Meteo aceita latitudes e longitudes separadas por vírgula): o mapa inteiro
+    /// sai em 4 consultas (ondas, vento, maré, clima) em vez de 4 por praia. Com 108 consultas por atualização, o
+    /// endereço do Render (dividido com outros sites) recebia "429 muitos pedidos" e a previsão não atualizava.
+    /// </summary>
+    public async Task<IReadOnlyList<IReadOnlyList<ForecastHourData>>> GetHourlyManyAsync(
+        IReadOnlyList<(double Latitude, double Longitude)> points, int days, CancellationToken cancellationToken)
     {
         // Sempre com ponto decimal: no Windows em português, -23.79 viraria "-23,79" e a API recusaria.
-        var lat = latitude.ToString("0.####", CultureInfo.InvariantCulture);
-        var lon = longitude.ToString("0.####", CultureInfo.InvariantCulture);
+        var lat = string.Join(',', points.Select(p => p.Latitude.ToString("0.####", CultureInfo.InvariantCulture)));
+        var lon = string.Join(',', points.Select(p => p.Longitude.ToString("0.####", CultureInfo.InvariantCulture)));
         var key = string.IsNullOrWhiteSpace(_options.ApiKey) ? "" : $"&apikey={Uri.EscapeDataString(_options.ApiKey)}";
 
         var marineUrl = $"{_options.MarineBaseUrl.TrimEnd('/')}/v1/marine?latitude={lat}&longitude={lon}" +
@@ -66,16 +75,24 @@ public sealed class OpenMeteoForecastProvider(HttpClient http, IOptions<OpenMete
                          $"&timezone=UTC&past_days=1&forecast_days={days}{key}";
 
         // As quatro chamadas saem ao mesmo tempo (como Promise.all no JavaScript).
-        var marineTask = http.GetFromJsonAsync<OpenMeteoResponse>(marineUrl, cancellationToken);
-        var windTask = http.GetFromJsonAsync<OpenMeteoResponse>(windUrl, cancellationToken);
-        var tideTask = GetExtraAsync(tideUrl, cancellationToken);
-        var weatherTask = GetExtraAsync(weatherUrl, cancellationToken);
-        await Task.WhenAll(marineTask, windTask, tideTask, weatherTask);
+        var marineTask = GetManyAsync(marineUrl, points.Count, cancellationToken);
+        var windTask = GetManyAsync(windUrl, points.Count, cancellationToken);
+        var tideTask = GetExtraAsync(tideUrl, points.Count, cancellationToken);
+        var weatherTask = GetExtraAsync(weatherUrl, points.Count, cancellationToken);
+        await Task.WhenAll((Task)marineTask, windTask, tideTask, weatherTask);
 
-        var marine = Hourly.From(await marineTask);
-        var wind = Hourly.From(await windTask);
+        var marine = await marineTask;
+        var wind = await windTask;
         var tide = await tideTask;
         var weather = await weatherTask;
+        return Enumerable.Range(0, points.Count)
+            .Select(p => Assemble(marine[p], wind[p], tide?[p], weather?[p]))
+            .ToList();
+    }
+
+    /// <summary>Junta, para um ponto, ondas, vento, maré e clima por hora.</summary>
+    private static IReadOnlyList<ForecastHourData> Assemble(Hourly marine, Hourly wind, Hourly? tide, Hourly? weather)
+    {
         var windIndex = wind.Times.Select((t, i) => (t, i)).ToDictionary(x => x.t, x => x.i);
         var tideIndex = tide?.Times.Select((t, i) => (t, i)).ToDictionary(x => x.t, x => x.i);
         var weatherIndex = weather?.Times.Select((t, i) => (t, i)).ToDictionary(x => x.t, x => x.i);
@@ -117,12 +134,24 @@ public sealed class OpenMeteoForecastProvider(HttpClient http, IOptions<OpenMete
             .ToList();
     }
 
-    /// <summary>Maré/água e clima são extras: se só eles falharem, a previsão das ondas e do vento continua valendo.</summary>
-    private async Task<Hourly?> GetExtraAsync(string url, CancellationToken cancellationToken)
+    /// <summary>
+    /// Resposta de vários pontos: com um ponto vem um objeto { "hourly": ... }; com vários, uma lista deles, na mesma
+    /// ordem das coordenadas pedidas.
+    /// </summary>
+    private async Task<IReadOnlyList<Hourly>> GetManyAsync(string url, int count, CancellationToken cancellationToken)
+    {
+        var root = await http.GetFromJsonAsync<JsonElement>(url, cancellationToken);
+        var items = root.ValueKind == JsonValueKind.Array ? root.EnumerateArray().ToList() : [root];
+        if (items.Count != count) throw new InvalidOperationException($"A Open-Meteo devolveu {items.Count} pontos, esperado {count}.");
+        return items.Select(item => Hourly.From(item.Deserialize<OpenMeteoResponse>())).ToList();
+    }
+
+    /// <summary>Maré e clima são extras: se só eles falharem, a previsão das ondas e do vento continua valendo.</summary>
+    private async Task<IReadOnlyList<Hourly>?> GetExtraAsync(string url, int count, CancellationToken cancellationToken)
     {
         try
         {
-            return Hourly.From(await http.GetFromJsonAsync<OpenMeteoResponse>(url, cancellationToken));
+            return await GetManyAsync(url, count, cancellationToken);
         }
         catch (Exception ex) when (ex is HttpRequestException or JsonException or InvalidOperationException)
         {

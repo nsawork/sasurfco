@@ -40,11 +40,6 @@ public sealed class ForecastService(
     /// <summary>Quantos dias buscamos do provedor de cada vez.</summary>
     public const int DaysToFetch = 7;
 
-    /// <summary>
-    /// Quantos pontos buscados ao mesmo tempo no mapa (cada um são 3 chamadas). Com 6 (18 chamadas juntas) a Open-Meteo
-    /// respondia "muitos pedidos" (429) ou demorava ~6 s em parte delas; 3 é rápido sem exagerar com o serviço grátis.
-    /// </summary>
-    public const int ParallelFetches = 3;
 
     public async Task<SpotForecastDto> GetSpotForecastAsync(string slug, int days, CancellationToken cancellationToken)
     {
@@ -189,23 +184,18 @@ public sealed class ForecastService(
                 .ToList();
 
             var watch = System.Diagnostics.Stopwatch.StartNew();
-            using var gate = new SemaphoreSlim(ParallelFetches);
-            var fetched = await Task.WhenAll(groups.Select(async group =>
+            // Todos os pontos numa consulta só por variável (a Open-Meteo aceita várias coordenadas): bem menos pedidos,
+            // sem estourar o limite (o Render divide o endereço de internet com outros sites).
+            PointFetch[] fetched;
+            try
             {
-                await gate.WaitAsync(cancellationToken);
-                try
-                {
-                    return new PointFetch(group.ToList(), await provider.GetHourlyAsync(group.Key.Lat, group.Key.Lon, DaysToFetch, cancellationToken), null);
-                }
-                catch (Exception ex) when (ex is not OperationCanceledException)
-                {
-                    return new PointFetch(group.ToList(), null, ex);
-                }
-                finally
-                {
-                    gate.Release();
-                }
-            }));
+                var data = await provider.GetHourlyManyAsync(groups.Select(g => (g.Key.Lat, g.Key.Lon)).ToList(), DaysToFetch, cancellationToken);
+                fetched = groups.Select((group, i) => new PointFetch(group.ToList(), data[i], null)).ToArray();
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                fetched = groups.Select(group => new PointFetch(group.ToList(), null, ex)).ToArray();
+            }
 
             var fetchMs = watch.ElapsedMilliseconds;
             var failed = fetched.Where(r => r.Data is null).ToList();

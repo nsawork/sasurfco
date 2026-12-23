@@ -15,6 +15,18 @@ public interface IForecastProvider
     string SourceName { get; }
 
     Task<IReadOnlyList<ForecastHourData>> GetHourlyAsync(double latitude, double longitude, int days, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Vários pontos de uma vez (o mapa). Padrão: um por um; a Open-Meteo sobrescreve com uma consulta só para todos,
+    /// para não estourar o limite de pedidos.
+    /// </summary>
+    async Task<IReadOnlyList<IReadOnlyList<ForecastHourData>>> GetHourlyManyAsync(
+        IReadOnlyList<(double Latitude, double Longitude)> points, int days, CancellationToken cancellationToken)
+    {
+        var result = new List<IReadOnlyList<ForecastHourData>>();
+        foreach (var (latitude, longitude) in points) result.Add(await GetHourlyAsync(latitude, longitude, days, cancellationToken));
+        return result;
+    }
 }
 
 public sealed record ForecastHourDto(

@@ -102,6 +102,34 @@ public sealed class OpenMeteoForecastProviderTests
         Assert.Contains(requests, url => url.Contains("/v1/marine") && url.Contains("sea_level_height_msl"));
     }
 
+    [Fact]
+    public async Task Varias_praias_saem_numa_consulta_so_por_variavel_e_na_mesma_ordem()
+    {
+        // Com mais de um ponto a Open-Meteo devolve uma lista, na ordem das coordenadas.
+        string Many(string one, double first, double second) =>
+            "[" + one.Replace("0.74", first.ToString(CultureInfo.InvariantCulture)) + "," +
+            one.Replace("0.74", second.ToString(CultureInfo.InvariantCulture)) + "]";
+        var requests = new List<string>();
+        var handler = new StubHandler(request =>
+        {
+            var url = request.RequestUri!.ToString();
+            lock (requests) requests.Add(url);
+            var body = url.Contains("sea_level_height_msl") ? "[" + TideJson + "," + TideJson + "]"
+                : url.Contains("/v1/marine") ? Many(MarineJson, 0.5, 1.5)
+                : "[" + WindJson + "," + WindJson + "]";
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
+        });
+        var provider = new OpenMeteoForecastProvider(new HttpClient(handler), Options.Create(new OpenMeteoOptions()));
+
+        var result = await provider.GetHourlyManyAsync([(-23.79, -45.56), (-24.01, -46.27)], 2, CancellationToken.None);
+
+        Assert.Equal(4, requests.Count); // ondas, vento, maré e clima: 4 no total, não 4 por praia
+        Assert.All(requests, url => Assert.Contains("latitude=-23.79,-24.01", url));
+        Assert.Equal(2, result.Count);
+        Assert.Equal(0.5, result[0][0].Values.WaveHeightM);
+        Assert.Equal(1.5, result[1][0].Values.WaveHeightM);
+    }
+
     private static (OpenMeteoForecastProvider Provider, List<string> Requests) CreateProvider(string? apiKey = null, bool tideFails = false)
     {
         var requests = new List<string>();
