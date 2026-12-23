@@ -47,6 +47,19 @@ public sealed class ForecastEndpointsTests(ApiFactory factory) : IClassFixture<A
     }
 
     [Fact]
+    public async Task Praias_vizinhas_usam_o_fator_de_Sao_Pedro_e_do_Tombo_com_a_propria_altura()
+    {
+        // Modelo de teste: 1,2 m em todas. São Pedro tem 66% (0,4/0,58 e 0,3/0,48); Tombo 56% (0,4/0,72).
+        var iporanga = await _client.GetFromJsonAsync<SpotForecastDto>("/api/spots/iporanga/forecast?days=1", ApiJson.Options);
+        var branca = await _client.GetFromJsonAsync<SpotForecastDto>("/api/spots/praia-branca/forecast?days=1", ApiJson.Options);
+        var asturias = await _client.GetFromJsonAsync<SpotForecastDto>("/api/spots/asturias/forecast?days=1", ApiJson.Options);
+
+        Assert.Equal(0.79, iporanga!.Hours[0].WaveHeightM);
+        Assert.Equal(0.79, branca!.Hours[0].WaveHeightM);
+        Assert.Equal(0.67, asturias!.Hours[0].WaveHeightM);
+    }
+
+    [Fact]
     public async Task Segunda_consulta_usa_a_previsao_guardada_sem_chamar_o_provedor()
     {
         await _client.GetAsync("/api/spots/itauna/forecast");

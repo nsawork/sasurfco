@@ -35,14 +35,34 @@ public sealed class WaveCalibrationService(IAppDbContext db) : IWaveCalibrationS
         return ratios.Count == 0 ? DefaultFactor : Math.Round(Math.Clamp(ratios.Average(), MinFactor, MaxFactor), 2);
     }
 
+    /// <summary>
+    /// Praias que usam o fator de uma vizinha parecida enquanto não têm comparação própria (pedido do Nicolas): cada uma
+    /// continua com a sua altura do modelo, só o fator é o da vizinha. Com comparação própria, vale a própria.
+    /// </summary>
+    public static readonly IReadOnlyDictionary<string, string> BorrowsFactorFrom = new Dictionary<string, string>
+    {
+        ["iporanga"] = "sao-pedro",
+        ["praia-branca"] = "sao-pedro",
+        ["asturias"] = "tombo",
+    };
+
     public async Task<IReadOnlyDictionary<Guid, double>> GetFactorsAsync(CancellationToken cancellationToken)
     {
-        var samples = await db.WaveCalibrationSamples.AsNoTracking().ToListAsync(cancellationToken);
-        var spotIds = await db.SurfSpots.Select(s => s.Id).ToListAsync(cancellationToken);
-        var bySpot = samples.ToLookup(s => s.SpotId);
-        return spotIds.ToDictionary(id => id, id => FactorFrom(bySpot[id]));
+        var samples = (await db.WaveCalibrationSamples.AsNoTracking().ToListAsync(cancellationToken)).ToLookup(s => s.SpotId);
+        var spots = await db.SurfSpots.AsNoTracking().Select(s => new { s.Id, s.Slug }).ToListAsync(cancellationToken);
+        var idBySlug = spots.ToDictionary(s => s.Slug, s => s.Id);
+
+        double FactorOf(Guid id, string slug)
+        {
+            if (samples[id].Any()) return FactorFrom(samples[id]);
+            if (BorrowsFactorFrom.TryGetValue(slug, out var neighbor) && idBySlug.TryGetValue(neighbor, out var neighborId))
+                return FactorFrom(samples[neighborId]);
+            return DefaultFactor;
+        }
+
+        return spots.ToDictionary(s => s.Id, s => FactorOf(s.Id, s.Slug));
     }
 
     public async Task<double> GetFactorAsync(Guid spotId, CancellationToken cancellationToken) =>
-        FactorFrom(await db.WaveCalibrationSamples.AsNoTracking().Where(s => s.SpotId == spotId).ToListAsync(cancellationToken));
+        (await GetFactorsAsync(cancellationToken)).GetValueOrDefault(spotId, DefaultFactor);
 }
