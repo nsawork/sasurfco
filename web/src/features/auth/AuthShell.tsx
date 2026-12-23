@@ -18,7 +18,7 @@ export function AuthShell({ title, subtitle, children, footer }: {
       <header className="relative -mt-16 mb-16 grid h-[210px] place-items-center text-center lg:my-0">
         <AuthCompass />
         <div className="relative max-w-[15rem]">
-          <p className="text-[11px] font-extrabold tracking-[0.2em] text-sky-300">SASURF CO.</p>
+          <p className="text-[11px] font-extrabold tracking-[0.2em] text-sky-300">SASURF WAVES</p>
           <h1 className="mt-1.5 font-display text-[2.6rem] leading-[1.05] font-semibold tracking-tight">{title}</h1>
           {subtitle && <p className="mt-1.5 text-[13px] break-words text-white/65">{subtitle}</p>}
         </div>

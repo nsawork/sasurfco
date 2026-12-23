@@ -16,8 +16,8 @@ public sealed class SmtpEmailSenderTests
         Assert.Equal("ana@exemplo.com", ((MailboxAddress)message.To.Single()).Address);
         // Sem remetente próprio configurado, sai pelo endereço da conta (o Gmail exige isso).
         Assert.Equal("sasurfco.app@gmail.com", ((MailboxAddress)message.From.Single()).Address);
-        Assert.Equal("SaSurf Co.", message.From.Single().Name);
-        Assert.Equal("Redefinir sua senha no SaSurf Co.", message.Subject);
+        Assert.Equal("SaSurf Waves", message.From.Single().Name);
+        Assert.Equal("Redefinir sua senha no SaSurf Waves", message.Subject);
         Assert.Contains(link, message.TextBody);
         Assert.Contains("ignorar este e-mail", message.TextBody);
         // No HTML o link vai escapado (& vira &amp;), então nada no endereço quebra a página.

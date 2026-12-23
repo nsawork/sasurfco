@@ -1,6 +1,6 @@
 @import 'tailwindcss';
 
-/* Identidade SaSurf Co.: azul profundo do oceano, espuma branca e areia. */
+/* Identidade SaSurf Waves: azul profundo do oceano, espuma branca e areia. */
 @theme {
   --font-sans: 'Manrope Variable', ui-sans-serif, system-ui, sans-serif;
   /* Números de previsão (marcadores do mapa, alturas grandes): geométrica e moderna. */

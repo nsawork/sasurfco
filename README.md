@@ -1,4 +1,4 @@
-# SaSurf Co.
+# SaSurf Waves
 
 [![CI](https://github.com/nsawork/sasurfco/actions/workflows/ci.yml/badge.svg)](https://github.com/nsawork/sasurfco/actions/workflows/ci.yml)
 

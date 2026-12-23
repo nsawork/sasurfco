@@ -24,7 +24,7 @@ public sealed class SmtpOptions
 
     /// <summary>Endereço que aparece como remetente (no Gmail, o próprio endereço da conta).</summary>
     public string FromAddress { get; set; } = "";
-    public string FromName { get; set; } = "SaSurf Co.";
+    public string FromName { get; set; } = "SaSurf Waves";
 
     public bool IsConfigured => !string.IsNullOrWhiteSpace(Host) && !string.IsNullOrWhiteSpace(User) && !string.IsNullOrWhiteSpace(Password);
 }
@@ -63,7 +63,7 @@ public sealed class SmtpEmailSender(IOptions<SmtpOptions> options, ILogger<SmtpE
         var message = new MimeMessage();
         message.From.Add(new MailboxAddress(smtp.FromName, string.IsNullOrWhiteSpace(smtp.FromAddress) ? smtp.User : smtp.FromAddress));
         message.To.Add(MailboxAddress.Parse(to));
-        message.Subject = "Redefinir sua senha no SaSurf Co.";
+        message.Subject = "Redefinir sua senha no SaSurf Waves";
 
         var link = WebUtility.HtmlEncode(resetLink);
         message.Body = new BodyBuilder
@@ -71,7 +71,7 @@ public sealed class SmtpEmailSender(IOptions<SmtpOptions> options, ILogger<SmtpE
             TextBody = $"""
                 Olá!
 
-                Recebemos um pedido para redefinir a senha da sua conta no SaSurf Co.
+                Recebemos um pedido para redefinir a senha da sua conta no SaSurf Waves.
                 Para criar uma senha nova, abra o link abaixo (ele vale por pouco tempo):
 
                 {resetLink}
@@ -81,7 +81,7 @@ public sealed class SmtpEmailSender(IOptions<SmtpOptions> options, ILogger<SmtpE
             HtmlBody = $"""
                 <div style="font-family:Arial,sans-serif;max-width:480px;color:#04121f">
                   <h2 style="margin:0 0 12px">Redefinir sua senha</h2>
-                  <p>Recebemos um pedido para redefinir a senha da sua conta no <b>SaSurf Co.</b></p>
+                  <p>Recebemos um pedido para redefinir a senha da sua conta no <b>SaSurf Waves</b></p>
                   <p><a href="{link}" style="display:inline-block;padding:12px 22px;border-radius:999px;background:#0ea5e9;color:#fff;text-decoration:none;font-weight:bold">Criar senha nova</a></p>
                   <p style="color:#555;font-size:13px">O link vale por pouco tempo. Se não foi você, é só ignorar este e-mail: sua senha continua a mesma.</p>
                 </div>

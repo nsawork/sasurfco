@@ -206,7 +206,7 @@ function Identity({ profile, isOwner, large }: { profile: Profile; isOwner: bool
       )}
       <p className="mt-2 flex items-center gap-1.5 text-xs text-white/55">
         <CalendarDays className="size-3.5" />
-        No SaSurf Co. desde {memberSince.format(new Date(profile.memberSinceUtc))}
+        No SaSurf Waves desde {memberSince.format(new Date(profile.memberSinceUtc))}
       </p>
     </>
   )

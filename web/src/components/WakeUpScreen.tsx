@@ -80,7 +80,7 @@ export function WakeUpScreen() {
       <div className="relative grid size-28 place-items-center">
         <span className="absolute inset-0 rounded-full border-2 border-swell motion-safe:animate-[wake-ripple_2.4s_ease-out_infinite]" />
         <span className="absolute inset-0 rounded-full border-2 border-swell motion-safe:animate-[wake-ripple_2.4s_ease-out_1.2s_infinite]" />
-        <img src="/logo-sasurf-256.png" alt="" width={64} height={64} className="size-16" />
+        <img src="/logo-sasurf-waves-256.png" alt="" width={64} height={64} className="size-16" />
       </div>
 
       {phase === 'waking' ? (
