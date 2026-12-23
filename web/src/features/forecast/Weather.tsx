@@ -9,7 +9,7 @@ const chip = 'rounded-full border border-white/15 bg-white/[0.08] px-2.5 py-1 te
  * (em azul claro, só texto). Muda junto com a hora ao arrastar o gráfico.
  */
 export function WeatherChips({ hour }: { hour: ForecastHour }) {
-  const look = weatherLook(hour.weatherCode, hour.isDay)
+  const look = weatherLook(hour)
   if (look == null && hour.airTempC == null && hour.waterTempC == null) return null
 
   return (
@@ -34,7 +34,7 @@ export function WeatherChips({ hour }: { hour: ForecastHour }) {
 /** Clima numa linha pequena (cartão do mapa): tempo e temperatura, chuva e água. */
 export function WeatherLine({ hour }: { hour: ForecastHour | undefined }) {
   if (!hour) return null
-  const look = weatherLook(hour.weatherCode, hour.isDay)
+  const look = weatherLook(hour)
   const parts = [
     look || hour.airTempC != null ? `${look?.icon ?? ''} ${hour.airTempC != null ? `${formatNumber(hour.airTempC, 0)}°` : look!.label}`.trim() : null,
     hour.rainChancePct != null ? `🌧 ${formatNumber(hour.rainChancePct, 0)}%` : null,

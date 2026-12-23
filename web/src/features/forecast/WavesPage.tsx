@@ -306,8 +306,8 @@ function DayCard({ index, hours, tides }: { index: number; hours: ForecastHour[]
             <li key={h.timeUtc} className="grid grid-cols-[2.25rem_3.25rem_1fr_2.25rem_auto] items-center gap-2 rounded-xl bg-white/[0.06] px-3 py-1.5 text-sm">
               <span className="text-white/55">{formatHour(h.timeUtc).slice(0, 2)}h</span>
               {/* Tempo naquela hora: sol, nuvens, chuva... e a temperatura do ar */}
-              <span className="whitespace-nowrap tabular-nums" title={weatherLook(h.weatherCode, h.isDay)?.label}>
-                {weatherLook(h.weatherCode, h.isDay)?.icon ?? ''}
+              <span className="whitespace-nowrap tabular-nums" title={weatherLook(h)?.label}>
+                {weatherLook(h)?.icon ?? ''}
                 {h.airTempC != null && <span className="ml-0.5 text-xs text-white/70">{formatNumber(h.airTempC, 0)}°</span>}
               </span>
               <span className="font-semibold">{formatNumber(h.waveHeightM)} m</span>

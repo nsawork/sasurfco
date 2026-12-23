@@ -68,13 +68,13 @@ export function TodayCard({ todayHours, next24, todayTides, allTides, selected, 
                   key={h.timeUtc}
                   type="button"
                   onClick={() => onSelect(i)}
-                  title={weatherLook(h.weatherCode, h.isDay)?.label}
+                  title={weatherLook(h)?.label}
                   className={`flex shrink-0 flex-col items-center rounded-xl px-2.5 py-1 text-xs tabular-nums transition ${
                     i === index ? 'bg-sky-500/25 ring-1 ring-sky-400/60' : 'bg-white/[0.06] hover:bg-white/10'
                   }`}
                 >
                   <span className="text-white/55">{i === 0 ? 'agora' : `${formatHour(h.timeUtc).slice(0, 2)}h`}</span>
-                  <span className="text-base leading-tight">{weatherLook(h.weatherCode, h.isDay)?.icon ?? '·'}</span>
+                  <span className="text-base leading-tight">{weatherLook(h)?.icon ?? '·'}</span>
                   <span className="font-semibold">{h.airTempC != null ? `${formatNumber(h.airTempC, 0)}°` : '—'}</span>
                 </button>
               ) : null))}
