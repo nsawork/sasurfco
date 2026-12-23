@@ -76,25 +76,28 @@ public sealed class OpenMeteoForecastProvider(HttpClient http, IOptions<OpenMete
 
         // Uma consulta de cada vez (não as 4 juntas): menos "rajada" de pedidos para o limite da Open-Meteo.
         var marine = await GetManyAsync(marineUrl, points.Count, cancellationToken);
-        var wind = await GetManyAsync(windUrl, points.Count, cancellationToken);
+        // Vento e clima ficam em outro endereço da Open-Meteo, que às vezes barra o Render (429): são extras, e as ondas
+        // são salvas mesmo assim (a hora guardada mantém o último vento/clima que tinha).
+        var wind = await GetExtraAsync(windUrl, points.Count, cancellationToken);
         var tide = await GetExtraAsync(tideUrl, points.Count, cancellationToken);
         var weather = await GetExtraAsync(weatherUrl, points.Count, cancellationToken);
         return Enumerable.Range(0, points.Count)
-            .Select(p => Assemble(marine[p], wind[p], tide?[p], weather?[p]))
+            .Select(p => Assemble(marine[p], wind?[p], tide?[p], weather?[p]))
             .ToList();
     }
 
     /// <summary>Junta, para um ponto, ondas, vento, maré e clima por hora.</summary>
-    private static IReadOnlyList<ForecastHourData> Assemble(Hourly marine, Hourly wind, Hourly? tide, Hourly? weather)
+    private static IReadOnlyList<ForecastHourData> Assemble(Hourly marine, Hourly? wind, Hourly? tide, Hourly? weather)
     {
-        var windIndex = wind.Times.Select((t, i) => (t, i)).ToDictionary(x => x.t, x => x.i);
+        var windIndex = wind?.Times.Select((t, i) => (t, i)).ToDictionary(x => x.t, x => x.i);
         var tideIndex = tide?.Times.Select((t, i) => (t, i)).ToDictionary(x => x.t, x => x.i);
         var weatherIndex = weather?.Times.Select((t, i) => (t, i)).ToDictionary(x => x.t, x => x.i);
 
         return marine.Times
             .Select((time, i) =>
             {
-                var w = windIndex.TryGetValue(time, out var j) ? j : -1;
+                var w = windIndex is not null && windIndex.TryGetValue(time, out var j) ? j : -1;
+                double? Wind(string name) => w >= 0 ? wind!.Get(name, w) : null;
                 var k = tideIndex is not null && tideIndex.TryGetValue(time, out var ti) ? ti : -1;
                 var c = weatherIndex is not null && weatherIndex.TryGetValue(time, out var wi) ? wi : -1;
                 double? Tide(string name) => k >= 0 ? tide!.Get(name, k) : null;
@@ -112,9 +115,9 @@ public sealed class OpenMeteoForecastProvider(HttpClient http, IOptions<OpenMete
                     SwellHeightM: marine.Get("swell_wave_height", i),
                     SwellPeriodS: marine.Get("swell_wave_period", i),
                     SwellDirectionDeg: marine.Get("swell_wave_direction", i),
-                    WindSpeedKmh: wind.Get("wind_speed_10m", w),
-                    WindDirectionDeg: wind.Get("wind_direction_10m", w),
-                    WindGustKmh: wind.Get("wind_gusts_10m", w),
+                    WindSpeedKmh: Wind("wind_speed_10m"),
+                    WindDirectionDeg: Wind("wind_direction_10m"),
+                    WindGustKmh: Wind("wind_gusts_10m"),
                     SeaLevelM: Tide("sea_level_height_msl"),
                     AirTempC: Weather("temperature_2m"),
                     ApparentTempC: Weather("apparent_temperature"),

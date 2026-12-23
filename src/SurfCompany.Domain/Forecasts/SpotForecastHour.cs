@@ -70,19 +70,27 @@ public class SpotForecastHour : Entity
         SwellHeightM = values.SwellHeightM;
         SwellPeriodS = values.SwellPeriodS;
         SwellDirectionDeg = values.SwellDirectionDeg;
-        WindSpeedKmh = values.WindSpeedKmh;
-        WindDirectionDeg = values.WindDirectionDeg;
-        WindGustKmh = values.WindGustKmh;
-        SeaLevelM = values.SeaLevelM;
-        AirTempC = values.AirTempC;
-        ApparentTempC = values.ApparentTempC;
-        RainChancePct = values.RainChancePct;
-        RainMm = values.RainMm;
-        CloudCoverPct = values.CloudCoverPct;
-        WeatherCode = values.WeatherCode;
-        UvIndex = values.UvIndex;
-        IsDay = values.IsDay;
-        WaterTempC = values.WaterTempC;
+        // Vento, maré e clima podem faltar numa busca (a Open-Meteo às vezes barra essa parte): aí fica o que já estava
+        // guardado para esta hora, em vez de apagar. As ondas sempre vêm novas.
+        if (values.WindSpeedKmh is not null || values.WindDirectionDeg is not null)
+        {
+            WindSpeedKmh = values.WindSpeedKmh;
+            WindDirectionDeg = values.WindDirectionDeg;
+            WindGustKmh = values.WindGustKmh;
+        }
+        SeaLevelM = values.SeaLevelM ?? SeaLevelM;
+        if (values.AirTempC is not null || values.WeatherCode is not null)
+        {
+            AirTempC = values.AirTempC;
+            ApparentTempC = values.ApparentTempC;
+            RainChancePct = values.RainChancePct;
+            RainMm = values.RainMm;
+            CloudCoverPct = values.CloudCoverPct;
+            WeatherCode = values.WeatherCode;
+            UvIndex = values.UvIndex;
+            IsDay = values.IsDay;
+        }
+        WaterTempC = values.WaterTempC ?? WaterTempC;
         Source = source;
         FetchedAtUtc = fetchedAtUtc;
     }
