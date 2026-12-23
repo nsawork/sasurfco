@@ -19,6 +19,21 @@ export interface ForecastHour {
   energyJm2: number | null
   /** Vento em relação à praia (gíria do surf), calculado na API. */
   windKind: WindKind | null
+  // Clima da hora (null quando o provedor não tem).
+  airTempC: number | null
+  apparentTempC: number | null
+  /** Chance de chuva (%). */
+  rainChancePct: number | null
+  rainMm: number | null
+  cloudCoverPct: number | null
+  /** Código do tempo da OMM (0 = céu limpo, 3 = nublado, 61 = chuva...). */
+  weatherCode: number | null
+  uvIndex: number | null
+  isDay: boolean | null
+  /** Temperatura da água do mar (°C). */
+  waterTempC: number | null
+  /** Roupa sugerida pela temperatura da água (ex.: "3/2 mm"), calculada na API. */
+  wetsuit: string | null
 }
 
 export type WindKind = 'terral' | 'cruzado' | 'maral'

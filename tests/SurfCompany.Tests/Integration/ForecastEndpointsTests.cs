@@ -27,6 +27,21 @@ public sealed class ForecastEndpointsTests(ApiFactory factory) : IClassFixture<A
     }
 
     [Fact]
+    public async Task Previsao_traz_o_clima_da_hora_e_a_roupa_pela_temperatura_da_agua()
+    {
+        var forecast = await _client.GetFromJsonAsync<SpotForecastDto>("/api/spots/maresias/forecast?days=1", ApiJson.Options);
+
+        var hour = forecast!.Hours[0];
+        Assert.Equal(26, hour.AirTempC);
+        Assert.Equal(20, hour.RainChancePct);
+        Assert.Equal(2, hour.WeatherCode);
+        Assert.Equal(7, hour.UvIndex);
+        Assert.True(hour.IsDay);
+        Assert.Equal(22.4, hour.WaterTempC); // arredondada em 1 casa
+        Assert.Equal("Lycra ou 2 mm", hour.Wetsuit);
+    }
+
+    [Fact]
     public async Task Segunda_consulta_usa_a_previsao_guardada_sem_chamar_o_provedor()
     {
         await _client.GetAsync("/api/spots/itauna/forecast");

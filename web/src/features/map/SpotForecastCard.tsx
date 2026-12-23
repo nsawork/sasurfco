@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import type { ForecastHour, MapForecast, TideExtreme } from '../forecast/forecastApi'
 import { whenLabel } from '../forecast/forecastFormat'
 import { SelectedTime } from '../forecast/SelectedTime'
+import { WeatherLine } from '../forecast/Weather'
 import { MiniChart } from '../forecast/MiniChart'
 import { NowConditions } from '../forecast/NowConditions'
 import { tideAt } from '../forecast/tide'
@@ -101,6 +102,9 @@ export function SpotForecastCard(props: Props) {
           </div>
         )}
       </div>
+
+      {/* Clima da hora numa linha pequena (muda com a linha do tempo) */}
+      <WeatherLine hour={hour} />
 
       {/* Celular: o "Previsão completa" já está no topo; o rodapé só aparece se a previsão estiver desatualizada. */}
       <div className={`mt-2 items-center justify-between gap-3 border-t border-white/10 pt-2 lg:mt-3 lg:flex lg:pt-3 ${mapForecast?.isStale ? 'flex' : 'hidden'}`}>

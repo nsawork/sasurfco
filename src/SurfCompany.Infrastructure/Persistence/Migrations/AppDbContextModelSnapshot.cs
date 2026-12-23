@@ -158,11 +158,29 @@ namespace SurfCompany.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<double?>("AirTempC")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("ApparentTempC")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("CloudCoverPct")
+                        .HasColumnType("double precision");
+
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<DateTime>("FetchedAtUtc")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool?>("IsDay")
+                        .HasColumnType("boolean");
+
+                    b.Property<double?>("RainChancePct")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("RainMm")
+                        .HasColumnType("double precision");
 
                     b.Property<double?>("SeaLevelM")
                         .HasColumnType("double precision");
@@ -187,6 +205,12 @@ namespace SurfCompany.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("TimeUtc")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<double?>("UvIndex")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("WaterTempC")
+                        .HasColumnType("double precision");
+
                     b.Property<double?>("WaveDirectionDeg")
                         .HasColumnType("double precision");
 
@@ -195,6 +219,9 @@ namespace SurfCompany.Infrastructure.Persistence.Migrations
 
                     b.Property<double?>("WavePeriodS")
                         .HasColumnType("double precision");
+
+                    b.Property<int?>("WeatherCode")
+                        .HasColumnType("integer");
 
                     b.Property<double?>("WindDirectionDeg")
                         .HasColumnType("double precision");

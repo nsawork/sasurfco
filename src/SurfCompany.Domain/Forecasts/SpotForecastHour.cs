@@ -35,6 +35,21 @@ public class SpotForecastHour : Entity
     /// </summary>
     public double? SeaLevelM { get; private set; }
 
+    // Clima (Open-Meteo, modelo padrão da região): ar, chuva, nuvens, tipo de tempo, UV e dia/noite.
+    public double? AirTempC { get; private set; }
+    public double? ApparentTempC { get; private set; }
+    /// <summary>Chance de chuva naquela hora (%).</summary>
+    public double? RainChancePct { get; private set; }
+    public double? RainMm { get; private set; }
+    public double? CloudCoverPct { get; private set; }
+    /// <summary>Código do tempo da OMM (0 = céu limpo, 3 = nublado, 61 = chuva fraca, 95 = trovoada...).</summary>
+    public int? WeatherCode { get; private set; }
+    public double? UvIndex { get; private set; }
+    public bool? IsDay { get; private set; }
+
+    /// <summary>Temperatura da água do mar (°C), usada para sugerir a roupa de borracha.</summary>
+    public double? WaterTempC { get; private set; }
+
     /// <summary>Provedor e modelos de onde os números vieram (ex.: "Open-Meteo · NOAA GFS Wave 0.25°").</summary>
     public string Source { get; private set; } = null!;
     public DateTime FetchedAtUtc { get; private set; }
@@ -59,6 +74,15 @@ public class SpotForecastHour : Entity
         WindDirectionDeg = values.WindDirectionDeg;
         WindGustKmh = values.WindGustKmh;
         SeaLevelM = values.SeaLevelM;
+        AirTempC = values.AirTempC;
+        ApparentTempC = values.ApparentTempC;
+        RainChancePct = values.RainChancePct;
+        RainMm = values.RainMm;
+        CloudCoverPct = values.CloudCoverPct;
+        WeatherCode = values.WeatherCode;
+        UvIndex = values.UvIndex;
+        IsDay = values.IsDay;
+        WaterTempC = values.WaterTempC;
         Source = source;
         FetchedAtUtc = fetchedAtUtc;
     }
@@ -75,4 +99,13 @@ public sealed record ForecastValues(
     double? WindSpeedKmh,
     double? WindDirectionDeg,
     double? WindGustKmh,
-    double? SeaLevelM = null);
+    double? SeaLevelM = null,
+    double? AirTempC = null,
+    double? ApparentTempC = null,
+    double? RainChancePct = null,
+    double? RainMm = null,
+    double? CloudCoverPct = null,
+    int? WeatherCode = null,
+    double? UvIndex = null,
+    bool? IsDay = null,
+    double? WaterTempC = null);

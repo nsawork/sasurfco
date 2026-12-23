@@ -54,25 +54,37 @@ public sealed class OpenMeteoForecastProvider(HttpClient http, IOptions<OpenMete
                       "&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m" +
                       $"&models={_options.WindModel}&wind_speed_unit=kmh&timezone=UTC&past_days=1&forecast_days={days}{key}";
 
+        // Maré e temperatura da água vêm juntas (modelos de correntes/oceano, sem "models").
         var tideUrl = $"{_options.MarineBaseUrl.TrimEnd('/')}/v1/marine?latitude={lat}&longitude={lon}" +
-                      $"&hourly=sea_level_height_msl&timezone=UTC&past_days=1&forecast_days={days}{key}";
+                      $"&hourly=sea_level_height_msl,sea_surface_temperature&timezone=UTC&past_days=1&forecast_days={days}{key}";
+        // Clima com o modelo padrão da região (sem "models"): ar, chuva, nuvens, tipo de tempo, UV e dia/noite.
+        var weatherUrl = $"{_options.WeatherBaseUrl.TrimEnd('/')}/v1/forecast?latitude={lat}&longitude={lon}" +
+                         "&hourly=temperature_2m,apparent_temperature,precipitation_probability,precipitation,cloud_cover,weather_code,uv_index,is_day" +
+                         $"&timezone=UTC&past_days=1&forecast_days={days}{key}";
 
-        // As três chamadas saem ao mesmo tempo (como Promise.all no JavaScript).
+        // As quatro chamadas saem ao mesmo tempo (como Promise.all no JavaScript).
         var marineTask = http.GetFromJsonAsync<OpenMeteoResponse>(marineUrl, cancellationToken);
         var windTask = http.GetFromJsonAsync<OpenMeteoResponse>(windUrl, cancellationToken);
-        var tideTask = GetTideAsync(tideUrl, cancellationToken);
-        await Task.WhenAll(marineTask, windTask, tideTask);
+        var tideTask = GetExtraAsync(tideUrl, cancellationToken);
+        var weatherTask = GetExtraAsync(weatherUrl, cancellationToken);
+        await Task.WhenAll(marineTask, windTask, tideTask, weatherTask);
 
         var marine = Hourly.From(await marineTask);
         var wind = Hourly.From(await windTask);
         var tide = await tideTask;
+        var weather = await weatherTask;
         var windIndex = wind.Times.Select((t, i) => (t, i)).ToDictionary(x => x.t, x => x.i);
         var tideIndex = tide?.Times.Select((t, i) => (t, i)).ToDictionary(x => x.t, x => x.i);
+        var weatherIndex = weather?.Times.Select((t, i) => (t, i)).ToDictionary(x => x.t, x => x.i);
 
         return marine.Times
             .Select((time, i) =>
             {
                 var w = windIndex.TryGetValue(time, out var j) ? j : -1;
+                var k = tideIndex is not null && tideIndex.TryGetValue(time, out var ti) ? ti : -1;
+                var c = weatherIndex is not null && weatherIndex.TryGetValue(time, out var wi) ? wi : -1;
+                double? Tide(string name) => k >= 0 ? tide!.Get(name, k) : null;
+                double? Weather(string name) => c >= 0 ? weather!.Get(name, c) : null;
                 var height = marine.Get("wave_height", i);
                 var period = marine.Get("wave_period", i);
                 // Altura E período zero = célula da grade em terra (não existe mar "parado" no modelo).
@@ -89,13 +101,22 @@ public sealed class OpenMeteoForecastProvider(HttpClient http, IOptions<OpenMete
                     WindSpeedKmh: wind.Get("wind_speed_10m", w),
                     WindDirectionDeg: wind.Get("wind_direction_10m", w),
                     WindGustKmh: wind.Get("wind_gusts_10m", w),
-                    SeaLevelM: tide is not null && tideIndex!.TryGetValue(time, out var k) ? tide.Get("sea_level_height_msl", k) : null));
+                    SeaLevelM: Tide("sea_level_height_msl"),
+                    AirTempC: Weather("temperature_2m"),
+                    ApparentTempC: Weather("apparent_temperature"),
+                    RainChancePct: Weather("precipitation_probability"),
+                    RainMm: Weather("precipitation"),
+                    CloudCoverPct: Weather("cloud_cover"),
+                    WeatherCode: Weather("weather_code") is { } code ? (int)code : null,
+                    UvIndex: Weather("uv_index"),
+                    IsDay: Weather("is_day") is { } day ? day >= 1 : null,
+                    WaterTempC: Tide("sea_surface_temperature")));
             })
             .ToList();
     }
 
-    /// <summary>A maré é um extra: se só ela falhar, a previsão das ondas e do vento continua valendo (sem maré).</summary>
-    private async Task<Hourly?> GetTideAsync(string url, CancellationToken cancellationToken)
+    /// <summary>Maré/água e clima são extras: se só eles falharem, a previsão das ondas e do vento continua valendo.</summary>
+    private async Task<Hourly?> GetExtraAsync(string url, CancellationToken cancellationToken)
     {
         try
         {

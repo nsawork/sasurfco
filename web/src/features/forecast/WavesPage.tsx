@@ -11,6 +11,7 @@ import { WIND_KINDS, cardinal, formatHour, formatNumber } from './forecastFormat
 import { tideAt } from './tide'
 import { EnergyChart } from './EnergyChart'
 import { SelectedTime } from './SelectedTime'
+import { WeatherChips } from './Weather'
 import { TideChart } from './TideChart'
 import { TodayCard } from './TodayCard'
 import { WaveChart } from './WaveChart'
@@ -163,6 +164,9 @@ export function WavesPage() {
               />
               <Detail label="Energia" labelClass="text-violet-200/85" value={`${formatNumber(hour.energyJm2, 0)} J/m²`} degrees={null} />
             </div>
+
+            {/* Clima da hora: tempo, chuva, UV, água e roupa sugerida */}
+            <WeatherChips hour={hour} />
 
             {/* Gráfico dos 7 dias */}
             <section className="mt-4 rounded-3xl border border-white/12 bg-abyss/50 p-4 sm:p-5">

@@ -264,7 +264,10 @@ public sealed class ForecastService(
                 h.WindSpeedKmh, h.WindDirectionDeg, h.WindGustKmh,
                 seaLevel[i] is { } level ? Math.Round(level, 2) : null,
                 WaveEnergy.JoulesPerSquareMeter(h.WaveHeightM),
-                WindRelation.Classify(h.WindDirectionDeg, spot.BeachFacingDeg)))
+                WindRelation.Classify(h.WindDirectionDeg, spot.BeachFacingDeg),
+                h.AirTempC, h.ApparentTempC, h.RainChancePct, h.RainMm, h.CloudCoverPct, h.WeatherCode, h.UvIndex, h.IsDay,
+                h.WaterTempC is { } water ? Math.Round(water, 1) : null,
+                Wetsuit.Suggest(h.WaterTempC)))
             .Where(h => h.TimeUtc >= from)
             .ToList();
 

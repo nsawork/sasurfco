@@ -30,7 +30,19 @@ public sealed record ForecastHourDto(
     double? WindGustKmh,
     double? SeaLevelM,
     double? EnergyJm2,
-    WindKind? WindKind);
+    WindKind? WindKind,
+    // Clima da hora (null quando o provedor não tem).
+    double? AirTempC = null,
+    double? ApparentTempC = null,
+    double? RainChancePct = null,
+    double? RainMm = null,
+    double? CloudCoverPct = null,
+    int? WeatherCode = null,
+    double? UvIndex = null,
+    bool? IsDay = null,
+    double? WaterTempC = null,
+    /// <summary>Roupa sugerida pela temperatura da água (ex.: "3/2 mm"); null sem a temperatura.</summary>
+    string? Wetsuit = null);
 
 /// <summary>
 /// Previsão de um pico. IsStale = o provedor falhou e estes são os últimos dados guardados.

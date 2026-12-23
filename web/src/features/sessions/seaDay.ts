@@ -48,8 +48,22 @@ export function seaView(session: Session, day: SpotForecast | null): SeaView {
   const index = hours.findIndex((h) => Math.floor(new Date(h.timeUtc).getTime() / 3_600_000) === Math.floor(started.getTime() / 3_600_000))
   const dayHour = index >= 0 ? hours[index] : undefined
 
+  // A sessão guarda só mar e vento; o clima (quando houver) vem da previsão daquela hora.
+  const weather = {
+    airTempC: dayHour?.airTempC ?? null,
+    apparentTempC: dayHour?.apparentTempC ?? null,
+    rainChancePct: dayHour?.rainChancePct ?? null,
+    rainMm: dayHour?.rainMm ?? null,
+    cloudCoverPct: dayHour?.cloudCoverPct ?? null,
+    weatherCode: dayHour?.weatherCode ?? null,
+    uvIndex: dayHour?.uvIndex ?? null,
+    isDay: dayHour?.isDay ?? null,
+    waterTempC: dayHour?.waterTempC ?? null,
+    wetsuit: dayHour?.wetsuit ?? null,
+  }
+
   return {
-    hour: c ? { ...c, timeUtc: session.startedAtUtc, windGustKmh: dayHour?.windGustKmh ?? null } : dayHour,
+    hour: c ? { ...c, ...weather, timeUtc: session.startedAtUtc, windGustKmh: dayHour?.windGustKmh ?? null } : dayHour,
     hours,
     index,
     tide: tideAt(tides, session.startedAtUtc),

@@ -63,7 +63,9 @@ public sealed class FakeForecastProvider(TimeProvider clock) : IForecastProvider
             .Select(h => new ForecastHourData(start.AddHours(h), new ForecastValues(
                 WaveHeightM: 1.2, WavePeriodS: 10, WaveDirectionDeg: 170,
                 SwellHeightM: 0.9, SwellPeriodS: 11, SwellDirectionDeg: 165,
-                WindSpeedKmh: 8, WindDirectionDeg: 90, WindGustKmh: 15)))
+                WindSpeedKmh: 8, WindDirectionDeg: 90, WindGustKmh: 15,
+                AirTempC: 26, ApparentTempC: 28, RainChancePct: 20, RainMm: 0, CloudCoverPct: 40,
+                WeatherCode: 2, UvIndex: 7, IsDay: true, WaterTempC: 22.36)))
             .ToList();
         return Task.FromResult(hours);
     }

@@ -89,7 +89,7 @@ public sealed class OpenMeteoForecastProviderTests
             CultureInfo.CurrentCulture = original;
         }
 
-        Assert.Equal(3, requests.Count);
+        Assert.Equal(4, requests.Count); // ondas, vento, maré+água e clima
         Assert.All(requests, url =>
         {
             Assert.Contains("latitude=-23.7931&longitude=-45.5572", url);
