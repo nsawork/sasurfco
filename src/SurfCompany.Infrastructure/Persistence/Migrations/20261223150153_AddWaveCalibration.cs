@@ -46,7 +46,8 @@ namespace SurfCompany.Infrastructure.Persistence.Migrations
                     ('maresias',  '2026-12-23T15:00:00Z', 0.58, 0.5),
                     ('sao-pedro', '2026-12-23T15:00:00Z', 0.58, 0.4),
                     ('sao-pedro', '2026-12-24T18:00:00Z', 0.48, 0.3),
-                    ('tombo',     '2026-12-23T09:00:00Z', 0.72, 0.4)
+                    ('tombo',     '2026-12-23T09:00:00Z', 0.72, 0.4),
+                    ('itamambuca','2026-12-23T15:00:00Z', 0.54, 0.8)
                 ) AS v(slug, t, m, r)
                 JOIN "SurfSpots" s ON s."Slug" = v.slug;
                 """);

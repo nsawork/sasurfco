@@ -19,8 +19,11 @@ public interface IWaveCalibrationService
 /// </summary>
 public sealed class WaveCalibrationService(IAppDbContext db) : IWaveCalibrationService
 {
-    /// <summary>Praia ainda não comparada: média das primeiras comparações (Maresias 86%, São Pedro 66%, Tombo 56%).</summary>
-    public const double DefaultFactor = 0.7;
+    /// <summary>
+    /// Praia ainda não comparada: mostra o modelo como ele é (100%). Um chute igual para todas não serve: no Guarujá o
+    /// modelo exagera (São Pedro 66%, Tombo 56%), mas em Itamambuca ele fica abaixo (148%).
+    /// </summary>
+    public const double DefaultFactor = 1.0;
     public const double MinFactor = 0.2;
     public const double MaxFactor = 1.5;
     /// <summary>Só as comparações mais recentes contam (o mar e o modelo mudam com o tempo).</summary>

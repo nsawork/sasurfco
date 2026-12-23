@@ -75,7 +75,7 @@ public sealed class ForecastEndpointsTests(ApiFactory factory) : IClassFixture<A
             Assert.Equal(12, s.WindKinds.Count);
         });
         var joaquina = map.Spots.Single(s => s.Slug == "joaquina");
-        Assert.Equal(0.84, joaquina.WaveHeightsM[0]); // 1,2 m × fator padrão (70%): Joaquina ainda sem comparação
+        Assert.Equal(1.2, joaquina.WaveHeightsM[0]); // Joaquina ainda sem comparação: mostra o modelo como é (100%)
         Assert.Equal(165, joaquina.SwellDirectionsDeg[0]); // direção do swell (não a da onda total, 170)
         Assert.Equal(90, joaquina.WindDirectionsDeg[0]);
         Assert.Equal(8, joaquina.WindSpeedsKmh[0]);

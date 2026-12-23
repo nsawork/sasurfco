@@ -16,7 +16,7 @@ public sealed class WaveCalibrationTests
     }
 
     [Fact]
-    public void Sem_comparacao_usa_o_padrao_de_70_por_cento()
+    public void Sem_comparacao_mostra_o_modelo_como_e()
     {
         Assert.Equal(WaveCalibrationService.DefaultFactor, WaveCalibrationService.FactorFrom([]));
     }
