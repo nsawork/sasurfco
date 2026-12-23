@@ -18,14 +18,16 @@ public sealed class WaterTemperatureOptions
 /// <summary>
 /// Temperatura da água por satélite: NASA JPL MUR SST (análise diária, grade de ~1 km), servida pela NOAA CoastWatch.
 /// Colado na areia o satélite não mede (vem vazio), então pega um quadrado ao redor do pico e escolhe o ponto de mar
-/// medido mais perto. Primeiro um quadrado pequeno (~15 km); se não houver mar medido, um maior (~40 km).
+/// medido mais perto do próprio pico (cada praia tem a sua). Primeiro ponto a ponto (~1 km) num quadrado de ~7 km;
+/// se ali for tudo terra, um quadrado de ~15 km (de 3 em 3 km) e, por último, um de ~40 km.
 /// </summary>
 public sealed class MurWaterTemperatureProvider(HttpClient http) : IWaterTemperatureProvider
 {
     public string SourceName => "NASA JPL MUR SST (satélite), via NOAA CoastWatch";
 
     public async Task<WaterTemperatureReading?> GetLatestAsync(double latitude, double longitude, CancellationToken cancellationToken) =>
-        await NearestAsync(latitude, longitude, 0.15, 3, cancellationToken)
+        await NearestAsync(latitude, longitude, 0.06, 1, cancellationToken)
+        ?? await NearestAsync(latitude, longitude, 0.15, 3, cancellationToken)
         ?? await NearestAsync(latitude, longitude, 0.4, 8, cancellationToken);
 
     private async Task<WaterTemperatureReading?> NearestAsync(double lat, double lon, double half, int stride, CancellationToken cancellationToken)
