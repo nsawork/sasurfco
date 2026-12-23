@@ -12,6 +12,7 @@ import { tideAt } from './tide'
 import { EnergyChart } from './EnergyChart'
 import { SelectedTime } from './SelectedTime'
 import { WeatherChips } from './Weather'
+import { weatherLook } from './weatherLook'
 import { TideChart } from './TideChart'
 import { TodayCard } from './TodayCard'
 import { WaveChart } from './WaveChart'
@@ -302,8 +303,13 @@ function DayCard({ index, hours, tides }: { index: number; hours: ForecastHour[]
       {shown.length > 0 && (
         <ul className="mt-3 space-y-1.5">
           {shown.map((h) => (
-            <li key={h.timeUtc} className="grid grid-cols-[3rem_1fr_2.5rem_auto] items-center gap-2 rounded-xl bg-white/[0.06] px-3 py-1.5 text-sm">
+            <li key={h.timeUtc} className="grid grid-cols-[2.25rem_3.25rem_1fr_2.25rem_auto] items-center gap-2 rounded-xl bg-white/[0.06] px-3 py-1.5 text-sm">
               <span className="text-white/55">{formatHour(h.timeUtc).slice(0, 2)}h</span>
+              {/* Tempo naquela hora: sol, nuvens, chuva... e a temperatura do ar */}
+              <span className="whitespace-nowrap tabular-nums" title={weatherLook(h.weatherCode, h.isDay)?.label}>
+                {weatherLook(h.weatherCode, h.isDay)?.icon ?? ''}
+                {h.airTempC != null && <span className="ml-0.5 text-xs text-white/70">{formatNumber(h.airTempC, 0)}°</span>}
+              </span>
               <span className="font-semibold">{formatNumber(h.waveHeightM)} m</span>
               <span className="text-white/55">{formatNumber(h.wavePeriodS, 0)} s</span>
               <span className="flex items-center justify-end gap-1 text-white/75">
