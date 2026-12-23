@@ -19,8 +19,7 @@ public sealed class MapForecastTests(ApiFactory factory) : IClassFixture<ApiFact
 
         var map = await factory.CreateClient().GetFromJsonAsync<MapForecastDto>("/api/forecast/map?hours=24", ApiJson.Options);
 
-        // Picos que dividem o mesmo ponto (ex.: os do Guarujá virados para leste) viram uma busca só.
-        Assert.True(points < spots.Count);
+        // Uma busca por ponto de previsão (picos que dividissem o mesmo ponto virariam uma busca só).
         Assert.Equal(points, factory.Forecasts.Calls - before);
         Assert.Equal(spots.Count, map!.Spots.Count);
         Assert.All(map.Spots, s => Assert.NotNull(s.WaveHeightsM[0])); // todos com previsão, inclusive os que dividem ponto

@@ -97,7 +97,7 @@ public sealed class OpenMeteoForecastProviderTests
             Assert.Contains("forecast_days=2", url);
             Assert.Contains("apikey=chave-teste", url);
         });
-        Assert.Contains(requests, url => url.Contains("/v1/marine") && url.Contains("models=ncep_gfswave025"));
+        Assert.Contains(requests, url => url.Contains("/v1/marine") && url.Contains("models=meteofrance_wave"));
         Assert.Contains(requests, url => url.Contains("/v1/forecast") && url.Contains("wind_speed_unit=kmh"));
         Assert.Contains(requests, url => url.Contains("/v1/marine") && url.Contains("sea_level_height_msl"));
     }

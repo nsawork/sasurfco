@@ -17,9 +17,12 @@ public sealed class OpenMeteoOptions
     public string WeatherBaseUrl { get; set; } = "https://api.open-meteo.com";
     public string? ApiKey { get; set; }
 
-    /// <summary>Modelo de ondas: WAVEWATCH III da NOAA (GFS Wave), grade de 0,25°.</summary>
-    public string WaveModel { get; set; } = "ncep_gfswave025";
-    public string WaveModelLabel { get; set; } = "NOAA GFS Wave 0.25°";
+    /// <summary>
+    /// Modelo de ondas: Météo-France MFWAM, grade de ~9 km (o GFS Wave de ~25 km punha várias praias no mesmo ponto
+    /// de mar aberto e exagerava a onda). Comparado com o Surfguru em 2026-12-23: período e direção batem.
+    /// </summary>
+    public string WaveModel { get; set; } = "meteofrance_wave";
+    public string WaveModelLabel { get; set; } = "Météo-France MFWAM";
 
     /// <summary>Modelo de vento: GFS da NOAA.</summary>
     public string WindModel { get; set; } = "gfs_seamless";

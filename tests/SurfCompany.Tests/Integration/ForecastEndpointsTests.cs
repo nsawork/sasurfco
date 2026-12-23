@@ -131,11 +131,49 @@ public sealed class ForecastProviderDownTests(ApiFactory factory) : IClassFixtur
     }
 
     [Fact]
+    public async Task Previsao_guardada_velha_volta_na_hora_sem_esperar_o_provedor()
+    {
+        await _client.GetAsync("/api/spots/itauna/forecast");
+        var calls = factory.Forecasts.Calls;
+        factory.Clock.Offset = TimeSpan.FromHours(2); // passou de 1 h: quem atualiza é o worker, não o pedido
+        try
+        {
+            var forecast = await _client.GetFromJsonAsync<SpotForecastDto>("/api/spots/itauna/forecast", ApiJson.Options);
+
+            Assert.Equal(calls, factory.Forecasts.Calls);
+            Assert.False(forecast!.IsStale); // menos de 3 h: ainda não é "desatualizada"
+        }
+        finally
+        {
+            factory.Clock.Offset = TimeSpan.Zero;
+        }
+    }
+
+    [Fact]
+    public async Task Atualizacao_em_segundo_plano_busca_os_picos_com_mais_de_1_hora()
+    {
+        await _client.GetAsync("/api/forecast/map?hours=1");
+        factory.Clock.Offset = TimeSpan.FromHours(2);
+        try
+        {
+            var calls = factory.Forecasts.Calls;
+            await using var scope = factory.Services.CreateAsyncScope();
+            await scope.ServiceProvider.GetRequiredService<IForecastService>().RefreshAllSpotsAsync(CancellationToken.None);
+
+            Assert.True(factory.Forecasts.Calls > calls);
+        }
+        finally
+        {
+            factory.Clock.Offset = TimeSpan.Zero;
+        }
+    }
+
+    [Fact]
     public async Task Com_previsao_antiga_e_provedor_fora_mostra_a_antiga_marcada_como_desatualizada()
     {
         await _client.GetAsync("/api/spots/maresias/forecast");
         factory.Forecasts.Fail = true;
-        factory.Clock.Offset = TimeSpan.FromHours(2); // a previsão guardada passou do prazo de 1 h
+        factory.Clock.Offset = TimeSpan.FromHours(12); // ninguém atualizou há mais de 3 h (folga: outro teste adianta o relógio em 2 h)
         try
         {
             var forecast = await _client.GetFromJsonAsync<SpotForecastDto>("/api/spots/maresias/forecast", ApiJson.Options);

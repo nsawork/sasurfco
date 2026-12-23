@@ -50,7 +50,7 @@ public class SpotForecastHour : Entity
     /// <summary>Não usada desde 2026-12-23: a temperatura da água vem do satélite (SpotWaterTemperature), não do modelo.</summary>
     public double? WaterTempC { get; private set; }
 
-    /// <summary>Provedor e modelos de onde os números vieram (ex.: "Open-Meteo · NOAA GFS Wave 0.25°").</summary>
+    /// <summary>Provedor e modelos de onde os números vieram (ex.: "Open-Meteo · Météo-France MFWAM").</summary>
     public string Source { get; private set; } = null!;
     public DateTime FetchedAtUtc { get; private set; }
 

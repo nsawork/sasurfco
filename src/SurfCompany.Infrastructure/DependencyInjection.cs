@@ -69,6 +69,10 @@ public static class DependencyInjection
         else
             services.AddSingleton<IEmailSender, UnconfiguredEmailSender>();
 
+        // Previsão atualizada em segundo plano a cada 10 min (desligado nos testes com Forecast:BackgroundRefresh=false).
+        if (configuration.GetValue("Forecast:BackgroundRefresh", true))
+            services.AddHostedService<ForecastRefreshWorker>();
+
         // Temperatura da água por satélite (NASA MUR via NOAA): cliente HTTP com resiliência e relógio que atualiza
         // duas vezes ao dia (desligado nos testes com WaterTemperature:Enabled=false).
         services.Configure<WaterTemperatureOptions>(configuration.GetSection(WaterTemperatureOptions.SectionName));

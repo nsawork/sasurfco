@@ -27,10 +27,10 @@ public sealed class SurfSpotConfiguration : IEntityTypeConfiguration<SurfSpot>
                 -23.7931139, -45.5572124, null, seededAt, facing: 180),
             Spot("8f6d2a1e-0b1c-4c5e-9a10-000000000004", "Itamambuca", "itamambuca", "Ubatuba, SP", "Brasil",
                 -23.4011469, -45.0013013, null, seededAt, facing: 110),
-            // A célula da grade mais próxima da Joaquina é terra (o modelo devolve 0 m). A previsão usa um ponto
-            // ~10 km mar adentro, a leste, em mar aberto (praia voltada para leste). Conferido na API em 2026-12-16.
+            // Até 2026-12-23 a Joaquina usava um ponto ~10 km mar adentro (o GFS Wave de ~25 km via terra ali).
+            // Com o Météo-France (~9 km) a própria praia tem ponto de mar a ~1 km: todas usam a coordenada da praia.
             Spot("8f6d2a1e-0b1c-4c5e-9a10-000000000005", "Joaquina", "joaquina", "Florianópolis, SC", "Brasil",
-                -27.6342805, -48.4543517, null, seededAt, forecastLat: -27.64, forecastLon: -48.35, facing: 95),
+                -27.6342805, -48.4543517, null, seededAt, facing: 95),
             Spot("8f6d2a1e-0b1c-4c5e-9a10-000000000006", "Itaúna", "itauna", "Saquarema, RJ", "Brasil",
                 -22.9359818, -42.4825457, null, seededAt, facing: 170),
             // Bonete: coordenada do OpenStreetMap (Nominatim, 2026-12-17). Praia virada para sudoeste: linha da areia
@@ -42,27 +42,25 @@ public sealed class SurfSpotConfiguration : IEntityTypeConfiguration<SurfSpot>
             // facing = ESTIMATIVA pela linha da areia (eixo do contorno da praia), com o lado do mar conferido na
             // linha da costa do OSM (o mar fica à direita do traçado). Em Iporanga as duas contas divergem (enseada
             // entre pedras); ficou a da areia, que abre para leste.
-            // O modelo de ondas tem pontos a cada ~25 km: Tombo e Pitangueiras (viradas para SSE) usam o ponto
-            // mais próximo, ao sul (24°S 46,25°O); as viradas para leste/sudeste usam o ponto de mar aberto a leste
-            // (24°S 46°O). Ondas, vento e maré conferidos na API nesses pontos em 2026-12-18.
+            // Até 2026-12-23 as praias viradas para leste usavam o mesmo ponto de mar aberto (24°S 46°O), porque o
+            // GFS Wave tem pontos a cada ~25 km. Com o Météo-France (~9 km) cada praia usa a própria coordenada.
             Spot("8f6d2a1e-0b1c-4c5e-9a10-000000000008", "São Pedro", "sao-pedro", "Guarujá, SP", "Brasil",
-                -23.91013, -46.1644586, null, Guaruja, forecastLat: -24, forecastLon: -46, facing: 139),
+                -23.91013, -46.1644586, null, Guaruja, facing: 139),
             Spot("8f6d2a1e-0b1c-4c5e-9a10-000000000009", "Tombo", "tombo", "Guarujá, SP", "Brasil",
                 -24.0143295, -46.2725822, null, Guaruja, facing: 149),
             Spot("8f6d2a1e-0b1c-4c5e-9a10-00000000000a", "Pitangueiras", "pitangueiras", "Guarujá, SP", "Brasil",
                 -23.9993119, -46.2584195, null, Guaruja, facing: 151),
             Spot("8f6d2a1e-0b1c-4c5e-9a10-00000000000b", "Pernambuco", "pernambuco", "Guarujá, SP", "Brasil",
-                -23.9663842, -46.1839051, null, Guaruja, forecastLat: -24, forecastLon: -46, facing: 104),
+                -23.9663842, -46.1839051, null, Guaruja, facing: 104),
             Spot("8f6d2a1e-0b1c-4c5e-9a10-00000000000c", "Praia Branca", "praia-branca", "Guarujá, SP", "Brasil",
-                -23.8667973, -46.1337548, null, Guaruja, forecastLat: -24, forecastLon: -46, facing: 124),
+                -23.8667973, -46.1337548, null, Guaruja, facing: 124),
             Spot("8f6d2a1e-0b1c-4c5e-9a10-00000000000d", "Iporanga", "iporanga", "Guarujá, SP", "Brasil",
-                -23.9026193, -46.1523427, null, Guaruja, forecastLat: -24, forecastLon: -46, facing: 80),
+                -23.9026193, -46.1523427, null, Guaruja, facing: 80),
 
             // Litoral norte e sul de SP (2026-12-19). Mesmo método do Guarujá: centro da areia no OpenStreetMap
             // (natural=beach, via Overpass) e facing = ESTIMATIVA pela linha da costa do OSM (mar à direita do traçado).
             // Nas enseadas entre pedras (Camburi, Paúba, as Vermelhas e o Sonho) a costa fica ambígua; ali valeu o eixo
-            // do contorno da areia. Todas caem perto de um ponto de mar do modelo de ondas (conferido na API);
-            // a Enseada de Bertioga, virada para leste, usa o ponto de mar aberto a leste (24°S 46°O), como o Guarujá.
+            // do contorno da areia. Cada praia usa a própria coordenada no modelo de ondas (Météo-France, conferido na API).
             // Praia Grande (cidade): o trecho do Boqueirão, o central.
             Spot("8f6d2a1e-0b1c-4c5e-9a10-00000000000e", "Juquehy", "juquehy", "São Sebastião, SP", "Brasil",
                 -23.76927, -45.73839, null, LitoralSp, facing: 185),
@@ -71,7 +69,7 @@ public sealed class SurfSpotConfiguration : IEntityTypeConfiguration<SurfSpot>
             Spot("8f6d2a1e-0b1c-4c5e-9a10-000000000010", "Paúba", "pauba", "São Sebastião, SP", "Brasil",
                 -23.80280, -45.55267, null, LitoralSp, facing: 245),
             Spot("8f6d2a1e-0b1c-4c5e-9a10-000000000011", "Enseada", "enseada-bertioga", "Bertioga, SP", "Brasil",
-                -23.84686, -46.12908, null, LitoralSp, forecastLat: -24, forecastLon: -46, facing: 121),
+                -23.84686, -46.12908, null, LitoralSp, facing: 121),
             Spot("8f6d2a1e-0b1c-4c5e-9a10-000000000012", "Riviera", "riviera", "Bertioga, SP", "Brasil",
                 -23.80900, -46.01994, null, LitoralSp, facing: 156),
             Spot("8f6d2a1e-0b1c-4c5e-9a10-000000000013", "Itaguaré", "itaguare", "Bertioga, SP", "Brasil",

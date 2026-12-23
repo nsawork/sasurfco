@@ -24,7 +24,7 @@ public class SurfSpot : Entity
 
     /// <summary>
     /// Ponto no mar usado para buscar a previsão, quando a praia cai fora da grade do modelo
-    /// (a grade do GFS Wave tem quadrados de ~25 km; perto da costa, o quadrado pode ser terra).
+    /// (perto da costa o quadrado da grade pode ser terra). Hoje nenhum pico usa: o Météo-France (~9 km) tem mar perto de todos.
     /// Sem ele, usa a própria coordenada do pico.
     /// </summary>
     public double? ForecastLatitude { get; private set; }

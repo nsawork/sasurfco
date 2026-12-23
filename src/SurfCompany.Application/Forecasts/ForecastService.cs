@@ -30,6 +30,12 @@ public sealed class ForecastService(
     /// <summary>Por quanto tempo a previsão guardada vale antes de buscar de novo (os modelos atualizam a cada 6 h).</summary>
     public static readonly TimeSpan FreshFor = TimeSpan.FromHours(1);
 
+    /// <summary>
+    /// Previsão guardada mais velha que isso aparece como desatualizada. Quem atualiza é o ForecastRefreshWorker,
+    /// em segundo plano: os pedidos nunca esperam a busca (só na primeira vez de um pico sem nada guardado).
+    /// </summary>
+    public static readonly TimeSpan StaleAfter = TimeSpan.FromHours(3);
+
     /// <summary>Quantos dias buscamos do provedor de cada vez.</summary>
     public const int DaysToFetch = 7;
 
@@ -67,7 +73,10 @@ public sealed class ForecastService(
     {
         var spots = await db.SurfSpots.AsNoTracking().OrderBy(s => s.Name).ToListAsync(cancellationToken);
 
-        var stale = await RefreshAllAsync(spots, cancellationToken);
+        // Só busca na hora os picos que ainda não têm nada guardado; o resto vem do banco na hora.
+        var failed = await RefreshAllAsync(spots, onlyMissing: true, cancellationToken);
+        var lastFetch = await LastFetchBySpotAsync(spots.Select(s => s.Id).ToList(), cancellationToken);
+        var stale = failed || spots.Any(s => IsStale(lastFetch.GetValueOrDefault(s.Id)));
 
         var from = CurrentHour();
         var times = Enumerable.Range(0, Math.Clamp(hours, 1, 72)).Select(h => from.AddHours(h)).ToList();
@@ -107,19 +116,21 @@ public sealed class ForecastService(
     }
 
     /// <summary>
-    /// Busca a previsão no provedor se a guardada estiver velha. Devolve true se o provedor falhou
-    /// e estamos usando dados antigos. Se falhar e não houver nada guardado, lança 503.
+    /// Garante que o pico tem previsão: só busca no provedor se não houver nada guardado (o resto é com o worker).
+    /// Devolve true se os dados estão desatualizados (mais de 3 h). Se falhar e não houver nada guardado, lança 503.
     /// </summary>
     private async Task<bool> EnsureFreshAsync(SurfSpot spot, CancellationToken cancellationToken)
     {
-        if (IsFresh(await LastFetchAsync(spot.Id, cancellationToken))) return false;
+        // Com previsão guardada o pedido não espera: devolve o que tem (quem atualiza é o worker em segundo plano).
+        var stored = await LastFetchAsync(spot.Id, cancellationToken);
+        if (stored is not null) return IsStale(stored);
 
         await refreshLock.WaitAsync(cancellationToken);
         try
         {
             // Outro pedido pode ter atualizado enquanto esperávamos a vez.
             var lastFetch = await LastFetchAsync(spot.Id, cancellationToken);
-            if (IsFresh(lastFetch)) return false;
+            if (lastFetch is not null) return IsStale(lastFetch);
 
             IReadOnlyList<ForecastHourData> data;
             try
@@ -150,18 +161,27 @@ public sealed class ForecastService(
     /// O banco é gravado um pico de cada vez, porque o DbContext não aceita uso em paralelo.
     /// Um pico sem previsão não derruba o mapa: ele só aparece sem números. Devolve true se algum ficou desatualizado.
     /// </summary>
-    private async Task<bool> RefreshAllAsync(IReadOnlyList<SurfSpot> spots, CancellationToken cancellationToken)
+    /// <summary>Usado pelo ForecastRefreshWorker: atualiza em segundo plano os picos com previsão de mais de 1 h.</summary>
+    public async Task<bool> RefreshAllSpotsAsync(CancellationToken cancellationToken)
     {
+        var spots = await db.SurfSpots.AsNoTracking().OrderBy(s => s.Name).ToListAsync(cancellationToken);
+        return await RefreshAllAsync(spots, onlyMissing: false, cancellationToken);
+    }
+
+    /// <param name="onlyMissing">true (pedido do app): só os picos sem nada guardado. false (worker): os que passaram de 1 h.</param>
+    private async Task<bool> RefreshAllAsync(IReadOnlyList<SurfSpot> spots, bool onlyMissing, CancellationToken cancellationToken)
+    {
+        bool Needs(DateTime? last) => onlyMissing ? last is null : !IsFresh(last);
         var ids = spots.Select(s => s.Id).ToList();
         var known = await LastFetchBySpotAsync(ids, cancellationToken);
-        if (spots.All(s => IsFresh(known.GetValueOrDefault(s.Id)))) return false;
+        if (!spots.Any(s => Needs(known.GetValueOrDefault(s.Id)))) return false;
 
         await refreshLock.WaitAsync(cancellationToken);
         try
         {
             // Outro pedido pode ter atualizado enquanto esperávamos a vez.
             var lastBySpot = await LastFetchBySpotAsync(ids, cancellationToken);
-            var groups = spots.Where(s => !IsFresh(lastBySpot.GetValueOrDefault(s.Id)))
+            var groups = spots.Where(s => Needs(lastBySpot.GetValueOrDefault(s.Id)))
                 .GroupBy(s => (Lat: s.ForecastPointLatitude, Lon: s.ForecastPointLongitude))
                 .ToList();
 
@@ -298,6 +318,9 @@ public sealed class ForecastService(
 
     private bool IsFresh(DateTime? lastFetchUtc) =>
         lastFetchUtc is not null && clock.GetUtcNow().UtcDateTime - lastFetchUtc.Value < FreshFor;
+
+    private bool IsStale(DateTime? lastFetchUtc) =>
+        lastFetchUtc is null || clock.GetUtcNow().UtcDateTime - lastFetchUtc.Value >= StaleAfter;
 
     /// <summary>Início da hora atual em UTC (ex.: 14:37 → 14:00).</summary>
     private DateTime CurrentHour()

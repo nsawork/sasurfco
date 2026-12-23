@@ -89,4 +89,7 @@ public interface IForecastService
     Task<SpotForecastDto> GetSpotRangeAsync(string slug, DateTime fromUtc, DateTime toUtc, CancellationToken cancellationToken);
 
     Task<MapForecastDto> GetMapForecastAsync(int hours, CancellationToken cancellationToken);
+
+    /// <summary>Atualiza a previsão dos picos que passaram de 1 h (chamado em segundo plano; ninguém espera).</summary>
+    Task<bool> RefreshAllSpotsAsync(CancellationToken cancellationToken);
 }

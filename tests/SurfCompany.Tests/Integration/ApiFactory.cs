@@ -66,6 +66,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("RateLimiting:GlobalPermitPerMinute", GlobalPermitPerMinute.ToString());
         builder.UseSetting("SeaAlerts:Enabled", "false"); // os testes chamam o alerta do mar direto
         builder.UseSetting("WaterTemperature:Enabled", "false"); // os testes atualizam a água direto
+        builder.UseSetting("Forecast:BackgroundRefresh", "false"); // os testes chamam a atualização direto
         builder.UseSetting("Internal:SeaAlertKey", TestInternalKey);
 
         builder.ConfigureTestServices(services =>
