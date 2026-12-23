@@ -24,9 +24,9 @@ public sealed class OpenMeteoOptions
     public string WaveModel { get; set; } = "meteofrance_wave";
     public string WaveModelLabel { get; set; } = "Météo-France MFWAM";
 
-    /// <summary>Modelo de vento: GFS da NOAA.</summary>
-    public string WindModel { get; set; } = "gfs_seamless";
-    public string WindModelLabel { get; set; } = "NOAA GFS";
+    /// <summary>Modelo de vento: europeu ECMWF IFS (comparado com o Surfguru em 2026-12-24: direção igual em São Pedro, GFS errava ~50° em Maresias).</summary>
+    public string WindModel { get; set; } = "ecmwf_ifs025";
+    public string WindModelLabel { get; set; } = "ECMWF IFS";
 
     /// <summary>Maré (nível do mar): sem "models", a Open-Meteo usa o modelo de correntes da Météo-France (~8 km).</summary>
     public string TideModelLabel { get; set; } = "maré Météo-France (estimada)";

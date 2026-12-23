@@ -12,7 +12,7 @@ Frontend em **React + TypeScript + Vite + Tailwind CSS**, com mapa em MapLibre G
 
 ## O que o app faz
 
-- **Previsão do mar** por pico (Open-Meteo: ondas Météo-France MFWAM ~9 km + vento GFS): ondas, swell, vento classificado como
+- **Previsão do mar** por pico (Open-Meteo: ondas Météo-France MFWAM ~9 km + vento europeu ECMWF IFS): ondas, swell, vento classificado como
   **terral / cruzado / maral** conforme a orientação da praia, **maré estimada** (cheias e secas calculadas no
   backend) e **energia das ondas** em J/m² (E = ρ·g·Hs²/16). Mapa de satélite, página de 7 dias, favoritos.
 - **Sessões de surf**: pico, horário, duração, legenda, até 5 fotos (Cloudinary) e as condições do mar daquela
