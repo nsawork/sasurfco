@@ -39,6 +39,7 @@ namespace SurfCompany.Infrastructure.Persistence.Migrations
                 column: "SpotId");
         
             // Primeiras comparações com o Surfguru (23-24/12/2026), feitas pelo Nicolas: modelo Météo-France x Surfguru.
+            // Itamambuca: o Surfguru mostrava 0,8 m e depois atualizou para 0,6 m na mesma hora; vale a mais recente.
             migrationBuilder.Sql("""
                 INSERT INTO "WaveCalibrationSamples" ("Id", "SpotId", "TimeUtc", "ModelHeightM", "ReferenceHeightM", "CreatedAtUtc")
                 SELECT gen_random_uuid(), s."Id", v.t::timestamptz, v.m, v.r, now()
@@ -47,7 +48,8 @@ namespace SurfCompany.Infrastructure.Persistence.Migrations
                     ('sao-pedro', '2026-12-23T15:00:00Z', 0.58, 0.4),
                     ('sao-pedro', '2026-12-24T18:00:00Z', 0.48, 0.3),
                     ('tombo',     '2026-12-23T09:00:00Z', 0.72, 0.4),
-                    ('itamambuca','2026-12-23T15:00:00Z', 0.54, 0.8),
+                    ('itamambuca','2026-12-23T15:00:00Z', 0.54, 0.6),
+                    ('vermelha-do-norte','2026-12-23T15:00:00Z', 0.58, 0.6),
                     ('bonete',    '2026-12-23T15:00:00Z', 0.76, 0.4)
                 ) AS v(slug, t, m, r)
                 JOIN "SurfSpots" s ON s."Slug" = v.slug;
