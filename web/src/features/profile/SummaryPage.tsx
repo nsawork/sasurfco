@@ -28,7 +28,7 @@ export function PublicSummaryPage() {
   return <SummaryView username={username} isOwner={isOwner} />
 }
 
-type LoadState = { key: string; summary: SurfSummary | null; error: string | null }
+type LoadState = { key: string; period: Period; summary: SurfSummary | null; error: string | null }
 
 /**
  * Resumo do surfista. Visual "sem fundo, sobre a foto": nada de cartões, números grandes direto sobre a
@@ -40,24 +40,37 @@ function SummaryView({ username, isOwner }: { username: string; isOwner: boolean
   const currentMonth = Number(todayInBrazil().slice(5, 7))
   const [period, setPeriod] = useState<Period>({ kind: 'year', year: currentYear })
   const [loaded, setLoaded] = useState<LoadState | null>(null)
+  // Períodos já abertos ficam guardados: voltar para um deles é instantâneo (sem buscar de novo).
+  const cache = useRef(new Map<string, LoadState>())
   const query = period.kind === 'month' ? `?year=${period.year}&month=${period.month}` : period.kind === 'year' ? `?year=${period.year}` : ''
   const key = `${username}${query}`
 
   useEffect(() => {
+    const cached = cache.current.get(key)
+    if (cached) {
+      setLoaded(cached)
+      return
+    }
     const controller = new AbortController()
     authRequest<SurfSummary>(`/api/profiles/${encodeURIComponent(username)}/summary${query}`, { signal: controller.signal })
-      .then((summary) => setLoaded({ key, summary, error: null }))
+      .then((summary) => {
+        const result = { key, period, summary, error: null }
+        cache.current.set(key, result)
+        setLoaded(result)
+      })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return
         const message = error instanceof ApiError && error.status === 404 ? 'Surfista não encontrado.' : 'Não foi possível carregar o resumo.'
-        setLoaded({ key, summary: null, error: message })
+        setLoaded({ key, period, summary: null, error: message })
       })
     return () => controller.abort()
-  }, [authRequest, username, query, key])
+  }, [authRequest, username, query, key, period])
 
-  const current = loaded?.key === key ? loaded : null
+  // Enquanto o período novo chega, o anterior continua na tela (um pouco apagado): nada some nem pula.
+  const current = loaded
+  const loading = loaded?.key !== key
   const summary = current?.summary ?? null
-  const years = summary?.years ?? loaded?.summary?.years ?? []
+  const years = summary?.years ?? []
   const firstYear = Math.min(currentYear, ...years)
 
   return (
@@ -71,10 +84,13 @@ function SummaryView({ username, isOwner }: { username: string; isOwner: boolean
         </Link>
 
         <div className="mt-6 flex flex-wrap items-end justify-between gap-3">
-          <p className="text-xs font-extrabold tracking-[0.14em] text-swell uppercase">
+          {/* Linha própria no celular: o texto muda de tamanho com o período e não empurra os botões. */}
+          <p className="w-full text-xs font-extrabold tracking-[0.14em] text-swell uppercase sm:w-auto">
             Resumo · {periodLabel(period)}
           </p>
           <div className="flex items-center gap-1 text-sm font-semibold [text-shadow:none]">
+            {/* No "Tudo" não tem setas, mas o espaço delas fica: os botões não mudam de lugar ao trocar. */}
+            {period.kind === 'all' && <span aria-hidden="true" className="w-[4.25rem]" />}
             {period.kind === 'month' && (
               <>
                 <PeriodButton
@@ -104,7 +120,7 @@ function SummaryView({ username, isOwner }: { username: string; isOwner: boolean
               </>
             )}
             {/* Imagem do resumo deste período para o story ou o feed (só no meu resumo). */}
-            {isOwner && summary && summary.sessions > 0 && (
+            {isOwner && (summary?.sessions ?? 0) > 0 && (
               <Link
                 to={`/perfil/resumo/postar?periodo=${period.kind === 'month' ? `mes-${period.year}-${period.month}` : period.kind === 'year' ? `ano-${period.year}` : 'tudo'}`}
                 className="mr-1 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/15"
@@ -118,15 +134,17 @@ function SummaryView({ username, isOwner }: { username: string; isOwner: boolean
           </div>
         </div>
 
-        {!current ? (
-          <div className="h-80" aria-busy="true" />
-        ) : current.error || !summary ? (
-          <p className="py-20 text-center text-sm text-white/70">{current.error}</p>
-        ) : summary.sessions === 0 ? (
-          <EmptySummary isOwner={isOwner} />
-        ) : (
-          <SummaryContent summary={summary} period={period} isOwner={isOwner} username={username} />
-        )}
+        <div aria-busy={loading} className={`transition-opacity duration-150 ${loading && current ? 'pointer-events-none opacity-60' : ''}`}>
+          {!current ? (
+            <div className="h-80" />
+          ) : current.error || !summary ? (
+            <p className="py-20 text-center text-sm text-white/70">{current.error}</p>
+          ) : summary.sessions === 0 ? (
+            <EmptySummary isOwner={isOwner} />
+          ) : (
+            <SummaryContent summary={summary} period={current.period} isOwner={isOwner} username={username} />
+          )}
+        </div>
       </main>
     </div>
   )

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../auth/authContext'
 import { AchievementBadge } from '../achievements/AchievementBadge'
 import type { Achievement } from '../achievements/achievements'
@@ -15,16 +15,26 @@ export function SummaryPeriod({ username, period, achievements }: { username: st
   const range = periodRange(period)
   const query = range ? `&fromUtc=${range.from.toISOString()}&toUtc=${range.to.toISOString()}` : ''
   const [loaded, setLoaded] = useState<{ query: string; page: SessionPage } | null>(null)
+  const cache = useRef(new Map<string, SessionPage>())
 
   useEffect(() => {
+    const cached = cache.current.get(query)
+    if (cached) {
+      setLoaded({ query, page: cached })
+      return
+    }
     const controller = new AbortController()
     authRequest<SessionPage>(`/api/profiles/${encodeURIComponent(username)}/sessions?pageSize=30${query}`, { signal: controller.signal })
-      .then((page) => setLoaded({ query, page }))
+      .then((page) => {
+        cache.current.set(query, page)
+        setLoaded({ query, page })
+      })
       .catch(() => {})
     return () => controller.abort()
   }, [authRequest, username, query])
 
-  const sessions = loaded?.query === query ? loaded.page.items : null
+  // A fileira anterior fica na tela até a nova chegar (sem sumir nem pular).
+  const sessions = loaded ? loaded.page.items : null
   const won = achievements.filter((a) => {
     if (!a.unlocked || !a.unlockedAtUtc) return false
     const at = new Date(a.unlockedAtUtc)
