@@ -454,6 +454,29 @@ body::-webkit-scrollbar {
   transform: translateZ(0);
 }
 
+/* "Imagem enviada!": a miniatura e o ✓ entram com um pulinho. */
+.done-pop {
+  animation: done-pop 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+@keyframes done-pop {
+  0% {
+    scale: 0.4;
+    opacity: 0;
+  }
+  70% {
+    scale: 1.1;
+  }
+  100% {
+    scale: 1;
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .done-pop {
+    animation-duration: 0.01s;
+  }
+}
+
 /* Tela "acordando o servidor": ondulações saindo do logo e troca suave das dicas. */
 @keyframes wake-ripple {
   from {

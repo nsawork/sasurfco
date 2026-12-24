@@ -1,5 +1,5 @@
 import '@fontsource/bebas-neue/400.css'
-import { Check, CheckCircle2, ChevronLeft, Download, Share } from 'lucide-react'
+import { Check, ChevronLeft, Download, Share } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
 import { Button } from '../../../components/ui'
@@ -133,6 +133,8 @@ export function StoryPage() {
     <main key={repaint} className="page-in relative min-h-full">
       {done ? (
         <DoneScreen
+          file={file}
+          format={format}
           onAnother={() => {
             setDone(false)
             setStep(3)
@@ -255,12 +257,33 @@ export function StoryPage() {
   )
 }
 
-/** Depois de enviar: confirmação, lembrete de marcar o @sa.surf e os caminhos para fazer outra ou sair. */
-function DoneScreen({ onAnother, onLeave }: { onAnother(): void; onLeave(): void }) {
+/**
+ * Depois de enviar: a miniatura da imagem que foi enviada (inclinada, com um ✓ verde), o lembrete de marcar o
+ * @sa.surf e os caminhos para fazer outra ou sair.
+ */
+function DoneScreen({ file, format, onAnother, onLeave }: {
+  file: File | null
+  format: StoryFormat
+  onAnother(): void
+  onLeave(): void
+}) {
+  // Endereço temporário da imagem (no próprio celular), liberado ao sair da tela.
+  const url = useMemo(() => (file ? URL.createObjectURL(file) : null), [file])
+  useEffect(() => () => {
+    if (url) URL.revokeObjectURL(url)
+  }, [url])
+
   return (
     <div className="mx-auto flex min-h-[70dvh] max-w-[520px] flex-col items-center justify-center px-6 pt-[max(1.25rem,env(safe-area-inset-top))] pb-32 text-center">
-      <CheckCircle2 className="size-16 text-emerald-300 drop-shadow-[0_0_18px_rgb(110_231_183/0.5)]" />
-      <h1 className="mt-4 font-display text-3xl font-semibold">Imagem enviada!</h1>
+      <div className="relative">
+        <div className={`done-pop -rotate-4 overflow-hidden rounded-2xl bg-white/10 shadow-[0_14px_30px_rgb(0_0_0/0.6)] ${format === 'story' ? 'h-[266px] w-[150px]' : 'h-[212px] w-[170px]'}`}>
+          {url && <img src={url} alt="A imagem enviada" className="size-full object-cover" />}
+        </div>
+        <span className="done-pop absolute -right-3.5 -bottom-3.5 grid size-11 place-items-center rounded-full bg-emerald-400 text-abyss [animation-delay:0.3s]">
+          <Check className="size-6" strokeWidth={3.5} />
+        </span>
+      </div>
+      <h1 className="mt-8 font-display text-3xl font-semibold">Imagem enviada!</h1>
       <p className="mt-2 text-sm text-white/70">
         Agora é só postar. Não esquece de marcar o <span className="font-extrabold text-sky-300">@sa.surf</span> 🤙
       </p>
