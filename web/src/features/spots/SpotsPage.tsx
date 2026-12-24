@@ -1,5 +1,7 @@
-import { ChevronRight, MapPin, Star } from 'lucide-react'
+import { ChevronRight, MapPin, Search, Star, X } from 'lucide-react'
+import { useState } from 'react'
 import { Link } from 'react-router'
+import { normalize } from '../../lib/normalize'
 import { LockedFavoriteButton } from './LockedFavoriteButton'
 import { useFavorites } from './useFavorites'
 import { useSpots } from './useSpots'
@@ -8,10 +10,16 @@ import { useSpots } from './useSpots'
 export function SpotsPage() {
   const state = useSpots()
   const { favorites, canFavorite, needsLogin, toggle } = useFavorites()
+  // Lupa no canto do título: abre a busca, e a lista abaixo vai filtrando enquanto a pessoa digita (pico ou cidade).
+  const [searching, setSearching] = useState(false)
+  const [query, setQuery] = useState('')
+  const q = normalize(query.trim())
 
   const spots =
     state.status === 'ready'
-      ? [...state.spots].sort((a, b) => Number(favorites.has(b.slug)) - Number(favorites.has(a.slug)) || a.name.localeCompare(b.name))
+      ? state.spots
+          .filter((s) => !q || normalize(`${s.name} ${s.region}`).includes(q))
+          .sort((a, b) => Number(favorites.has(b.slug)) - Number(favorites.has(a.slug)) || a.name.localeCompare(b.name))
       : []
 
   return (
@@ -19,11 +27,41 @@ export function SpotsPage() {
 
       <div className="mx-auto max-w-2xl px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-32 lg:pt-12">
         <p className="text-xs font-bold tracking-widest text-swell uppercase">SaSurf Waves</p>
-        <h1 className="mt-1 text-3xl font-bold tracking-tight">Picos</h1>
+        <div className="mt-1 flex items-center justify-between gap-3">
+          <h1 className="text-3xl font-bold tracking-tight">Picos</h1>
+          <button
+            type="button"
+            onClick={() => {
+              setSearching((open) => !open)
+              setQuery('')
+            }}
+            aria-label={searching ? 'Fechar a busca' : 'Pesquisar picos'}
+            aria-expanded={searching}
+            className="grid size-10 place-items-center rounded-full bg-white/10 hover:bg-white/20"
+          >
+            {searching ? <X className="size-5" /> : <Search className="size-5" />}
+          </button>
+        </div>
+        {searching && (
+          <label className="mt-3 flex items-center gap-2 rounded-xl border border-white/12 bg-white/[0.07] px-3 py-2 focus-within:border-sky-400/60">
+            <Search className="size-4 shrink-0 text-white/50" />
+            <input
+              autoFocus
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => e.key === 'Escape' && (setSearching(false), setQuery(''))}
+              placeholder="Buscar pico ou cidade…"
+              className="w-full bg-transparent text-base outline-none placeholder:text-white/50 sm:text-sm"
+              aria-label="Buscar pico ou cidade"
+            />
+          </label>
+        )}
         <p className="mt-1 text-sm text-white/65">Toque em um pico para vê-lo no mapa.</p>
 
         {state.status === 'loading' && <p className="mt-8 text-white/60">Carregando…</p>}
         {state.status === 'error' && <p className="mt-8 text-red-300">Não foi possível carregar os picos. {state.message}</p>}
+
+        {state.status === 'ready' && spots.length === 0 && <p className="mt-6 text-sm text-white/55">Nenhum pico encontrado.</p>}
 
         {state.status === 'ready' && (
           <ul className="mt-6 space-y-3">

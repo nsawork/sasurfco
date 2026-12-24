@@ -4,6 +4,7 @@ import type { WindKind } from '../forecast/forecastApi'
 import { WIND_KINDS, formatNumber } from '../forecast/forecastFormat'
 import { LockedFavoriteButton } from '../spots/LockedFavoriteButton'
 import type { Spot } from '../spots/useSpots'
+import { normalize } from '../../lib/normalize'
 
 export interface SpotNow {
   heightM: number | null
@@ -28,9 +29,6 @@ function splitRegion(region: string) {
   const [city, uf = ''] = region.split(',').map((s) => s.trim())
   return { city, uf }
 }
-
-/** Sem acento e minúsculo: "Itaúna" e "itauna" viram a mesma coisa na busca. */
-const normalize = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
 
 /**
  * Lista de picos do mapa: busca, abas por estado e um cartãozinho por pico (★ favorito, altura e vento).
