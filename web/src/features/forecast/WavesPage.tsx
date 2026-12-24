@@ -11,6 +11,7 @@ import { WIND_KINDS, cardinal, formatHour, formatNumber } from './forecastFormat
 import { tideAt } from './tide'
 import { EnergyChart } from './EnergyChart'
 import { SelectedTime } from './SelectedTime'
+import { SunlightPill } from './SunlightPill'
 import { WeatherChips } from './Weather'
 import { weatherLook } from './weatherLook'
 import { TideChart } from './TideChart'
@@ -123,6 +124,8 @@ export function WavesPage() {
             {/* Hora escolhida em destaque: verde "AGORA" ou azul "QUI 14:00" com "daqui a 5 h". */}
             <div className="mt-1.5">
               <SelectedTime iso={hour?.timeUtc} index={selected} />
+              {/* Luz da hora escolhida: ☀ da primeira à última luz; de noite, 🌙 quando volta a luz. */}
+              {spot && <SunlightPill iso={hour?.timeUtc} latitude={spot.latitude} longitude={spot.longitude} />}
             </div>
           </div>
           {hour && (
