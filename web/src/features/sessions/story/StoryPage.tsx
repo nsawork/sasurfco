@@ -282,7 +282,7 @@ function AdjustFrame({ assets, crop, format, onChange }: { assets: StoryAssets; 
     const p = coverPlacement(photo.naturalWidth, photo.naturalHeight, rect, crop)
     ctx.clearRect(0, 0, rect.w, rect.h)
     ctx.drawImage(photo, p.x, p.y, p.w, p.h)
-  }, [photo, crop])
+  }, [photo, crop, format]) // format: trocar Story/Feed cria um quadro novo, que precisa ser desenhado
 
   function down(e: ReactPointerEvent<HTMLCanvasElement>) {
     e.currentTarget.setPointerCapture(e.pointerId)
