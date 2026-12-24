@@ -13,7 +13,7 @@ export function AuthShell({ title, subtitle, children, footer }: {
   footer?: ReactNode
 }) {
   return (
-    <PhotoShell>
+    <PhotoShell mapButton>
       {/* No celular, bússola e título mais compactos para o login caber na tela sem rolar */}
       <header className="relative mb-1 grid h-[180px] place-items-center text-center sm:-mt-16 sm:mb-16 sm:h-[210px] lg:my-0 [&>svg]:scale-[0.8] sm:[&>svg]:scale-100">
         <AuthCompass />
