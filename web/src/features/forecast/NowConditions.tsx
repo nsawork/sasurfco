@@ -19,6 +19,8 @@ interface Props {
   alwaysStacked?: boolean
   /** No lugar do "Ondas · horário" pequeno: a hora em destaque (cartão do mapa). */
   timeSlot?: ReactNode
+  /** Pinta a hora do "Ondas · ..." ("Hoje" da página Ondas): verde quando é agora, azul nas outras horas. */
+  whenTone?: 'now' | 'later'
 }
 
 /**
@@ -26,7 +28,7 @@ interface Props {
  * vento e maré. Usado no cartão do mapa, no "Hoje" da página Ondas e no "O mar naquela hora" da sessão.
  * Larguras fixas: trocar de hora muda os números, mas nada muda de tamanho.
  */
-export function NowConditions({ hour, tide, when, compactOnPhone = false, alwaysStacked = false, timeSlot }: Props) {
+export function NowConditions({ hour, tide, when, compactOnPhone = false, alwaysStacked = false, timeSlot, whenTone }: Props) {
   const c = compactOnPhone
   // alwaysStacked: tira as classes "lg:" (as do computador), ficando com a arrumação do celular.
   const cx = (classes: string) => (alwaysStacked ? classes.split(' ').filter((k) => !k.startsWith('lg:')).join(' ') : classes)
@@ -42,7 +44,14 @@ export function NowConditions({ hour, tide, when, compactOnPhone = false, always
     // Computador: tudo numa linha (ondas, bússola, relógio, textos).
     <div className={cx(`grid items-center ${layout} lg:flex lg:flex-nowrap lg:gap-x-4 lg:border-l lg:border-white/10 lg:pl-6`)}>
       <div className={cx(`whitespace-nowrap lg:col-span-1 lg:w-36 lg:shrink-0 ${c ? '' : 'col-span-3'}`)}>
-        {timeSlot ?? <p className={cx(`${label} font-bold tracking-widest text-white uppercase lg:text-[11px]`)}>Ondas · {when}</p>}
+        {timeSlot ?? (
+          <p className={cx(`${label} font-bold tracking-widest text-white uppercase lg:text-[11px]`)}>
+            Ondas ·{' '}
+            <span className={whenTone === 'now' ? 'text-emerald-300' : whenTone === 'later' ? 'text-sky-300 [text-shadow:0_0_10px_rgb(56_189_248/0.6)]' : ''}>
+              {when}
+            </span>
+          </p>
+        )}
         <p className={cx(`font-display leading-none font-semibold tracking-tight lg:text-5xl ${c ? 'text-[2.4rem]' : 'text-5xl'}`)}>
           {hour ? formatNumber(hour.waveHeightM) : '…'}
           <span className="ml-1 text-lg font-medium text-white/55">m</span>

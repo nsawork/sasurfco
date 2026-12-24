@@ -47,7 +47,12 @@ export function TodayCard({ todayHours, next24, todayTides, allTides, selected, 
         </div>
 
         <div className="min-w-0">
-          <NowConditions hour={hour} tide={hour ? tideAt(allTides, hour.timeUtc) : null} when={whenLabel(hour?.timeUtc, index)} />
+          <NowConditions
+            hour={hour}
+            tide={hour ? tideAt(allTides, hour.timeUtc) : null}
+            when={whenLabel(hour?.timeUtc, index)}
+            whenTone={index === 0 ? 'now' : 'later'}
+          />
           {/* Clima da hora escolhida (muda ao arrastar o gráfico) */}
           <WeatherLine hour={hour} />
         </div>
