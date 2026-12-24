@@ -191,6 +191,20 @@ export function StoryPage() {
             <p className="mt-1 text-center text-xs text-white/55">
               No iPhone: escolha {format === 'story' ? 'Instagram → Stories' : 'Instagram → Feed'}, ou Salvar Imagem.
             </p>
+            {/* Lembrete para marcar o perfil do Sá Surf na postagem (o Instagram não deixa marcar por fora). */}
+            <div className="mt-4 text-center leading-snug">
+              <img
+                src="/logo-sasurf-waves-256.png"
+                alt=""
+                width={34}
+                height={34}
+                className="mx-auto size-[34px] rounded-full border-[1.5px] border-white bg-white shadow-md shadow-black/30"
+              />
+              <p className="mt-1.5 font-display text-base font-bold">Valeu a queda! 🤙</p>
+              <p className="text-[13px] text-white/70">
+                Marca a gente: <span className="font-extrabold text-sky-300">@sa.surf</span>
+              </p>
+            </div>
           </section>
         )}
 
