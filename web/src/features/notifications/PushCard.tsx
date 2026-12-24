@@ -66,12 +66,13 @@ export function PushCard() {
       {state.kind === 'install' && (
         <div className="mt-1.5 text-white/80">
           <p>No iPhone, as notificações só funcionam com o Sá Surf Waves na tela de início:</p>
-          <ol className="mt-1.5 space-y-1">
-            <li className="flex items-center gap-1.5">
-              1. Toque em <Share className="inline size-4 text-sky-300" /> <b>Compartilhar</b> (embaixo, no Safari)
+          {/* Texto corrido com o ícone no meio da linha (sem flex: no celular o flex quebrava o texto em colunas). */}
+          <ol className="mt-1.5 space-y-1 [&_svg]:mx-0.5 [&_svg]:inline [&_svg]:size-4 [&_svg]:-translate-y-px [&_svg]:align-middle [&_svg]:text-sky-300">
+            <li>
+              1. Toque em <Share /> <b>Compartilhar</b> (na barra do Safari, embaixo)
             </li>
-            <li className="flex items-center gap-1.5">
-              2. <SquarePlus className="inline size-4 text-sky-300" /> <b>Adicionar à Tela de Início</b>
+            <li>
+              2. Toque em <SquarePlus /> <b>Adicionar à Tela de Início</b>
             </li>
             <li>3. Abra o Sá Surf Waves pelo ícone e volte aqui para ativar.</li>
           </ol>
