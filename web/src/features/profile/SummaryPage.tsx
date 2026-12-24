@@ -173,7 +173,11 @@ function SummaryContent({ summary, period, isOwner, username }: { summary: SurfS
       <SummaryPeriod username={username} period={period} achievements={summary.achievements ?? []} />
 
       <Section title="Dias que você surfou">
-        <Heatmap days={summary.days} year={period.kind === 'all' ? null : period.year} />
+        {period.kind === 'month' ? (
+          <MonthCalendar days={summary.days} year={period.year} month={period.month} />
+        ) : (
+          <Heatmap days={summary.days} year={period.kind === 'all' ? null : period.year} />
+        )}
       </Section>
 
       <div className="mt-7 grid gap-8 border-t border-white/20 pt-5 lg:grid-cols-[1.2fr_1fr_1fr] lg:gap-9">
@@ -285,6 +289,52 @@ function Heatmap({ days, year }: { days: SurfSummary['days']; year: number | nul
             </span>
           ))}
         </div>
+      </div>
+    </div>
+  )
+}
+
+/** No "Mês": o calendário daquele mês (domingo a sábado), com o número de cada dia; dia surfado fica aceso. */
+function MonthCalendar({ days, year, month }: { days: SurfSummary['days']; year: number; month: number }) {
+  const count = new Map(days.map((d) => [d.date, d.sessions]))
+  const total = new Date(Date.UTC(year, month, 0)).getUTCDate()
+  const blanks = new Date(Date.UTC(year, month - 1, 1)).getUTCDay() // 0 = domingo
+  const today = todayInBrazil()
+  const pad = (n: number) => String(n).padStart(2, '0')
+
+  return (
+    <div className="max-w-sm">
+      <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-bold text-white/50">
+        {['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map((d, i) => (
+          <span key={i}>{d}</span>
+        ))}
+      </div>
+      <div className="mt-1 grid grid-cols-7 gap-1">
+        {Array.from({ length: blanks }, (_, i) => (
+          <span key={`v${i}`} />
+        ))}
+        {Array.from({ length: total }, (_, i) => {
+          const date = `${year}-${pad(month)}-${pad(i + 1)}`
+          const n = count.get(date) ?? 0
+          const future = date > today
+          return (
+            <span
+              key={date}
+              title={n ? `${formatDate(date)}: ${n} ${n === 1 ? 'sessão' : 'sessões'}` : undefined}
+              className={`grid aspect-square place-items-center rounded-md text-[11px] font-bold tabular-nums [text-shadow:none] ${
+                n >= 2
+                  ? 'bg-white text-abyss shadow-[0_0_8px_rgb(255_255_255/0.6)]'
+                  : n === 1
+                    ? 'bg-white/60 text-abyss'
+                    : future
+                      ? 'bg-white/[0.04] text-white/25'
+                      : 'bg-white/[0.13] text-white/60'
+              }`}
+            >
+              {i + 1}
+            </span>
+          )
+        })}
       </div>
     </div>
   )
