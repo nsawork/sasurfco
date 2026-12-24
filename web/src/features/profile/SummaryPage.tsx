@@ -1,4 +1,4 @@
-import { ArrowLeft, ChevronLeft, ChevronRight, Plus, Sparkles, Timer, Trophy, Waves, Zap, type LucideIcon } from 'lucide-react'
+import { ArrowLeft, Camera, ChevronLeft, ChevronRight, Plus, Sparkles, Timer, Trophy, Waves, Zap, type LucideIcon } from 'lucide-react'
 import { AchievementsSection } from '../achievements/AchievementsSection'
 import { periodLabel, type Period } from './period'
 import { SummaryPeriod } from './SummaryPeriod'
@@ -102,6 +102,15 @@ function SummaryView({ username, isOwner }: { username: string; isOwner: boolean
                   <ChevronRight className="size-4" />
                 </PeriodButton>
               </>
+            )}
+            {/* Imagem do resumo deste período para o story ou o feed (só no meu resumo). */}
+            {isOwner && summary && summary.sessions > 0 && (
+              <Link
+                to={`/perfil/resumo/postar?periodo=${period.kind === 'month' ? `mes-${period.year}-${period.month}` : period.kind === 'year' ? `ano-${period.year}` : 'tudo'}`}
+                className="mr-1 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/15"
+              >
+                <Camera className="size-4" /> Story / Feed
+              </Link>
             )}
             <Toggle active={period.kind === 'month'} onClick={() => setPeriod({ kind: 'month', year: currentYear, month: currentMonth })}>Mês</Toggle>
             <Toggle active={period.kind === 'year'} onClick={() => setPeriod({ kind: 'year', year: currentYear })}>Ano</Toggle>

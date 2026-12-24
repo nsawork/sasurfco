@@ -26,6 +26,7 @@ const MyProfilePage = lazyPage(() => import('./features/profile/ProfilePages'), 
 const PublicProfilePage = lazyPage(() => import('./features/profile/ProfilePages'), 'PublicProfilePage')
 const MySummaryPage = lazyPage(() => import('./features/profile/SummaryPage'), 'MySummaryPage')
 const PublicSummaryPage = lazyPage(() => import('./features/profile/SummaryPage'), 'PublicSummaryPage')
+const SummaryStoryPage = lazyPage(() => import('./features/profile/SummaryStoryPage'), 'SummaryStoryPage')
 const NotificationsPage = lazyPage(() => import('./features/notifications/NotificationsPage'), 'NotificationsPage')
 const NewSessionPage = lazyPage(() => import('./features/sessions/NewSessionPage'), 'NewSessionPage')
 const SessionDetailPage = lazyPage(() => import('./features/sessions/SessionDetailPage'), 'SessionDetailPage')
@@ -82,6 +83,7 @@ export default function App() {
           <Route path="perfil/editar" element={<RequireAuth><EditProfilePage /></RequireAuth>} />
           <Route path="notificacoes" element={<RequireAuth><NotificationsPage /></RequireAuth>} />
           <Route path="perfil/resumo" element={<RequireAuth><MySummaryPage /></RequireAuth>} />
+          <Route path="perfil/resumo/postar" element={<RequireAuth><SummaryStoryPage /></RequireAuth>} />
           <Route path="u/:username" element={<PublicProfilePage />} />
           <Route path="u/:username/resumo" element={<PublicSummaryPage />} />
         </Routes>

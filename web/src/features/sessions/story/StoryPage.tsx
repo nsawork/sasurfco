@@ -289,7 +289,7 @@ export function StoryPage() {
  * Depois de enviar: a miniatura da imagem que foi enviada (inclinada, com um ✓ verde), o lembrete de marcar o
  * @sa.surf e os caminhos para fazer outra ou sair.
  */
-function DoneScreen({ file, format, onAnother, onLeave }: {
+export function DoneScreen({ file, format, onAnother, onLeave }: {
   file: File | null
   format: StoryFormat
   onAnother(): void
@@ -353,7 +353,7 @@ function LayoutPreview({ layout, data, assets, crop, format, selected }: {
 
 /** Quadro em pé com a foto: arrastar move, pinça (dois dedos), roda do mouse ou a barra dão zoom. */
 /** Story (9:16) ou Feed (4:5). */
-function FormatSwitch({ format, onChange }: { format: StoryFormat; onChange(f: StoryFormat): void }) {
+export function FormatSwitch({ format, onChange }: { format: StoryFormat; onChange(f: StoryFormat): void }) {
   const option = (value: StoryFormat, label: string) => (
     <button
       type="button"

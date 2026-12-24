@@ -452,6 +452,47 @@ export const ACHIEVEMENT_LAYOUT: StoryLayout = {
   },
 }
 
+// ---------- resumo (mês, ano ou tudo) ----------
+
+/** O que a imagem do resumo escreve. */
+export interface SummaryStory {
+  /** "MEU MÊS NO MAR", "MEU ANO NO MAR", "MINHA HISTÓRIA NO MAR" */
+  label: string
+  /** "DEZEMBRO", "2026", "DESDE 2024" */
+  title: string
+  /** "2026 · NICOLAS SÁ PERIS" */
+  subtitle: string
+  stats: [string, string][]
+}
+
+/** Resumo (C1): números grandes sobre a foto da maior onda do período; logo só no canto de baixo, à direita. */
+export function drawSummary(ctx: CanvasRenderingContext2D, s: SummaryStory, a: StoryAssets, crop: Crop, H: number) {
+  photo(ctx, a.photo, full(H), crop)
+  shade(ctx, [[0, 'rgba(2,11,20,0.4)'], [0.58, 'rgba(2,11,20,0.92)'], [1, 'rgba(2,11,20,0.95)']], full(H))
+  const compact = H < STORY_H
+  const left = 22 * u
+  const width = STORY_W - 44 * u
+  const top = (compact ? 34 : 70) * u
+
+  text(ctx, s.label, left, top, `800 ${11 * u}px ${MANROPE}`, { color: SKY, spacing: 2.2 * u })
+  const titleSize = fit(ctx, s.title, BEBAS, 400, (compact ? 76 : 88) * u, width)
+  text(ctx, s.title, left, top + 10 * u + titleSize * 0.85, `400 ${titleSize}px ${BEBAS}`)
+  text(ctx, s.subtitle, left, top + 10 * u + titleSize * 0.85 + 30 * u, `400 ${fit(ctx, s.subtitle, BEBAS, 400, 30 * u, width)}px ${BEBAS}`, { alpha: 0.8 })
+
+  // 4 números em 2 colunas, embaixo; o último (maior onda) em azul.
+  const colW = width / 2
+  const rowH = 68 * u
+  const baseY = H - (compact ? 40 : 66) * u - rowH
+  s.stats.forEach(([value, label], i) => {
+    const x = left + (i % 2) * colW
+    const y = baseY + Math.floor(i / 2) * rowH
+    text(ctx, value, x, y, `400 ${44 * u}px ${BEBAS}`, { color: i === 3 ? SKY : '#fff' })
+    text(ctx, label, x, y + 16 * u, `800 ${10 * u}px ${MANROPE}`, { spacing: 1.8 * u, alpha: 0.72 })
+  })
+
+  logo(ctx, a.logo, STORY_W - 52 * u, H - 52 * u, 32 * u)
+}
+
 /** Na ordem em que aparecem para escolher. */
 export const STORY_LAYOUTS: StoryLayout[] = [scoreboard, report, thanks, seaCard, magazine, polaroid, minimal]
 

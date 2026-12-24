@@ -17,3 +17,11 @@ export function periodRange(p: Period): { from: Date; to: Date } | null {
   const to = new Date(Date.UTC(p.kind === 'month' ? p.year : p.year + 1, p.kind === 'month' ? p.month : 0, 1, 3))
   return { from, to }
 }
+
+/** "?periodo=mes-2026-12", "ano-2026" ou "tudo" → período. */
+export function parsePeriod(value: string | null): Period {
+  const [kind, year, month] = (value ?? 'tudo').split('-')
+  if (kind === 'mes' && year && month) return { kind: 'month', year: Number(year), month: Number(month) }
+  if (kind === 'ano' && year) return { kind: 'year', year: Number(year) }
+  return { kind: 'all' }
+}
