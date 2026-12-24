@@ -128,7 +128,7 @@ export function StoryPage() {
             <span key={n} className={`h-1 flex-1 rounded-full ${n <= step ? 'bg-sky-400 shadow-[0_0_8px_#38bdf8]' : 'bg-white/15'}`} />
           ))}
         </div>
-        <p className="mt-3 text-[11px] font-extrabold tracking-[0.14em] text-white/55 uppercase">Criar story · Passo {step} de 3</p>
+        <p className="mt-3 text-[11px] font-extrabold tracking-[0.14em] text-white/55 uppercase">Story / Feed · Passo {step} de 3</p>
         <h1 className="mt-1 text-2xl font-bold tracking-tight">{STEP_TITLE[step]}</h1>
 
         {error && <p className="mt-10 text-center text-sm text-white/75">{error}</p>}
@@ -136,7 +136,7 @@ export function StoryPage() {
 
         {!error && session && step === 1 && (
           <section className="mt-4">
-            <p className="text-sm text-white/55">Toque na foto que vai no story.</p>
+            <p className="text-sm text-white/55">Toque na foto que vai na imagem.</p>
             <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
               {session.photoUrls.map((url) => (
                 <button
