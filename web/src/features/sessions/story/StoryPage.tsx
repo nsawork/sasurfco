@@ -1,12 +1,13 @@
 import '@fontsource/bebas-neue/400.css'
 import { Check, ChevronLeft, Download, Share } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
-import { useLocation, useNavigate, useParams } from 'react-router'
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { Button } from '../../../components/ui'
+import { badgeStyle, badgeText, type Achievement } from '../../achievements/achievements'
 import { useAuth } from '../../auth/authContext'
 import { cloudinaryResized, type Session } from '../sessionApi'
 import { clampCrop, coverPlacement, START_CROP, type Crop } from './crop'
-import { FORMAT_HEIGHT, loadStoryFonts, STORY_LAYOUTS, STORY_W, type StoryAssets, type StoryFormat } from './layouts'
+import { ACHIEVEMENT_LAYOUT, FORMAT_HEIGHT, loadStoryFonts, STORY_LAYOUTS, STORY_W, type StoryAssets, type StoryFormat, type StoryLayout } from './layouts'
 import { storyData, type StoryData } from './storyData'
 
 /** Os 3 passos, na ordem (1 = foto, 2 = ajuste, 3 = layout). */
@@ -25,25 +26,29 @@ function loadImage(src: string) {
   })
 }
 
-function render(canvas: HTMLCanvasElement, layoutIndex: number, data: StoryData, assets: StoryAssets, crop: Crop, format: StoryFormat) {
+function render(canvas: HTMLCanvasElement, layout: StoryLayout, data: StoryData, assets: StoryAssets, crop: Crop, format: StoryFormat) {
   const ctx = canvas.getContext('2d')
   if (!ctx) return
   const H = FORMAT_HEIGHT[format]
   ctx.setTransform(canvas.width / STORY_W, 0, 0, canvas.height / H, 0, 0)
   ctx.clearRect(0, 0, STORY_W, H)
-  STORY_LAYOUTS[layoutIndex].draw(ctx, data, assets, crop, H)
+  layout.draw(ctx, data, assets, crop, H)
 }
 
 /**
  * /sessoes/:id/story — imagem da sessão para o story do Instagram, em 3 passos: escolher uma das fotos da sessão,
  * arrastar (e dar zoom) para ajustar no quadro em pé, e escolher um dos layouts. A imagem é montada no próprio
  * celular e sai pelo menu de compartilhar (Instagram, salvar na galeria...). Só para as sessões da própria pessoa.
+ * Com ?conquista=id: a imagem daquela conquista (o selo novo e a coleção); sem foto na sessão, vai direto ao passo 3.
  */
 export function StoryPage() {
   const { id = '' } = useParams()
   const { authRequest } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
+  const conquistaId = useSearchParams()[0].get('conquista')
+  const [achievements, setAchievements] = useState<Achievement[] | null>(null)
+  const layouts = useMemo(() => (conquistaId ? [ACHIEVEMENT_LAYOUT] : STORY_LAYOUTS), [conquistaId])
   const [session, setSession] = useState<Session | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [step, setStep] = useState<Step>(1)
@@ -59,7 +64,7 @@ export function StoryPage() {
   const [done, setDone] = useState(false)
   /** Muda a cada cancelamento do menu de compartilhar: redesenha a tela para a sobra cinza do iPhone sumir. */
   const [repaint, setRepaint] = useState(0)
-  const assets = loaded && loaded.url === photoUrl ? loaded.assets : null
+  const assets = loaded && loaded.url === (photoUrl ?? '') ? loaded.assets : null
   const fileKey = `${photoUrl}|${format}|${layout}|${crop.zoom}|${crop.dx}|${crop.dy}`
   const file = ready && ready.key === fileKey ? ready.file : null
 
@@ -69,26 +74,46 @@ export function StoryPage() {
         if (!s.isMine) return setError('Só dá para criar story das suas sessões.')
         setSession(s)
         setPhotoUrl(s.photoUrls[0] ?? null) // a primeira já vem marcada; com uma foto só, é só tocar em "Próximo"
+        if (conquistaId && s.photoUrls.length === 0) setStep(3) // conquista de sessão sem foto: fundo neon, sem ajuste
 
       },
       () => setError('Não foi possível abrir a sessão.'),
     )
-  }, [id, authRequest])
+  }, [id, authRequest, conquistaId])
+
+  useEffect(() => {
+    if (!conquistaId) return
+    authRequest<Achievement[]>('/api/me/achievements').then(setAchievements, () => setError('Não foi possível carregar a conquista.'))
+  }, [authRequest, conquistaId])
 
   // Foto em boa resolução (1600 px) + logo + fontes: só depois disso dá para desenhar.
+  // Sem foto (só na conquista): carrega a logo e as fontes, e o fundo vira o neon.
   useEffect(() => {
-    if (!photoUrl) return
+    if (!session || (!photoUrl && !conquistaId)) return
     let alive = true
-    Promise.all([loadImage(cloudinaryResized(photoUrl, 1600)), loadImage('/logo-sasurf-waves-256.png'), loadStoryFonts()]).then(
-      ([photo, logo]) => alive && setLoaded({ url: photoUrl, assets: { photo, logo } }),
+    Promise.all([photoUrl ? loadImage(cloudinaryResized(photoUrl, 1600)) : null, loadImage('/logo-sasurf-waves-256.png'), loadStoryFonts()]).then(
+      ([photo, logo]) => alive && setLoaded({ url: photoUrl ?? '', assets: { photo, logo } }),
       () => alive && setError('Não foi possível carregar a foto.'),
     )
     return () => {
       alive = false
     }
-  }, [photoUrl])
+  }, [photoUrl, session, conquistaId])
 
-  const data = useMemo(() => (session ? storyData(session) : null), [session])
+  const data = useMemo(() => {
+    if (!session) return null
+    const base = storyData(session)
+    if (!conquistaId) return base
+    const target = achievements?.find((a) => a.id === conquistaId && a.unlocked)
+    if (!achievements || !target) return null
+    const asBadge = (a: Achievement) => ({ style: badgeStyle(a.group), text: badgeText(a) })
+    const unlocked = achievements.filter((a) => a.unlocked).sort((x, y) => (x.unlockedAtUtc ?? '').localeCompare(y.unlockedAtUtc ?? ''))
+    return {
+      ...base,
+      achievement: { title: target.title, badge: asBadge(target), collection: unlocked.map(asBadge), unlocked: unlocked.length, total: achievements.length },
+    }
+  }, [session, conquistaId, achievements])
+  const missingAchievement = conquistaId && achievements && !achievements.some((a) => a.id === conquistaId && a.unlocked)
 
   // A imagem final fica pronta antes do toque em "Compartilhar": no iPhone o menu só abre logo depois do toque.
   useEffect(() => {
@@ -96,10 +121,10 @@ export function StoryPage() {
     const canvas = document.createElement('canvas')
     canvas.width = STORY_W
     canvas.height = FORMAT_HEIGHT[format]
-    render(canvas, layout, data, assets, crop, format)
-    const name = `sa-surf-waves-${session.spot.slug}-${format}.png`
+    render(canvas, layouts[layout] ?? layouts[0], data, assets, crop, format)
+    const name = `sa-surf-waves-${conquistaId ?? session.spot.slug}-${format}.png`
     canvas.toBlob((blob) => blob && setReady({ key: fileKey, file: new File([blob], name, { type: 'image/png' }) }), 'image/png')
-  }, [step, assets, data, session, layout, crop, format, fileKey])
+  }, [step, assets, data, session, layout, layouts, crop, format, fileKey, conquistaId])
 
   async function share() {
     if (!file) return
@@ -149,10 +174,13 @@ export function StoryPage() {
             <span key={n} className={`h-1 flex-1 rounded-full ${n <= step ? 'bg-sky-400 shadow-[0_0_8px_#38bdf8]' : 'bg-white/15'}`} />
           ))}
         </div>
-        <p className="mt-3 text-[11px] font-extrabold tracking-[0.14em] text-white/55 uppercase">Story / Feed · Passo {step} de 3</p>
-        <h1 className="mt-1 text-2xl font-bold tracking-tight">{STEP_TITLE[step]}</h1>
+        <p className="mt-3 text-[11px] font-extrabold tracking-[0.14em] text-white/55 uppercase">
+          {conquistaId ? 'Conquista' : 'Story / Feed'} · Passo {step} de 3
+        </p>
+        <h1 className="mt-1 text-2xl font-bold tracking-tight">{conquistaId && step === 3 ? 'Sua conquista' : STEP_TITLE[step]}</h1>
 
         {error && <p className="mt-10 text-center text-sm text-white/75">{error}</p>}
+        {!error && missingAchievement && <p className="mt-10 text-center text-sm text-white/75">Essa conquista ainda não é sua.</p>}
         {!error && !session && <div className="h-80" aria-busy="true" />}
 
         {!error && session && step === 1 && (
@@ -197,12 +225,12 @@ export function StoryPage() {
         {!error && session && step === 3 && assets && data && (
           <section className="mt-1">
             <FormatSwitch format={format} onChange={setFormat} />
-            <p className="mt-3 text-sm text-white/55">Deslize para ver os {STORY_LAYOUTS.length} e toque no que mais gostar.</p>
+            {layouts.length > 1 && <p className="mt-3 text-sm text-white/55">Deslize para ver os {layouts.length} e toque no que mais gostar.</p>}
             {/* py-2: espaço para o contorno azul do escolhido não ser cortado pela rolagem. */}
             <div className="no-scrollbar -mx-4 mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 py-2">
-              {STORY_LAYOUTS.map((l, i) => (
-                <button key={l.id} type="button" onClick={() => setLayout(i)} className="shrink-0 snap-center text-center" aria-pressed={layout === i}>
-                  <LayoutPreview index={i} data={data} assets={assets} crop={crop} format={format} selected={layout === i} />
+              {layouts.map((l, i) => (
+                <button key={l.id} type="button" onClick={() => setLayout(i)} className={`shrink-0 snap-center text-center ${layouts.length === 1 ? 'mx-auto' : ''}`} aria-pressed={layout === i}>
+                  <LayoutPreview layout={l} data={data} assets={assets} crop={crop} format={format} selected={layout === i} />
                   <span className={`mt-2 inline-flex items-center gap-1 text-sm font-bold ${layout === i ? 'text-sky-300' : 'text-white/70'}`}>
                     {layout === i && <Check className="size-4" />} {l.name}
                   </span>
@@ -234,10 +262,10 @@ export function StoryPage() {
           <div className="mt-6 flex gap-3">
             <button
               type="button"
-              onClick={() => (step === 1 ? leave() : setStep((step - 1) as Step))}
+              onClick={() => (step === 1 || (step === 3 && session.photoUrls.length === 0) ? leave() : setStep((step - 1) as Step))}
               className="flex flex-1 items-center justify-center gap-1 rounded-full bg-white/10 py-3 text-sm font-bold hover:bg-white/15"
             >
-              <ChevronLeft className="size-4" /> {step === 1 ? 'Cancelar' : 'Voltar'}
+              <ChevronLeft className="size-4" /> {step === 1 || session.photoUrls.length === 0 ? 'Cancelar' : 'Voltar'}
             </button>
             {step < 3 ? (
               <Button type="button" className="flex-[2]" disabled={!photoUrl || (step === 2 && !assets)} onClick={() => setStep((step + 1) as Step)}>
@@ -300,8 +328,8 @@ function DoneScreen({ file, format, onAnother, onLeave }: {
 }
 
 /** Prévia de um layout (desenhada em tamanho menor, mas com a mesma conta da imagem final). */
-function LayoutPreview({ index, data, assets, crop, format, selected }: {
-  index: number
+function LayoutPreview({ layout, data, assets, crop, format, selected }: {
+  layout: StoryLayout
   data: StoryData
   assets: StoryAssets
   crop: Crop
@@ -310,8 +338,8 @@ function LayoutPreview({ index, data, assets, crop, format, selected }: {
 }) {
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
-    if (ref.current) render(ref.current, index, data, assets, crop, format)
-  }, [index, data, assets, crop, format])
+    if (ref.current) render(ref.current, layout, data, assets, crop, format)
+  }, [layout, data, assets, crop, format])
   return (
     <canvas
       key={format}
@@ -348,7 +376,7 @@ function AdjustFrame({ assets, crop, format, onChange }: { assets: StoryAssets; 
   const ref = useRef<HTMLCanvasElement>(null)
   const pointers = useRef(new Map<number, { x: number; y: number }>())
   const pinch = useRef<{ distance: number; zoom: number } | null>(null)
-  const { photo } = assets
+  const photo = assets.photo! // o ajuste só aparece quando a sessão tem foto
   const [frameW, frameH] = format === 'story' ? [9, 16] : [4, 5]
   const set = (c: Crop) => onChange(clampCrop(photo.naturalWidth, photo.naturalHeight, frameW, frameH, c))
 

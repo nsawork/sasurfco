@@ -1,3 +1,4 @@
+import type { Achievement } from '../achievements/achievements'
 import type { WindKind } from '../forecast/forecastApi'
 
 /** Espelha o SurfSummaryDto da API: resumo do surfista em um ano (ou desde sempre, year = null). */
@@ -21,6 +22,8 @@ export interface SurfSummary {
     bestScore: SummaryRecord | null
   }
   months: { year: number; month: number; sessions: number }[]
+  /** Conquistas (de sempre, não só do ano escolhido). */
+  achievements?: Achievement[]
   /** Só vem para o próprio surfista. */
   nextGoodDay: { spotSlug: string; spotName: string; timeUtc: string; waveHeightM: number; windKind: WindKind | null } | null
 }

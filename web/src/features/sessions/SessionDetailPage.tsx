@@ -1,9 +1,10 @@
 import { Camera, ChevronLeft, Flag, Trash2 } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { Button, FormAlert } from '../../components/ui'
 import { ApiError } from '../../lib/api'
 import { useAuth } from '../auth/authContext'
+import { NewAchievements } from '../achievements/NewAchievements'
 import { formatNumber } from '../forecast/forecastFormat'
 import { ConfirmSheet } from '../../components/ConfirmSheet'
 import { SessionCard } from './SessionCard'
@@ -24,6 +25,7 @@ export function SessionDetailPage() {
   const { id = '' } = useParams()
   const { state: auth, authRequest } = useAuth()
   const navigate = useNavigate()
+  const justPublished = (useLocation().state as { justPublished?: boolean } | null)?.justPublished === true
   const [load, setLoad] = useState<Load>({ status: 'loading' })
   const [confirming, setConfirming] = useState(false)
   const [deleting, setDeleting] = useState(false)
@@ -63,6 +65,8 @@ export function SessionDetailPage() {
 
   return (
     <Shell>
+      {/* Acabou de publicar: avisa as conquistas que esta sessão deu, com o botão de postar. */}
+      {session.isMine && justPublished && <NewAchievements sessionId={session.id} />}
       <SessionCard session={session} onChange={setSession} rotateComments={false} showSea={false} inDetail />
 
       {/* Comentários logo abaixo das fotos */}

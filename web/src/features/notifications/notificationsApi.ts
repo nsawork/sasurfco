@@ -13,6 +13,7 @@ export type NotificationType =
   | 'friendRequest'
   | 'friendAccepted'
   | 'seaAlert'
+  | 'achievement'
 
 export type SeaAlertKind = 'bestOfDay' | 'overOneMeter' | 'uaradeiComing' | 'uaradeiToday'
 
@@ -39,6 +40,8 @@ export interface AppNotification {
     /** Qual alerta: o diário (melhor hora de amanhã), "Passou de 1 metrão!" ou os de Uaradei. */
     kind: SeaAlertKind
   } | null
+  /** Nova conquista (só em achievement): qual e o nome. */
+  achievement: { id: string; title: string } | null
   createdAtUtc: string
   isRead: boolean
 }

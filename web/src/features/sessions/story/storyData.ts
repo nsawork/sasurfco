@@ -29,6 +29,23 @@ export interface StoryData {
   wind: string | null
   /** Média dos juízes ("6,77"); null sem nota. */
   score: string | null
+  /** Só na imagem de uma conquista. */
+  achievement?: AchievementStory
+}
+
+/** Um selo pronto para desenhar: estilo (onda com número em cima, ou onda no círculo) e o texto. */
+export interface StoryBadge {
+  style: 'wave' | 'circle'
+  text: string
+}
+
+/** O que a imagem de conquista escreve: o selo novo, o nome, e a coleção (os selos já conquistados). */
+export interface AchievementStory {
+  title: string
+  badge: StoryBadge
+  collection: StoryBadge[]
+  unlocked: number
+  total: number
 }
 
 /** "Nicolas Sá Peris" → primeiro nome e o resto (o sobrenome vai em azul no layout). */

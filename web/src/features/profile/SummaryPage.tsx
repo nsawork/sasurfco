@@ -1,4 +1,5 @@
 import { ArrowLeft, ChevronLeft, ChevronRight, Plus, Sparkles, Timer, Trophy, Waves, Zap, type LucideIcon } from 'lucide-react'
+import { AchievementsSection } from '../achievements/AchievementsSection'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 import { ApiError } from '../../lib/api'
@@ -94,14 +95,14 @@ function SummaryView({ username, isOwner }: { username: string; isOwner: boolean
         ) : summary.sessions === 0 ? (
           <EmptySummary isOwner={isOwner} />
         ) : (
-          <SummaryContent summary={summary} period={period} />
+          <SummaryContent summary={summary} period={period} isOwner={isOwner} />
         )}
       </main>
     </div>
   )
 }
 
-function SummaryContent({ summary, period }: { summary: SurfSummary; period: Period }) {
+function SummaryContent({ summary, period, isOwner }: { summary: SurfSummary; period: Period; isOwner: boolean }) {
   const big: [string, string][] = [
     [String(summary.sessions), summary.sessions === 1 ? 'sessão' : 'sessões'],
     [`${formatNumber(summary.hours, summary.hours % 1 ? 1 : 0)} h`, 'na água'],
@@ -138,6 +139,8 @@ function SummaryContent({ summary, period }: { summary: SurfSummary; period: Per
           <Records records={summary.records} />
         </div>
       </div>
+
+      {summary.achievements && summary.achievements.length > 0 && <AchievementsSection achievements={summary.achievements} isOwner={isOwner} />}
 
       <Section title="Sessões por mês">
         <MonthsChart months={summary.months} />

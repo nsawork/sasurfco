@@ -2,6 +2,8 @@ import { ArrowLeft, BellOff, Heart, MessageCircle, Reply, Sparkles, Sun, ThumbsU
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { Avatar } from '../../components/ui'
+import { AchievementBadge } from '../achievements/AchievementBadge'
+import { groupOf } from '../achievements/achievements'
 import { useAuth } from '../auth/authContext'
 import { formatNumber, WIND_KINDS } from '../forecast/forecastFormat'
 import { cloudinaryResized } from '../sessions/sessionApi'
@@ -11,7 +13,7 @@ import { NOTIFICATIONS_CHANGED, type AppNotification, type NotificationList, typ
 
 
 /** Ícone e cor de cada tipo (o selinho no canto do avatar). */
-const KIND: Record<Exclude<NotificationType, 'seaAlert'>, { icon: LucideIcon; color: string }> = {
+const KIND: Record<Exclude<NotificationType, 'seaAlert' | 'achievement'>, { icon: LucideIcon; color: string }> = {
   sessionLiked: { icon: Heart, color: 'bg-rose-500' },
   sessionCommented: { icon: MessageCircle, color: 'bg-sky-500' },
   commentReplied: { icon: Reply, color: 'bg-indigo-500' },
@@ -158,6 +160,23 @@ function SeaAlertCard({ n }: { n: AppNotification }) {
 }
 
 function NotificationRow({ n }: { n: AppNotification }) {
+  if (n.type === 'achievement') {
+    const a = n.achievement
+    return (
+      <Row
+        to={a && n.sessionId ? `/sessoes/${n.sessionId}/story?conquista=${encodeURIComponent(a.id)}` : '/perfil/resumo'}
+        unread={!n.isRead}
+        when={n.createdAtUtc}
+        avatar={
+          <span className="grid size-10 shrink-0 place-items-center [text-shadow:none]">
+            {a && <AchievementBadge achievement={{ id: a.id, title: a.title, group: groupOf(a.id), unlocked: true }} size={40} />}
+          </span>
+        }
+      >
+        <b className="text-sky-300">Nova conquista:</b> {a?.title ?? 'conquista'} · <span className="text-white/70">toque para postar</span>
+      </Row>
+    )
+  }
   if (n.type === 'seaAlert') {
     const alert = n.seaAlert
     return (

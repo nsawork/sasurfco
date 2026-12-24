@@ -1,5 +1,5 @@
 import { coverPlacement, type Crop, type Rect } from './crop'
-import type { StoryData } from './storyData'
+import type { StoryBadge, StoryData } from './storyData'
 
 /**
  * Tamanhos do Instagram: story 9:16 (1080 × 1920) e feed 4:5 (1080 × 1350). A largura é sempre 1080; as medidas dos
@@ -19,7 +19,8 @@ const OUTFIT = '"Outfit Variable", "Manrope Variable", sans-serif'
 const MANROPE = '"Manrope Variable", system-ui, sans-serif'
 
 export interface StoryAssets {
-  photo: HTMLImageElement
+  /** null = sessão sem foto (só a imagem de conquista aceita: o fundo vira o escuro com brilho neon). */
+  photo: HTMLImageElement | null
   logo: HTMLImageElement
 }
 
@@ -34,7 +35,16 @@ const full = (H: number): Rect => ({ x: 0, y: 0, w: STORY_W, h: H })
 
 // ---------- ajudantes de desenho ----------
 
-function photo(ctx: CanvasRenderingContext2D, img: HTMLImageElement, rect: Rect, crop: Crop) {
+function photo(ctx: CanvasRenderingContext2D, img: HTMLImageElement | null, rect: Rect, crop: Crop) {
+  if (!img) {
+    // Sem foto: escuro com um brilho azul no meio, como letreiro neon.
+    const g = ctx.createRadialGradient(rect.x + rect.w / 2, rect.y + rect.h * 0.4, 0, rect.x + rect.w / 2, rect.y + rect.h * 0.4, rect.h * 0.6)
+    g.addColorStop(0, '#0b3b5e')
+    g.addColorStop(1, '#020b14')
+    ctx.fillStyle = g
+    ctx.fillRect(rect.x, rect.y, rect.w, rect.h)
+    return
+  }
   const p = coverPlacement(img.naturalWidth, img.naturalHeight, rect, crop)
   ctx.save()
   ctx.beginPath()
@@ -334,6 +344,111 @@ const thanks: StoryLayout = {
     text(ctx, 'Valeu a queda!', cx, wy + 56 * u, `800 ${22 * u}px ${OUTFIT}`, { align: 'center' })
     text(ctx, 'SÁ SURF WAVES', cx, wy + 78 * u, `800 ${10 * u}px ${MANROPE}`, { align: 'center', spacing: 2.5 * u, alpha: 0.85 })
     ctx.restore()
+  },
+}
+
+// ---------- conquista ----------
+
+/** A onda do selo (a mesma do AchievementBadge), no sistema de coordenadas de 66 × 56. */
+const WAVE = 'M3 46 C 15 45, 24 37, 32 27 C 39 18, 47 13, 55 15 C 59 16, 61 19, 59 21 C 52 19, 45 24, 45 32 C 45 40, 53 45, 62 43 C 54 51, 39 52, 31 45 C 22 51, 11 51, 3 46 Z'
+
+/** Desenha com o brilho neon azul (duas passadas de sombra: uma larga e uma perto). */
+function neon(ctx: CanvasRenderingContext2D, scale: number, draw: () => void) {
+  for (const blur of [14, 5]) {
+    ctx.save()
+    ctx.shadowColor = '#0ea5e9'
+    ctx.shadowBlur = blur * scale
+    draw()
+    ctx.restore()
+  }
+  draw()
+}
+
+/** Selo de conquista em (x, y) com largura `size`: igual ao do app (onda com número em cima, ou onda no círculo). */
+function badge(ctx: CanvasRenderingContext2D, b: StoryBadge, x: number, y: number, size: number) {
+  const wave = new Path2D(WAVE)
+  ctx.save()
+  if (b.style === 'wave') {
+    const s = size / 66
+    ctx.translate(x, y + 14 * s)
+    ctx.scale(s, s)
+    neon(ctx, s, () => {
+      ctx.fillStyle = '#7dd3fc'
+      ctx.fill(wave)
+    })
+    ctx.font = `400 22px ${BEBAS}`
+    ctx.textAlign = 'center'
+    neon(ctx, s, () => {
+      ctx.fillStyle = '#fff'
+      ctx.fillText(b.text, 33, 4)
+    })
+  } else {
+    const s = size / 64
+    ctx.translate(x, y)
+    ctx.scale(s, s)
+    neon(ctx, s, () => {
+      ctx.beginPath()
+      ctx.arc(32, 32, 29, 0, Math.PI * 2)
+      ctx.fillStyle = NAVY
+      ctx.fill()
+      ctx.lineWidth = 1.8
+      ctx.strokeStyle = SKY
+      ctx.stroke()
+    })
+    ctx.save()
+    ctx.translate(13, 9)
+    ctx.scale(0.58, 0.58)
+    neon(ctx, s * 0.58, () => {
+      ctx.fillStyle = '#7dd3fc'
+      ctx.fill(wave)
+    })
+    ctx.restore()
+    ctx.font = `400 ${b.text.length > 3 ? 11 : 14}px ${BEBAS}`
+    ctx.textAlign = 'center'
+    neon(ctx, s, () => {
+      ctx.fillStyle = '#fff'
+      ctx.fillText(b.text, 32, 52)
+    })
+  }
+  ctx.restore()
+}
+
+/** Conquista (opção 4): o selo novo em destaque e, embaixo, a coleção dos selos já conquistados. */
+export const ACHIEVEMENT_LAYOUT: StoryLayout = {
+  id: 'conquista',
+  name: 'Conquista',
+  draw(ctx, d, a, crop, H) {
+    const info = d.achievement
+    photo(ctx, a.photo, full(H), crop)
+    shade(ctx, [[0, 'rgba(2,11,20,0.35)'], [0.6, 'rgba(2,11,20,0.92)'], [1, 'rgba(2,11,20,0.95)']], full(H))
+    if (!info) return
+    const compact = H < STORY_H
+    const cx = STORY_W / 2
+    const top = (compact ? 36 : 104) * u
+
+    text(ctx, 'NOVA CONQUISTA', cx, top, `800 ${11 * u}px ${MANROPE}`, { align: 'center', color: '#7dd3fc', spacing: 3 * u })
+    const size = (compact ? 120 : 150) * u
+    badge(ctx, info.badge, cx - size / 2, top + 14 * u, size)
+    const title = `${info.title}!`
+    const titleY = top + 14 * u + size * (info.badge.style === 'wave' ? 0.95 : 1.05) + 34 * u
+    text(ctx, title, cx, titleY, `700 ${fit(ctx, title, OUTFIT, 700, 30 * u, 320 * u)}px ${OUTFIT}`, { align: 'center' })
+    text(ctx, `${d.spot} · ${d.date}`, cx, titleY + 22 * u, `600 ${13 * u}px ${MANROPE}`, { align: 'center', alpha: 0.85 })
+
+    // Coleção: os selos já conquistados (até 7), e quantos de quantos.
+    const mini = 40 * u
+    const shown = info.collection.slice(-7)
+    const gap = 6 * u
+    const rowW = shown.length * mini + (shown.length - 1) * gap
+    const rowY = H - 102 * u
+    text(ctx, `MINHA COLEÇÃO · ${info.unlocked} DE ${info.total}`, cx, rowY - 12 * u, `800 ${10 * u}px ${MANROPE}`, { align: 'center', spacing: 2 * u, alpha: 0.75 })
+    shown.forEach((b, i) => badge(ctx, b, cx - rowW / 2 + i * (mini + gap), rowY, mini))
+
+    // Marca embaixo
+    ctx.font = `800 ${11 * u}px ${MANROPE}`
+    const brand = 'SÁ SURF WAVES'
+    const bw = 26 * u + 8 * u + ctx.measureText(brand).width + brand.length * 2.4 * u
+    logo(ctx, a.logo, cx - bw / 2, H - 42 * u, 26 * u)
+    text(ctx, brand, cx - bw / 2 + 34 * u, H - 24 * u, `800 ${11 * u}px ${MANROPE}`, { spacing: 2.4 * u })
   },
 }
 

@@ -98,7 +98,7 @@ export function NewSessionPage() {
     photos.forEach((p) => form.append('photos', p.file))
     try {
       const created = await authRequest<Session>('/api/sessions', { method: 'POST', formData: form })
-      navigate(`/sessoes/${created.id}`, { replace: true })
+      navigate(`/sessoes/${created.id}`, { replace: true, state: { justPublished: true } })
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'Não foi possível publicar.')
       setSending(false)
