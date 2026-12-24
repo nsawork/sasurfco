@@ -303,13 +303,14 @@ function MonthCalendar({ days, year, month }: { days: SurfSummary['days']; year:
   const pad = (n: number) => String(n).padStart(2, '0')
 
   return (
-    <div className="max-w-sm">
-      <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-bold text-white/50">
+    // Ocupa a largura toda; no computador os dias ficam mais baixos que largos (quadrados ficariam enormes).
+    <div>
+      <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-bold text-white/50 lg:gap-1.5">
         {['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map((d, i) => (
           <span key={i}>{d}</span>
         ))}
       </div>
-      <div className="mt-1 grid grid-cols-7 gap-1">
+      <div className="mt-1 grid grid-cols-7 gap-1 lg:gap-1.5">
         {Array.from({ length: blanks }, (_, i) => (
           <span key={`v${i}`} />
         ))}
@@ -321,7 +322,7 @@ function MonthCalendar({ days, year, month }: { days: SurfSummary['days']; year:
             <span
               key={date}
               title={n ? `${formatDate(date)}: ${n} ${n === 1 ? 'sessão' : 'sessões'}` : undefined}
-              className={`grid aspect-square place-items-center rounded-md text-[11px] font-bold tabular-nums [text-shadow:none] ${
+              className={`grid aspect-square place-items-center rounded-md text-[11px] font-bold tabular-nums [text-shadow:none] sm:aspect-auto sm:h-11 lg:text-xs ${
                 n >= 2
                   ? 'bg-white text-abyss shadow-[0_0_8px_rgb(255_255_255/0.6)]'
                   : n === 1
