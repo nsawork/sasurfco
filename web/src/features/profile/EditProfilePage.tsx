@@ -85,7 +85,7 @@ export function EditProfilePage() {
   const hasFieldErrors = error && Object.keys(error.fieldErrors).length > 0
 
   return (
-    <PhotoShell withNav>
+    <PhotoShell withNav mapButton>
       <Link to="/perfil" className="inline-flex items-center gap-1 text-sm font-semibold text-white/65 hover:text-white">
         <ChevronLeft className="size-4" />
         Perfil
