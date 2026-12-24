@@ -9,7 +9,7 @@
   "background_color": "#04121f",
   "theme_color": "#04121f",
   "icons": [
-    { "src": "/logo-sasurf-waves-256.png", "sizes": "256x256", "type": "image/png" },
-    { "src": "/logo-sasurf-waves-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+    { "src": "/app-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/app-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
   ]
 }
