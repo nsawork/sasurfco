@@ -164,8 +164,12 @@ public static class SurfSummaryCalculator
 
         var first = counts.Keys.Min();
         var last = counts.Keys.Max();
+        var end = new DateOnly(last.Year, last.Month, 1);
+        // Pelo menos 12 meses (terminando no último com sessão): com 1 mês só o gráfico virava um ponto e não aparecia.
+        var start = new DateOnly(first.Year, first.Month, 1);
+        if (start > end.AddMonths(-11)) start = end.AddMonths(-11);
         var months = new List<SummaryMonthDto>();
-        for (var d = new DateOnly(first.Year, first.Month, 1); d <= new DateOnly(last.Year, last.Month, 1); d = d.AddMonths(1))
+        for (var d = start; d <= end; d = d.AddMonths(1))
             months.Add(new SummaryMonthDto(d.Year, d.Month, counts.GetValueOrDefault((d.Year, d.Month))));
         return months;
     }

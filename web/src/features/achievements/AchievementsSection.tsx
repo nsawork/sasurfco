@@ -21,21 +21,22 @@ export function AchievementsSection({ achievements, isOwner }: { achievements: A
       {groups.map(([group, list]) => (
         <div key={group} className="mt-4">
           <p className="text-[10.5px] font-bold tracking-[0.12em] text-white/45 uppercase">{GROUP_TITLE[group]}</p>
-          <div className="mt-2 flex flex-wrap gap-x-1.5 gap-y-3 [text-shadow:none]">
+          {/* Celular: 4 por linha, selos de 52 px. Computador: fileira livre, selos de 60 px. */}
+          <div className="mt-2 grid grid-cols-4 gap-x-1 gap-y-3 [text-shadow:none] sm:flex sm:flex-wrap sm:gap-x-1.5 [&_svg]:size-[52px] sm:[&_svg]:size-[60px]">
             {list.map((a) => {
               const content = (
                 <>
                   <AchievementBadge achievement={a} />
-                  <span className="mt-1 block text-[10.5px] leading-tight font-extrabold">{a.title}</span>
+                  <span className="mt-1 block text-[10px] leading-tight font-extrabold sm:text-[10.5px]">{a.title}</span>
                   <span className="mt-0.5 block text-[9.5px] text-white/55">{progressLabel(a)}</span>
                 </>
               )
               return isOwner && a.unlocked && a.sessionId ? (
-                <Link key={a.id} to={`/sessoes/${a.sessionId}/story?conquista=${encodeURIComponent(a.id)}`} className="w-[84px] text-center" title={`Postar: ${a.title}`}>
+                <Link key={a.id} to={`/sessoes/${a.sessionId}/story?conquista=${encodeURIComponent(a.id)}`} className="min-w-0 text-center sm:w-[84px]" title={`Postar: ${a.title}`}>
                   {content}
                 </Link>
               ) : (
-                <div key={a.id} className="w-[84px] text-center" title={a.description}>
+                <div key={a.id} className="min-w-0 text-center sm:w-[84px]" title={a.description}>
                   {content}
                 </div>
               )

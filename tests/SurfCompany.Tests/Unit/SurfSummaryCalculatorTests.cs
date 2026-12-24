@@ -91,13 +91,19 @@ public sealed class SurfSummaryCalculatorTests
     }
 
     [Fact]
-    public void Em_tudo_os_meses_vao_do_primeiro_ao_ultimo()
+    public void Em_tudo_os_meses_vao_ate_o_ultimo_com_pelo_menos_12()
     {
+        // Poucos meses: completa para trás até 12 (com 1 mês só o gráfico virava um ponto invisível).
         var months = SurfSummaryCalculator.Months([Session("a", new DateTime(2025, 11, 5, 12, 0, 0)), Session("a", new DateTime(2026, 2, 5, 12, 0, 0))], null);
+        Assert.Equal(12, months.Count);
+        Assert.Equal((2025, 3), (months[0].Year, months[0].Month));
+        Assert.Equal((2026, 2), (months[^1].Year, months[^1].Month));
+        Assert.Equal(1, months.Single(m => m is { Year: 2025, Month: 11 }).Sessions);
 
-        Assert.Equal(4, months.Count); // nov, dez, jan, fev
-        Assert.Equal((2025, 11), (months[0].Year, months[0].Month));
-        Assert.Equal(0, months[1].Sessions);
+        // Muitos meses: do primeiro ao último.
+        var long_ = SurfSummaryCalculator.Months([Session("a", new DateTime(2024, 1, 5, 12, 0, 0)), Session("a", new DateTime(2026, 2, 5, 12, 0, 0))], null);
+        Assert.Equal(26, long_.Count);
+        Assert.Equal((2024, 1), (long_[0].Year, long_[0].Month));
     }
 
     [Fact]
