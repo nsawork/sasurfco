@@ -21,7 +21,8 @@ export function PhotoShell({ children, overPhoto, withNav = false, mapButton = f
   return (
     <main className="page-in relative min-h-full overflow-hidden">
       {mapButton ? (
-        <div className="absolute inset-x-5 top-[max(1rem,env(safe-area-inset-top))] z-20 flex items-center justify-between lg:top-7 lg:right-auto lg:left-10 lg:w-[calc(100%-32rem-5rem)]">
+        // Celular: logo num canto e o botão no outro. Computador: o botão logo ao lado da logo, sobre a foto.
+        <div className="absolute inset-x-5 top-[max(1rem,env(safe-area-inset-top))] z-20 flex items-center justify-between lg:top-7 lg:right-auto lg:left-10 lg:justify-start lg:gap-3">
           {/* A logo também leva ao mapa (quem toca nela espera isso), mas o botão é o caminho que aparece. */}
           <Link to="/" aria-label="Sá Surf Waves, ir para o mapa" className="group shrink-0">
             <img

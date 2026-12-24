@@ -98,6 +98,7 @@ function DesktopLayout(props: LayoutProps) {
   return (
     <PhotoShell
       withNav
+      mapButton
       overPhoto={
         <div>
           <TabButtons {...props} className={`inline-flex w-[30rem] max-w-full rounded-2xl ${card}`} />
