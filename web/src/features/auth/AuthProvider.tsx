@@ -6,12 +6,30 @@ import { AuthContext, type AuthContextValue, type AuthResponse, type AuthState, 
 // (O backend gira o refresh token a cada uso; duas renovações paralelas derrubariam a sessão.)
 let refreshInFlight: Promise<AuthResponse | null> | null = null
 
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+/**
+ * Renova o login sem desistir à toa:
+ * - servidor demorando ou sem rede: tenta de novo até 3 vezes (o servidor grátis pode estar acordando);
+ * - 401 uma vez: tenta mais uma (outra renovação quase junta pode ter acabado de gravar o token novo no cookie).
+ * Só depois disso a pessoa vai para a tela de login.
+ */
+async function renewWithRetry(): Promise<AuthResponse | null> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await apiRequest<AuthResponse>('/api/auth/refresh', { method: 'POST' })
+    } catch (error) {
+      const loggedOut = error instanceof ApiError && error.status === 401
+      if (loggedOut ? attempt >= 1 : attempt >= 3) return null
+      await wait(loggedOut ? 800 : 1500 * (attempt + 1))
+    }
+  }
+}
+
 function refreshSession(): Promise<AuthResponse | null> {
-  refreshInFlight ??= apiRequest<AuthResponse>('/api/auth/refresh', { method: 'POST' })
-    .catch(() => null)
-    .finally(() => {
-      refreshInFlight = null
-    })
+  refreshInFlight ??= renewWithRetry().finally(() => {
+    refreshInFlight = null
+  })
   return refreshInFlight
 }
 
