@@ -372,7 +372,7 @@ export function FormatSwitch({ format, onChange }: { format: StoryFormat; onChan
   )
 }
 
-function AdjustFrame({ assets, crop, format, onChange }: { assets: StoryAssets; crop: Crop; format: StoryFormat; onChange(c: Crop): void }) {
+export function AdjustFrame({ assets, crop, format, onChange }: { assets: StoryAssets; crop: Crop; format: StoryFormat; onChange(c: Crop): void }) {
   const ref = useRef<HTMLCanvasElement>(null)
   const pointers = useRef(new Map<number, { x: number; y: number }>())
   const pinch = useRef<{ distance: number; zoom: number } | null>(null)
