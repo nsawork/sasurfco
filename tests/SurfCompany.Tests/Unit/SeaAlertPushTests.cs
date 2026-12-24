@@ -55,6 +55,15 @@ public sealed class SeaAlertPushTests
     }
 
     [Fact]
+    public void Com_0_4_m_ou_menos_avisa_que_pode_estar_flat()
+    {
+        var flat = SeaAlertPush.Compose([(SeaAlertKind.BestOfDay, Pick("Maresias", 1, 8, 0.4))], Now)!;
+        Assert.Equal("Amanhã às 8h Maresias deve ter 0,4 m e vento terral. O mar pode estar flat.", flat.Body);
+        var notFlat = SeaAlertPush.Compose([(SeaAlertKind.BestOfDay, Pick("Maresias", 1, 8, 0.5))], Now)!;
+        Assert.DoesNotContain("flat", notFlat.Body);
+    }
+
+    [Fact]
     public void Sem_alerta_nao_tem_notificacao()
     {
         Assert.Null(SeaAlertPush.Compose([], Now));

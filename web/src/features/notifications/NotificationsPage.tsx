@@ -113,6 +113,9 @@ export function NotificationsPage() {
   )
 }
 
+/** Com 0,4 m ou menos (como aparece no app), o alerta avisa que o mar pode estar flat (igual à notificação no celular). */
+const isFlat = (heightM: number) => Math.round(heightM * 10) / 10 <= 0.4
+
 /** Título e ícone dos alertas especiais (o diário não tem título: é a frase "parecido com os seus dias preferidos"). */
 const ALERT: Record<Exclude<SeaAlertKind, 'bestOfDay'>, { title: string; icon: LucideIcon }> = {
   overOneMeter: { title: 'Passou de 1 metrão!', icon: Waves },
@@ -141,6 +144,7 @@ function SeaAlertCard({ n }: { n: AppNotification }) {
           </>
         )}
         {special ? (sunny ? ', com muito sol.' : '.') : ', parecido com os seus dias preferidos.'}
+        {isFlat(alert.waveHeightM) && <b className="text-amber-200"> O mar pode estar flat.</b>}
         <span className="mt-0.5 block text-[11px] text-white/55">Alerta do mar · {timeAgo(n.createdAtUtc)}</span>
       </span>
       {!n.isRead && <UnreadDot />}
@@ -155,7 +159,7 @@ function NotificationRow({ n }: { n: AppNotification }) {
       <Row to={alert ? `/?spot=${encodeURIComponent(alert.spotSlug)}&hora=${encodeURIComponent(alert.timeUtc)}` : '/'} unread={!n.isRead} when={n.createdAtUtc}
         avatar={<span className="grid size-10 shrink-0 place-items-center rounded-full bg-emerald-500/25 text-emerald-300"><Sparkles className="size-5" /></span>}
       >
-        {alert ? <>{alert.kind && alert.kind !== 'bestOfDay' ? ALERT[alert.kind].title : 'Alerta do mar:'} {alert.spotName} com <b>{formatNumber(alert.waveHeightM)} m</b> ({whenLabel(alert.timeUtc).toLowerCase()})</> : 'Alerta do mar'}
+        {alert ? <>{alert.kind && alert.kind !== 'bestOfDay' ? ALERT[alert.kind].title : 'Alerta do mar:'} {alert.spotName} com <b>{formatNumber(alert.waveHeightM)} m</b> ({whenLabel(alert.timeUtc).toLowerCase()}){isFlat(alert.waveHeightM) && ' · pode estar flat'}</> : 'Alerta do mar'}
       </Row>
     )
   }

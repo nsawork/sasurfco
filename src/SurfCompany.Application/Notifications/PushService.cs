@@ -109,6 +109,11 @@ public static class SeaAlertPush
 
     private static readonly CultureInfo PtBr = CultureInfo.GetCultureInfo("pt-BR");
 
+    /// <summary>Com 0,4 m ou menos (como aparece no app), o alerta avisa que o mar pode estar flat.</summary>
+    public const double FlatM = 0.4;
+
+    public static bool IsFlat(double waveHeightM) => Math.Round(waveHeightM, 1) <= FlatM;
+
     public static PushMessageDto? Compose(IReadOnlyList<(SeaAlertKind Kind, NextGoodDayDto Pick)> alerts, DateTime nowUtc)
     {
         if (alerts.Count == 0) return null;
@@ -129,8 +134,9 @@ public static class SeaAlertPush
             _ => "",
         };
         var sunny = kind is SeaAlertKind.UaradeiToday or SeaAlertKind.UaradeiComing ? ", com muito sol" : "";
+        var flat = IsFlat(pick.WaveHeightM) ? " O mar pode estar flat." : "";
         var more = alerts.Count > 1 ? $" + {alerts.Count - 1} {(alerts.Count == 2 ? "alerta" : "alertas")}" : "";
-        var body = $"{When(pick.TimeUtc, nowUtc)} {pick.SpotName} deve ter {pick.WaveHeightM.ToString("0.0", PtBr)} m{wind}{sunny}.{more}";
+        var body = $"{When(pick.TimeUtc, nowUtc)} {pick.SpotName} deve ter {pick.WaveHeightM.ToString("0.0", PtBr)} m{wind}{sunny}.{flat}{more}";
 
         // Um alerta só: abre o mapa naquele pico e hora. Vários: abre a lista de avisos.
         var url = alerts.Count == 1
