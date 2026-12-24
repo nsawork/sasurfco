@@ -1,5 +1,7 @@
 import { ArrowLeft, ChevronLeft, ChevronRight, Plus, Sparkles, Timer, Trophy, Waves, Zap, type LucideIcon } from 'lucide-react'
 import { AchievementsSection } from '../achievements/AchievementsSection'
+import { periodLabel, type Period } from './period'
+import { SummaryPeriod } from './SummaryPeriod'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 import { ApiError } from '../../lib/api'
@@ -26,7 +28,6 @@ export function PublicSummaryPage() {
   return <SummaryView username={username} isOwner={isOwner} />
 }
 
-type Period = { kind: 'year'; year: number } | { kind: 'all' }
 type LoadState = { key: string; summary: SurfSummary | null; error: string | null }
 
 /**
@@ -36,9 +37,10 @@ type LoadState = { key: string; summary: SurfSummary | null; error: string | nul
 function SummaryView({ username, isOwner }: { username: string; isOwner: boolean }) {
   const { authRequest } = useAuth()
   const currentYear = Number(todayInBrazil().slice(0, 4))
+  const currentMonth = Number(todayInBrazil().slice(5, 7))
   const [period, setPeriod] = useState<Period>({ kind: 'year', year: currentYear })
   const [loaded, setLoaded] = useState<LoadState | null>(null)
-  const query = period.kind === 'year' ? `?year=${period.year}` : ''
+  const query = period.kind === 'month' ? `?year=${period.year}&month=${period.month}` : period.kind === 'year' ? `?year=${period.year}` : ''
   const key = `${username}${query}`
 
   useEffect(() => {
@@ -70,9 +72,27 @@ function SummaryView({ username, isOwner }: { username: string; isOwner: boolean
 
         <div className="mt-6 flex flex-wrap items-end justify-between gap-3">
           <p className="text-xs font-extrabold tracking-[0.14em] text-swell uppercase">
-            Resumo · {period.kind === 'year' ? period.year : 'desde o começo'}
+            Resumo · {periodLabel(period)}
           </p>
           <div className="flex items-center gap-1 text-sm font-semibold [text-shadow:none]">
+            {period.kind === 'month' && (
+              <>
+                <PeriodButton
+                  label="Mês anterior"
+                  disabled={period.year <= firstYear && period.month <= 1}
+                  onClick={() => setPeriod(period.month === 1 ? { kind: 'month', year: period.year - 1, month: 12 } : { ...period, month: period.month - 1 })}
+                >
+                  <ChevronLeft className="size-4" />
+                </PeriodButton>
+                <PeriodButton
+                  label="Próximo mês"
+                  disabled={period.year >= currentYear && period.month >= currentMonth}
+                  onClick={() => setPeriod(period.month === 12 ? { kind: 'month', year: period.year + 1, month: 1 } : { ...period, month: period.month + 1 })}
+                >
+                  <ChevronRight className="size-4" />
+                </PeriodButton>
+              </>
+            )}
             {period.kind === 'year' && (
               <>
                 <PeriodButton label="Ano anterior" disabled={period.year <= firstYear} onClick={() => setPeriod({ kind: 'year', year: period.year - 1 })}>
@@ -83,6 +103,7 @@ function SummaryView({ username, isOwner }: { username: string; isOwner: boolean
                 </PeriodButton>
               </>
             )}
+            <Toggle active={period.kind === 'month'} onClick={() => setPeriod({ kind: 'month', year: currentYear, month: currentMonth })}>Mês</Toggle>
             <Toggle active={period.kind === 'year'} onClick={() => setPeriod({ kind: 'year', year: currentYear })}>Ano</Toggle>
             <Toggle active={period.kind === 'all'} onClick={() => setPeriod({ kind: 'all' })}>Tudo</Toggle>
           </div>
@@ -95,14 +116,14 @@ function SummaryView({ username, isOwner }: { username: string; isOwner: boolean
         ) : summary.sessions === 0 ? (
           <EmptySummary isOwner={isOwner} />
         ) : (
-          <SummaryContent summary={summary} period={period} isOwner={isOwner} />
+          <SummaryContent summary={summary} period={period} isOwner={isOwner} username={username} />
         )}
       </main>
     </div>
   )
 }
 
-function SummaryContent({ summary, period, isOwner }: { summary: SurfSummary; period: Period; isOwner: boolean }) {
+function SummaryContent({ summary, period, isOwner, username }: { summary: SurfSummary; period: Period; isOwner: boolean; username: string }) {
   const big: [string, string][] = [
     [String(summary.sessions), summary.sessions === 1 ? 'sessão' : 'sessões'],
     [`${formatNumber(summary.hours, summary.hours % 1 ? 1 : 0)} h`, 'na água'],
@@ -121,8 +142,11 @@ function SummaryContent({ summary, period, isOwner }: { summary: SurfSummary; pe
         ))}
       </div>
 
+      {/* As sessões do período (fileira igual à do perfil) e as conquistas conquistadas nele. */}
+      <SummaryPeriod username={username} period={period} achievements={summary.achievements ?? []} />
+
       <Section title="Dias que você surfou">
-        <Heatmap days={summary.days} year={period.kind === 'year' ? period.year : null} />
+        <Heatmap days={summary.days} year={period.kind === 'all' ? null : period.year} />
       </Section>
 
       <div className="mt-7 grid gap-8 border-t border-white/20 pt-5 lg:grid-cols-[1.2fr_1fr_1fr] lg:gap-9">
@@ -142,9 +166,12 @@ function SummaryContent({ summary, period, isOwner }: { summary: SurfSummary; pe
 
       {summary.achievements && summary.achievements.length > 0 && <AchievementsSection achievements={summary.achievements} isOwner={isOwner} />}
 
-      <Section title="Sessões por mês">
-        <MonthsChart months={summary.months} />
-      </Section>
+      {/* No mês, o gráfico por mês não diz nada (seria um ponto só). */}
+      {period.kind !== 'month' && (
+        <Section title="Sessões por mês">
+          <MonthsChart months={summary.months} />
+        </Section>
+      )}
 
       {summary.nextGoodDay && (
         <p className="mt-7 flex items-start gap-2 border-t border-white/20 pt-5 font-bold">

@@ -77,7 +77,9 @@ public interface ISessionService
     Task DeleteAsync(Guid id, CancellationToken cancellationToken);
 
     /// <summary>Sessões de uma pessoa (as privadas só aparecem para a própria pessoa).</summary>
-    Task<SessionPage> ListByUserAsync(string username, string? cursor, int pageSize, CancellationToken cancellationToken);
+    /// <summary>Sessões de alguém (fromUtc/toUtc: só as que começaram nesse intervalo, ex.: as do mês no resumo).</summary>
+    Task<SessionPage> ListByUserAsync(string username, string? cursor, int pageSize, CancellationToken cancellationToken,
+        DateTime? fromUtc = null, DateTime? toUtc = null);
 
     Task<UserStatsDto> GetStatsAsync(string username, CancellationToken cancellationToken);
 }

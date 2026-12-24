@@ -268,6 +268,28 @@ public sealed class SessionsEndpointsTests(ApiFactory factory) : IClassFixture<A
     }
 
     [Fact]
+    public async Task Resumo_do_mes_e_sessoes_do_periodo()
+    {
+        var (owner, user) = await LoggedInAsync();
+        var now = Now.AddHours(-2);
+        var older = now.AddDays(-40);
+        Assert.Equal(HttpStatusCode.Created, (await owner.PostAsync("/api/sessions", Form("maresias", now))).StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await owner.PostAsync("/api/sessions", Form("itauna", older))).StatusCode);
+
+        // Mês da sessão mais nova (horário de Brasília): só ela entra.
+        var local = SurfSummaryCalculator.LocalDate(now);
+        var month = await owner.GetFromJsonAsync<SurfSummaryDto>($"/api/profiles/{user.Username}/summary?year={local.Year}&month={local.Month}", ApiJson.Options);
+        Assert.Equal(1, month!.Sessions);
+        Assert.Equal("maresias", month.TopSpots.Single().Slug);
+
+        // Sessões de um intervalo (as da fileira do resumo).
+        var from = Uri.EscapeDataString(now.AddDays(-1).ToString("o", CultureInfo.InvariantCulture));
+        var to = Uri.EscapeDataString(now.AddDays(1).ToString("o", CultureInfo.InvariantCulture));
+        var page = await owner.GetFromJsonAsync<SessionPage>($"/api/profiles/{user.Username}/sessions?pageSize=30&fromUtc={from}&toUtc={to}", ApiJson.Options);
+        Assert.Equal("maresias", Assert.Single(page!.Items).Spot.Slug);
+    }
+
+    [Fact]
     public async Task Resumo_visto_por_outra_pessoa_nao_inclui_sessao_privada()
     {
         var (owner, user) = await LoggedInAsync();

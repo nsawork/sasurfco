@@ -62,8 +62,11 @@ public sealed record NextGoodDayDto(string SpotSlug, string SpotName, DateTime T
 
 public interface ISurfSummaryService
 {
-    /// <summary>Resumo de um surfista (year = null: desde sempre). Só entram as sessões que quem está vendo pode ver.</summary>
-    Task<SurfSummaryDto> GetAsync(string username, int? year, CancellationToken cancellationToken);
+    /// <summary>
+    /// Resumo de um surfista (year = null: desde sempre; year + month: só aquele mês). Só entram as sessões que quem
+    /// está vendo pode ver.
+    /// </summary>
+    Task<SurfSummaryDto> GetAsync(string username, int? year, CancellationToken cancellationToken, int? month = null);
 }
 
 /// <summary>Uma sessão já com o que o resumo precisa (entrada do cálculo).</summary>
@@ -208,7 +211,7 @@ public sealed class SurfSummaryService(
     // 2 dias: o mesmo alcance da linha do tempo do mapa, para o link abrir o mapa direto naquela hora.
     private const int NextGoodDayDays = 2;
 
-    public async Task<SurfSummaryDto> GetAsync(string username, int? year, CancellationToken cancellationToken)
+    public async Task<SurfSummaryDto> GetAsync(string username, int? year, CancellationToken cancellationToken, int? month = null)
     {
         var normalized = username.Trim().TrimStart('@').ToLowerInvariant();
         var ownerId = await db.UserProfiles.Where(p => p.Username == normalized).Select(p => (Guid?)p.UserId).SingleOrDefaultAsync(cancellationToken)
@@ -228,8 +231,9 @@ public sealed class SurfSummaryService(
 
         if (year is { } y)
         {
-            var fromUtc = new DateTime(y, 1, 1, 0, 0, 0, DateTimeKind.Utc) - SurfSummaryCalculator.BrazilOffset;
-            var toUtc = fromUtc.AddYears(1);
+            // Mês (1 a 12) ou o ano inteiro, no horário de Brasília.
+            var fromUtc = new DateTime(y, month ?? 1, 1, 0, 0, 0, DateTimeKind.Utc) - SurfSummaryCalculator.BrazilOffset;
+            var toUtc = month is null ? fromUtc.AddYears(1) : fromUtc.AddMonths(1);
             visible = visible.Where(s => s.StartedAtUtc >= fromUtc && s.StartedAtUtc < toUtc);
         }
 

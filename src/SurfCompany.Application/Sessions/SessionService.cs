@@ -109,11 +109,22 @@ public sealed class SessionService(
         foreach (var storageId in storageIds) await imageStorage.DeleteAsync(storageId, CancellationToken.None);
     }
 
-    public async Task<SessionPage> ListByUserAsync(string username, string? cursor, int pageSize, CancellationToken cancellationToken)
+    public async Task<SessionPage> ListByUserAsync(string username, string? cursor, int pageSize, CancellationToken cancellationToken,
+        DateTime? fromUtc = null, DateTime? toUtc = null)
     {
         var ownerId = await FindUserIdAsync(username, cancellationToken);
         var viewerId = currentUser.UserId;
         var sessions = db.SurfSessions.Where(s => s.UserId == ownerId).VisibleTo(viewerId);
+        if (fromUtc is { } from)
+        {
+            var start = UtcTime.Normalize(from);
+            sessions = sessions.Where(s => s.StartedAtUtc >= start);
+        }
+        if (toUtc is { } to)
+        {
+            var end = UtcTime.Normalize(to);
+            sessions = sessions.Where(s => s.StartedAtUtc < end);
+        }
         var page = await SessionQueries.PageAsync(sessions, db, viewerId, cursor, pageSize, cancellationToken);
         return viewerId is null ? SessionTeaser.ForVisitor(page, imageStorage) : page;
     }

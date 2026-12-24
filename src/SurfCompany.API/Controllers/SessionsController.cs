@@ -87,8 +87,8 @@ public sealed class SessionsController(ISessionService sessions, ISurfSummarySer
     [HttpGet("api/profiles/{username}/sessions")]
     [ProducesResponseType<SessionPage>(StatusCodes.Status200OK)]
     public Task<SessionPage> ListByUser(string username, [FromQuery] string? cursor, [FromQuery] int pageSize = SessionQueries.DefaultPageSize,
-        CancellationToken cancellationToken = default) =>
-        sessions.ListByUserAsync(username, cursor, pageSize, cancellationToken);
+        [FromQuery] DateTime? fromUtc = null, [FromQuery] DateTime? toUtc = null, CancellationToken cancellationToken = default) =>
+        sessions.ListByUserAsync(username, cursor, pageSize, cancellationToken, fromUtc, toUtc);
 
     /// <summary>Números do perfil: sessões, praias visitadas, seguidores, seguindo e amigos.</summary>
     [HttpGet("api/profiles/{username}/stats")]
@@ -96,10 +96,14 @@ public sealed class SessionsController(ISessionService sessions, ISurfSummarySer
     public Task<UserStatsDto> Stats(string username, CancellationToken cancellationToken) =>
         sessions.GetStatsAsync(username, cancellationToken);
 
-    /// <summary>Resumo do surfista: números, dias surfados, praias, mar ideal, recordes e meses (year vazio = desde sempre).</summary>
+    /// <summary>
+    /// Resumo do surfista: números, dias surfados, praias, mar ideal, recordes e meses (year vazio = desde sempre;
+    /// year + month = só aquele mês).
+    /// </summary>
     [HttpGet("api/profiles/{username}/summary")]
     [ProducesResponseType<SurfSummaryDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
-    public Task<SurfSummaryDto> Summary(string username, [FromQuery, Range(2000, 2100)] int? year, CancellationToken cancellationToken) =>
-        summaries.GetAsync(username, year, cancellationToken);
+    public Task<SurfSummaryDto> Summary(string username, [FromQuery, Range(2000, 2100)] int? year, [FromQuery, Range(1, 12)] int? month,
+        CancellationToken cancellationToken) =>
+        summaries.GetAsync(username, year, cancellationToken, month);
 }
