@@ -19,6 +19,8 @@ export interface StoryData {
   hour: string
   /** "2H15", "45MIN"; null sem duração. */
   duration: string | null
+  /** "2h 15min", "45min"; null sem duração. */
+  durationLong: string | null
   /** "0,8" (sem o "m"); null sem altura. */
   height: string | null
   /** "9 s" */
@@ -44,6 +46,15 @@ export function formatDuration(minutes: number | null): string | null {
   return m === 0 ? `${h}H` : `${h}H${String(m).padStart(2, '0')}`
 }
 
+/** 135 → "2h 15min", 120 → "2h", 45 → "45min". */
+export function formatDurationLong(minutes: number | null): string | null {
+  if (minutes == null || minutes <= 0) return null
+  const h = Math.floor(minutes / 60)
+  const m = minutes % 60
+  if (h === 0) return `${m}min`
+  return m === 0 ? `${h}h` : `${h}h ${m}min`
+}
+
 export function storyData(session: Session): StoryData {
   const started = new Date(session.startedAtUtc)
   const c = session.conditions
@@ -58,6 +69,7 @@ export function storyData(session: Session): StoryData {
     day: `${started.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '')} ${started.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}`,
     hour: minutes === 0 ? `${started.getHours()}h` : `${started.getHours()}h${String(minutes).padStart(2, '0')}`,
     duration: formatDuration(session.durationMinutes),
+    durationLong: formatDurationLong(session.durationMinutes),
     height: height == null ? null : formatNumber(height),
     period: c?.wavePeriodS == null ? null : `${formatNumber(c.wavePeriodS, 0)} s`,
     wind: weak ? 'fraco' : c?.windKind ? WIND_KINDS[c.windKind].label : null,

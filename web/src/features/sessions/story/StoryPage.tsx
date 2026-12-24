@@ -31,7 +31,7 @@ function render(canvas: HTMLCanvasElement, layoutIndex: number, data: StoryData,
 
 /**
  * /sessoes/:id/story — imagem da sessão para o story do Instagram, em 3 passos: escolher uma das fotos da sessão,
- * arrastar (e dar zoom) para ajustar no quadro em pé, e escolher um dos 6 layouts. A imagem é montada no próprio
+ * arrastar (e dar zoom) para ajustar no quadro em pé, e escolher um dos layouts. A imagem é montada no próprio
  * celular e sai pelo menu de compartilhar (Instagram, salvar na galeria...). Só para as sessões da própria pessoa.
  */
 export function StoryPage() {
@@ -168,7 +168,7 @@ export function StoryPage() {
       {!error && session && step === 'layout' && assets && data && (
         <section className="mt-5">
           <h1 className="font-display text-2xl font-semibold">Escolha o layout</h1>
-          <p className="mt-1 text-sm text-white/65">Deslize para ver os 6 e toque no que mais gostar.</p>
+          <p className="mt-1 text-sm text-white/65">Deslize para ver os {STORY_LAYOUTS.length} e toque no que mais gostar.</p>
           <div className="no-scrollbar -mx-4 mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2">
             {STORY_LAYOUTS.map((l, i) => (
               <button key={l.id} type="button" onClick={() => setLayout(i)} className="shrink-0 snap-center text-center" aria-pressed={layout === i}>

@@ -279,8 +279,57 @@ const scoreboard: StoryLayout = {
   },
 }
 
+/** 13. "Valeu a queda!": pico, tempo na água e mar empilhados no meio da foto, uma onda azul e a frase. */
+const thanks: StoryLayout = {
+  id: 'valeu',
+  name: 'Valeu a queda',
+  draw(ctx, d, a, crop) {
+    photo(ctx, a.photo, FULL, crop)
+    // Escurece a foto por igual (mais no meio, onde fica o texto) para ler em qualquer foto.
+    ctx.fillStyle = 'rgba(2,11,20,0.35)'
+    ctx.fillRect(0, 0, STORY_W, STORY_H)
+    const glow = ctx.createRadialGradient(STORY_W / 2, STORY_H / 2, 0, STORY_W / 2, STORY_H / 2, 260 * u)
+    glow.addColorStop(0, 'rgba(2,11,20,0.45)')
+    glow.addColorStop(1, 'rgba(2,11,20,0)')
+    ctx.fillStyle = glow
+    ctx.fillRect(0, 0, STORY_W, STORY_H)
+
+    ctx.save()
+    ctx.shadowColor = 'rgba(0,0,0,0.45)'
+    ctx.shadowBlur = 6 * u
+    const cx = STORY_W / 2
+    const items: [string, string][] = [
+      ['Pico', d.spot],
+      ['Tempo na água', dash(d.durationLong)],
+      ['Mar', d.height ? `${d.height} m` : '—'],
+    ]
+    let y = STORY_H / 2 - 150 * u
+    for (const [label, value] of items) {
+      text(ctx, label, cx, y, `700 ${13 * u}px ${MANROPE}`, { align: 'center', alpha: 0.85 })
+      text(ctx, value, cx, y + 36 * u, `700 ${fit(ctx, value, OUTFIT, 700, 34 * u, 300 * u)}px ${OUTFIT}`, { align: 'center' })
+      y += 76 * u
+    }
+
+    // Onda desenhada (no lugar do "trajeto" dos apps de corrida).
+    const wy = y - 6 * u
+    ctx.beginPath()
+    ctx.moveTo(cx - 62 * u, wy + 8 * u)
+    ctx.bezierCurveTo(cx - 48 * u, wy - 9 * u, cx - 34 * u, wy - 9 * u, cx - 20 * u, wy + 5 * u)
+    ctx.bezierCurveTo(cx - 6 * u, wy + 18 * u, cx + 8 * u, wy + 18 * u, cx + 22 * u, wy + 2 * u)
+    ctx.bezierCurveTo(cx + 36 * u, wy - 12 * u, cx + 50 * u, wy - 10 * u, cx + 62 * u, wy + 4 * u)
+    ctx.lineWidth = 4 * u
+    ctx.lineCap = 'round'
+    ctx.strokeStyle = SKY
+    ctx.stroke()
+
+    text(ctx, 'Valeu a queda!', cx, wy + 56 * u, `800 ${22 * u}px ${OUTFIT}`, { align: 'center' })
+    text(ctx, 'SÁ SURF WAVES', cx, wy + 78 * u, `800 ${10 * u}px ${MANROPE}`, { align: 'center', spacing: 2.5 * u, alpha: 0.85 })
+    ctx.restore()
+  },
+}
+
 /** Na ordem em que aparecem para escolher. */
-export const STORY_LAYOUTS: StoryLayout[] = [scoreboard, report, seaCard, magazine, polaroid, minimal]
+export const STORY_LAYOUTS: StoryLayout[] = [scoreboard, report, thanks, seaCard, magazine, polaroid, minimal]
 
 /** As fontes precisam estar carregadas antes de desenhar no canvas (senão sai na fonte padrão). */
 export function loadStoryFonts() {

@@ -20,6 +20,7 @@ describe('storyData', () => {
     expect(d.lastName).toBe('Sá Peris')
     expect(d.city).toBe('Guarujá')
     expect(d.duration).toBe('2H15')
+    expect(d.durationLong).toBe('2h 15min')
     expect(d.height).toBe('0,8') // a do mar naquela hora, não a "sentida"
     expect(d.period).toBe('9 s')
     expect(d.wind).toBe('terral')
