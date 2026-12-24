@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { Avatar } from '../../components/ui'
 import type { Session, SessionAuthor } from './sessionApi'
@@ -15,12 +15,33 @@ const shadow = '[text-shadow:0_1px_3px_rgb(0_0_0/0.95),0_0_12px_rgb(0_0_0/0.7)]'
  * Embaixo da foto: a legenda fica fixa e, logo abaixo, os comentários vão passando um de cada vez
  * (sobem como letreiro), com a fotinho de quem comentou e bolinhas mostrando em qual está.
  * Com rotate=false (página da sessão, onde os comentários já estão logo abaixo) só a legenda aparece.
+ * Na página da sessão (expanded/onOverflow), a legenda cortada abre inteira pelo "ver mais" do cartão.
  */
-export function CaptionTicker({ session, to, rotate = true }: { session: Session; to: string; rotate?: boolean }) {
+export function CaptionTicker({ session, to, rotate = true, expanded = false, onOverflow }: {
+  session: Session
+  to: string
+  rotate?: boolean
+  /** Legenda inteira, sem o corte de 2 linhas. */
+  expanded?: boolean
+  /** Avisa se a legenda passa das 2 linhas (para mostrar o "ver mais"). Sem isso, tocar na legenda abre a sessão. */
+  onOverflow?(overflows: boolean): void
+}) {
   // A API manda do mais novo para o mais antigo; aqui passam na ordem em que foram escritos.
   const comments: CommentLine[] = rotate ? [...session.recentComments].reverse() : []
   const [step, setStep] = useState({ index: 0, previous: -1 })
   const moving = comments.length > 1
+  const captionRef = useRef<HTMLParagraphElement>(null)
+
+  // Mede se a legenda foi cortada (só com ela fechada: aberta, ela sempre cabe). Mede de novo se a tela mudar de largura.
+  useLayoutEffect(() => {
+    const el = captionRef.current
+    if (!onOverflow || !el || expanded) return
+    const measure = () => onOverflow(el.scrollHeight > el.clientHeight + 1)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [onOverflow, expanded, session.caption])
 
   useEffect(() => {
     if (!moving) return
@@ -31,10 +52,11 @@ export function CaptionTicker({ session, to, rotate = true }: { session: Session
   if (!session.caption && comments.length === 0) return null
   const index = step.index % Math.max(1, comments.length)
 
-  return (
-    <Link to={to} className={`mt-2 block text-sm leading-snug ${shadow}`}>
+  const className = `mt-2 block text-sm leading-snug ${shadow}`
+  const content = (
+    <>
       {session.caption && (
-        <p className="line-clamp-2">
+        <p ref={captionRef} className={expanded ? 'whitespace-pre-line' : 'line-clamp-2'}>
           <b>@{session.author.username}</b> <span className="text-white/85">{session.caption}</span>
         </p>
       )}
@@ -59,8 +81,11 @@ export function CaptionTicker({ session, to, rotate = true }: { session: Session
           )}
         </>
       )}
-    </Link>
+    </>
   )
+
+  // Na página da sessão não é link (já está nela): é só o texto, que o "ver mais" abre.
+  return onOverflow ? <div className={className}>{content}</div> : <Link to={to} className={className}>{content}</Link>
 }
 
 function TickerLine({ line, className }: { line: CommentLine; className: string }) {

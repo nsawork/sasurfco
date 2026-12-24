@@ -63,7 +63,7 @@ export function SessionDetailPage() {
 
   return (
     <Shell>
-      <SessionCard session={session} onChange={setSession} rotateComments={false} showSea={false} />
+      <SessionCard session={session} onChange={setSession} rotateComments={false} showSea={false} inDetail />
 
       {/* Comentários logo abaixo das fotos */}
       <SessionComments sessionId={session.id} comments={comments} onChange={setComments} />

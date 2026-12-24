@@ -3,6 +3,7 @@ import type { SpotForecast } from '../forecast/forecastApi'
 import { formatHour, formatNumber } from '../forecast/forecastFormat'
 import { MiniChart } from '../forecast/MiniChart'
 import { NowConditions } from '../forecast/NowConditions'
+import { WeatherLine } from '../forecast/Weather'
 import { seaView, useSeaDay } from './seaDay'
 import type { Session } from './sessionApi'
 
@@ -53,7 +54,12 @@ export function SessionSeaCard({ session, day, stacked = false, children }: Prop
         </div>
 
         {hour ? (
-          <NowConditions hour={hour} tide={tide} when={when} alwaysStacked={stacked} />
+          <div className="min-w-0">
+            {/* A hora da sessão em azul, como as horas escolhidas no "Hoje" da página Ondas (verde é só o "agora"). */}
+            <NowConditions hour={hour} tide={tide} when={when} alwaysStacked={stacked} whenTone="later" />
+            {/* Clima daquela hora (tempo, temperatura, chuva, água e roupa), igual ao "Hoje". */}
+            <WeatherLine hour={hour} />
+          </div>
         ) : (
           <p className={`rounded-xl bg-white/5 px-3 py-2.5 text-sm text-white/70 ${wide ? 'lg:flex-1' : ''}`}>Não havia previsão guardada para esse horário.</p>
         )}

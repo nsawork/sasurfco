@@ -19,16 +19,21 @@ interface Props {
   rotateComments?: boolean
   /** Resumo do mar embaixo das fotos (feed). Na página da sessão o cartão completo já aparece mais abaixo. */
   showSea?: boolean
+  /** Na página da sessão: a legenda cortada abre com "ver mais" (em vez do "Ver sessão", que levaria para a mesma página). */
+  inDetail?: boolean
 }
 
 /**
  * Publicação no feed: as fotos num quadro sempre no mesmo formato 4:5, com o autor e o placar neon da
  * nota no topo. Embaixo das fotos: o mar naquela hora (resumo), a legenda/comentários e as ações.
  */
-export function SessionCard({ session, onChange, rotateComments = true, showSea = true }: Props) {
+export function SessionCard({ session, onChange, rotateComments = true, showSea = true, inDetail = false }: Props) {
   const { state, authRequest } = useAuth()
   const navigate = useNavigate()
   const detail = `/sessoes/${session.id}`
+
+  const [captionOverflows, setCaptionOverflows] = useState(false)
+  const [captionOpen, setCaptionOpen] = useState(false)
 
   const [heart, setHeart] = useState(0) // muda a cada dois toques: reinicia a animação do coração
   const lastTap = useRef(0)
@@ -100,7 +105,13 @@ export function SessionCard({ session, onChange, rotateComments = true, showSea 
 
       {/* Legenda/comentários e ações, embaixo de tudo */}
       <footer className="px-1 pt-1">
-        <CaptionTicker session={session} to={detail} rotate={rotateComments} />
+        <CaptionTicker
+          session={session}
+          to={detail}
+          rotate={rotateComments}
+          expanded={captionOpen}
+          onOverflow={inDetail ? setCaptionOverflows : undefined}
+        />
 
         <div className="mt-2.5 flex items-center gap-5 text-sm font-bold [filter:drop-shadow(0_1px_3px_rgb(0_0_0/0.9))]">
           <button type="button" onClick={() => setLike(!session.likedByMe)} aria-pressed={session.likedByMe} className="flex items-center gap-1.5">
@@ -111,9 +122,18 @@ export function SessionCard({ session, onChange, rotateComments = true, showSea 
             <MessageCircle className="size-5" />
             {session.commentCount}
           </Link>
-          <Link to={detail} className="ml-auto text-xs font-semibold text-white/70 hover:text-white">
-            {session.myScore != null ? `Sua nota: ${formatNumber(session.myScore)}` : session.isMine ? 'Ver sessão' : 'Dar nota'}
-          </Link>
+          {inDetail ? (
+            // Já está na sessão: no lugar de "Ver sessão", abre/fecha a legenda cortada.
+            (captionOverflows || captionOpen) && (
+              <button type="button" onClick={() => setCaptionOpen((open) => !open)} className="ml-auto text-xs font-semibold text-white/70 hover:text-white">
+                {captionOpen ? 'ver menos' : 'ver mais'}
+              </button>
+            )
+          ) : (
+            <Link to={detail} className="ml-auto text-xs font-semibold text-white/70 hover:text-white">
+              {session.myScore != null ? `Sua nota: ${formatNumber(session.myScore)}` : session.isMine ? 'Ver sessão' : 'Dar nota'}
+            </Link>
+          )}
         </div>
       </footer>
     </article>
