@@ -29,6 +29,7 @@ const PublicSummaryPage = lazyPage(() => import('./features/profile/SummaryPage'
 const NotificationsPage = lazyPage(() => import('./features/notifications/NotificationsPage'), 'NotificationsPage')
 const NewSessionPage = lazyPage(() => import('./features/sessions/NewSessionPage'), 'NewSessionPage')
 const SessionDetailPage = lazyPage(() => import('./features/sessions/SessionDetailPage'), 'SessionDetailPage')
+const StoryPage = lazyPage(() => import('./features/sessions/story/StoryPage'), 'StoryPage')
 const SpotsPage = lazyPage(() => import('./features/spots/SpotsPage'), 'SpotsPage')
 
 // Telas de login/cadastro ocupam a tela toda, sem a barra de navegação.
@@ -70,6 +71,7 @@ export default function App() {
           <Route path="feed" element={<FeedPage />} />
           <Route path="sessoes/nova" element={<RequireAuth><NewSessionPage /></RequireAuth>} />
           <Route path="sessoes/:id" element={<SessionDetailPage />} />
+          <Route path="sessoes/:id/story" element={<RequireAuth><StoryPage /></RequireAuth>} />
 
           <Route path="entrar" element={<LoginPage />} />
           <Route path="cadastro" element={<RegisterPage />} />

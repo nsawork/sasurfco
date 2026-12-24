@@ -1,4 +1,4 @@
-import { ChevronLeft, Flag, Trash2 } from 'lucide-react'
+import { Camera, ChevronLeft, Flag, Trash2 } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { Button, FormAlert } from '../../components/ui'
@@ -74,6 +74,15 @@ export function SessionDetailPage() {
             Esta é a sua sessão — quem vê dá a nota.{' '}
             {session.visibility === 'private' && <span className="text-amber-200/80">Só você vê esta sessão.</span>}
           </p>
+          {/* Imagem da sessão para o story do Instagram (só nas minhas sessões com foto). */}
+          {session.photoUrls.length > 0 && (
+            <Link
+              to={`/sessoes/${session.id}/story`}
+              className="mt-3 inline-flex items-center gap-2 rounded-full bg-linear-to-r from-sky-500 to-cyan-400 px-4 py-2 text-sm font-bold text-white shadow-lg shadow-sky-500/30 hover:brightness-110"
+            >
+              <Camera className="size-4.5" /> Criar story
+            </Link>
+          )}
           <button type="button" onClick={() => setConfirming(true)} className="mt-3 flex items-center gap-1.5 text-sm font-semibold text-rose-300 hover:text-rose-200">
             <Trash2 className="size-4" /> Apagar sessão
           </button>

@@ -1,0 +1,293 @@
+import { coverPlacement, type Crop, type Rect } from './crop'
+import type { StoryData } from './storyData'
+
+/** Tamanho do story do Instagram (9:16). As medidas dos layouts foram pensadas numa tela de 360 × 640: u = 3. */
+export const STORY_W = 1080
+export const STORY_H = 1920
+const u = STORY_W / 360
+
+const SKY = '#38bdf8'
+const NAVY = '#04121f'
+const BEBAS = '"Bebas Neue", "Outfit Variable", sans-serif'
+const OUTFIT = '"Outfit Variable", "Manrope Variable", sans-serif'
+const MANROPE = '"Manrope Variable", system-ui, sans-serif'
+
+export interface StoryAssets {
+  photo: HTMLImageElement
+  logo: HTMLImageElement
+}
+
+export interface StoryLayout {
+  id: string
+  name: string
+  draw(ctx: CanvasRenderingContext2D, data: StoryData, assets: StoryAssets, crop: Crop): void
+}
+
+const FULL: Rect = { x: 0, y: 0, w: STORY_W, h: STORY_H }
+
+// ---------- ajudantes de desenho ----------
+
+function photo(ctx: CanvasRenderingContext2D, img: HTMLImageElement, rect: Rect, crop: Crop) {
+  const p = coverPlacement(img.naturalWidth, img.naturalHeight, rect, crop)
+  ctx.save()
+  ctx.beginPath()
+  ctx.rect(rect.x, rect.y, rect.w, rect.h)
+  ctx.clip()
+  ctx.drawImage(img, p.x, p.y, p.w, p.h)
+  ctx.restore()
+}
+
+/** Degradê vertical com paradas [posição 0–1, cor]. */
+function shade(ctx: CanvasRenderingContext2D, stops: [number, string][], rect: Rect = FULL, horizontal = false) {
+  const g = horizontal ? ctx.createLinearGradient(rect.x, 0, rect.x + rect.w, 0) : ctx.createLinearGradient(0, rect.y, 0, rect.y + rect.h)
+  for (const [at, color] of stops) g.addColorStop(at, color)
+  ctx.fillStyle = g
+  ctx.fillRect(rect.x, rect.y, rect.w, rect.h)
+}
+
+function logo(ctx: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y: number, size: number) {
+  ctx.save()
+  ctx.beginPath()
+  ctx.arc(x + size / 2, y + size / 2, size / 2, 0, Math.PI * 2)
+  ctx.fillStyle = '#fff'
+  ctx.fill()
+  ctx.clip()
+  ctx.drawImage(img, x, y, size, size)
+  ctx.restore()
+  ctx.beginPath()
+  ctx.arc(x + size / 2, y + size / 2, size / 2, 0, Math.PI * 2)
+  ctx.lineWidth = 2 * u
+  ctx.strokeStyle = '#fff'
+  ctx.stroke()
+}
+
+/** Texto com espaço entre as letras (feito à mão: nem todo navegador tem letterSpacing no canvas). */
+function text(
+  ctx: CanvasRenderingContext2D,
+  value: string,
+  x: number,
+  y: number,
+  font: string,
+  options: { color?: string; align?: CanvasTextAlign; spacing?: number; stroke?: number; alpha?: number } = {},
+) {
+  const { color = '#fff', align = 'left', spacing = 0, stroke, alpha = 1 } = options
+  ctx.save()
+  ctx.font = font
+  ctx.globalAlpha = alpha
+  ctx.textBaseline = 'alphabetic'
+  const chars = [...value]
+  const width = chars.reduce((sum, ch) => sum + ctx.measureText(ch).width, 0) + spacing * (chars.length - 1)
+  let cx = align === 'center' ? x - width / 2 : align === 'right' ? x - width : x
+  for (const ch of spacing ? chars : [value]) {
+    if (stroke) {
+      ctx.lineWidth = stroke
+      ctx.strokeStyle = color
+      ctx.strokeText(ch, cx, y)
+    } else {
+      ctx.fillStyle = color
+      ctx.fillText(ch, cx, y)
+    }
+    cx += ctx.measureText(ch).width + spacing
+  }
+  ctx.restore()
+  return width
+}
+
+/** Maior tamanho de fonte (até max) em que o texto cabe na largura: nomes de pico compridos não estouram. */
+function fit(ctx: CanvasRenderingContext2D, value: string, family: string, weight: number, max: number, width: number) {
+  ctx.font = `${weight} ${max}px ${family}`
+  const measured = ctx.measureText(value).width
+  return measured <= width ? max : Math.floor((max * width) / measured)
+}
+
+function roundRect(ctx: CanvasRenderingContext2D, r: Rect, radius: number) {
+  ctx.beginPath()
+  ctx.roundRect(r.x, r.y, r.w, r.h, radius)
+}
+
+const dash = (v: string | null) => v ?? '—'
+const upper = (v: string | null) => (v ? v.toUpperCase() : '—')
+
+// ---------- os 6 layouts aprovados ----------
+
+/** 2. Cartão "o mar naquela hora": foto cheia e um cartão escuro embaixo, igual ao do app. */
+const seaCard: StoryLayout = {
+  id: 'cartao',
+  name: 'Cartão do mar',
+  draw(ctx, d, a, crop) {
+    photo(ctx, a.photo, FULL, crop)
+    shade(ctx, [[0, 'rgba(2,11,20,0.7)'], [0.3, 'rgba(2,11,20,0)'], [0.55, 'rgba(2,11,20,0)'], [1, 'rgba(2,11,20,0.85)']])
+    logo(ctx, a.logo, 14 * u, 16 * u, 30 * u)
+    text(ctx, 'Sá Surf Waves', 50 * u, 36 * u, `800 ${12 * u}px ${MANROPE}`)
+
+    const card = { x: 12 * u, y: STORY_H - 150 * u, w: STORY_W - 24 * u, h: 136 * u }
+    roundRect(ctx, card, 18 * u)
+    ctx.fillStyle = 'rgba(4,18,31,0.85)'
+    ctx.fill()
+    ctx.lineWidth = 1 * u
+    ctx.strokeStyle = 'rgba(56,189,248,0.45)'
+    ctx.stroke()
+
+    const left = card.x + 14 * u
+    const spotSize = fit(ctx, d.spot, OUTFIT, 700, 26 * u, 190 * u)
+    text(ctx, d.spot, left, card.y + 34 * u, `700 ${spotSize}px ${OUTFIT}`)
+    text(ctx, `${d.city} · ${d.day} · ${d.hour}`, left, card.y + 52 * u, `600 ${12 * u}px ${MANROPE}`, { alpha: 0.8 })
+    if (d.height) {
+      const mW = text(ctx, ' m', card.x + card.w - 14 * u, card.y + 50 * u, `600 ${18 * u}px ${OUTFIT}`, { align: 'right', alpha: 0.7 })
+      text(ctx, d.height, card.x + card.w - 14 * u - mW, card.y + 50 * u, `700 ${46 * u}px ${OUTFIT}`, { align: 'right' })
+    }
+    const details = [d.period, d.wind && `vento ${d.wind}`, d.duration && `${d.duration.toLowerCase()} na água`].filter(Boolean).join(' · ')
+    text(ctx, details, left, card.y + 84 * u, `600 ${13 * u}px ${MANROPE}`, { alpha: 0.9 })
+    if (d.score) text(ctx, `Nota dos juízes: ${d.score}`, left, card.y + 112 * u, `800 ${14 * u}px ${MANROPE}`, { color: '#7dd3fc' })
+  },
+}
+
+/** 3. Foto emoldurada ("polaroid") sobre o degradê céu e mar do ícone. */
+const polaroid: StoryLayout = {
+  id: 'polaroid',
+  name: 'Polaroid',
+  draw(ctx, d, a, crop) {
+    shade(ctx, [[0, SKY], [0.55, '#0369a1'], [1, NAVY]])
+    const brand = 'Sá Surf Waves'
+    ctx.font = `800 ${13 * u}px ${MANROPE}`
+    const bw = 30 * u + 8 * u + ctx.measureText(brand).width
+    logo(ctx, a.logo, (STORY_W - bw) / 2, 22 * u, 30 * u)
+    text(ctx, brand, (STORY_W - bw) / 2 + 38 * u, 42 * u, `800 ${13 * u}px ${MANROPE}`)
+
+    const frame = { x: 22 * u, y: 72 * u, w: STORY_W - 44 * u, h: 440 * u }
+    ctx.save()
+    ctx.translate(frame.x + frame.w / 2, frame.y + frame.h / 2)
+    ctx.rotate((-2 * Math.PI) / 180)
+    ctx.translate(-(frame.x + frame.w / 2), -(frame.y + frame.h / 2))
+    ctx.shadowColor = 'rgba(0,0,0,0.5)'
+    ctx.shadowBlur = 30 * u
+    ctx.shadowOffsetY = 10 * u
+    ctx.fillStyle = '#fff'
+    ctx.fillRect(frame.x, frame.y, frame.w, frame.h)
+    ctx.shadowColor = 'transparent'
+    photo(ctx, a.photo, { x: frame.x + 8 * u, y: frame.y + 8 * u, w: frame.w - 16 * u, h: frame.h - 16 * u }, crop)
+    ctx.restore()
+
+    const title = d.height ? `${d.spot} · ${d.height} m` : d.spot
+    text(ctx, title, STORY_W / 2, STORY_H - 70 * u, `700 ${fit(ctx, title, OUTFIT, 700, 28 * u, 320 * u)}px ${OUTFIT}`, { align: 'center' })
+    const line = [d.day, d.hour, d.wind, d.score && `nota ${d.score}`].filter(Boolean).join(' · ')
+    text(ctx, line, STORY_W / 2, STORY_H - 48 * u, `600 ${13 * u}px ${MANROPE}`, { align: 'center', alpha: 0.85 })
+  },
+}
+
+/** 4. Minimalista: moldura fina, a altura grande e uma linha de texto. */
+const minimal: StoryLayout = {
+  id: 'minimalista',
+  name: 'Minimalista',
+  draw(ctx, d, a, crop) {
+    photo(ctx, a.photo, FULL, crop)
+    shade(ctx, [[0.55, 'rgba(2,11,20,0)'], [1, 'rgba(2,11,20,0.85)']])
+    roundRect(ctx, { x: 10 * u, y: 10 * u, w: STORY_W - 20 * u, h: STORY_H - 20 * u }, 16 * u)
+    ctx.lineWidth = 2 * u
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)'
+    ctx.stroke()
+    if (d.height) text(ctx, `${d.height} m`, 24 * u, STORY_H - 50 * u, `700 ${44 * u}px ${OUTFIT}`)
+    const line = [d.spot, d.day, d.hour, d.wind].filter(Boolean).join(' · ')
+    text(ctx, line, 24 * u, STORY_H - 28 * u, `700 ${14 * u}px ${MANROPE}`)
+    logo(ctx, a.logo, STORY_W - 60 * u, STORY_H - 62 * u, 32 * u)
+  },
+}
+
+/** 6. Número gigante, estilo capa de revista: a altura enorme só no contorno. */
+const magazine: StoryLayout = {
+  id: 'revista',
+  name: 'Revista',
+  draw(ctx, d, a, crop) {
+    photo(ctx, a.photo, FULL, crop)
+    shade(ctx, [[0, 'rgba(2,11,20,0.55)'], [0.4, 'rgba(2,11,20,0)'], [1, 'rgba(2,11,20,0.65)']])
+    const top = `${d.spot} · ${d.date.slice(0, 5)}`.toUpperCase()
+    text(ctx, top, 18 * u, 36 * u, `600 ${fit(ctx, top, OUTFIT, 600, 14 * u, 250 * u)}px ${OUTFIT}`, { spacing: 4 * u })
+    text(ctx, d.height ?? '—', 10 * u, STORY_H - 76 * u, `900 ${150 * u}px ${OUTFIT}`, { stroke: 2.5 * u })
+    const line = ['METROS', upper(d.wind), d.period?.toUpperCase()].filter((v) => v && v !== '—').join(' · ')
+    text(ctx, line, 18 * u, STORY_H - 46 * u, `700 ${15 * u}px ${OUTFIT}`, { spacing: 3 * u })
+    if (d.duration) text(ctx, `${d.duration} NA ÁGUA`, 18 * u, STORY_H - 24 * u, `700 ${12 * u}px ${OUTFIT}`, { spacing: 3 * u, alpha: 0.8 })
+    logo(ctx, a.logo, STORY_W - 52 * u, STORY_H - 56 * u, 32 * u)
+  },
+}
+
+/** Faixa de números com linhas finas entre eles (relatório da sessão). */
+function statsRow(ctx: CanvasRenderingContext2D, items: [string, string, string?][], x: number, y: number, width: number) {
+  const col = width / items.length
+  ctx.fillStyle = 'rgba(255,255,255,0.2)'
+  ctx.fillRect(x, y, width, 1 * u)
+  ctx.fillRect(x, y + 52 * u, width, 1 * u)
+  items.forEach(([label, value, color], i) => {
+    const cx = x + i * col + (i === 0 ? 0 : 10 * u)
+    if (i > 0) ctx.fillRect(x + i * col, y, 1 * u, 52 * u)
+    text(ctx, label, cx, y + 17 * u, `800 ${10 * u}px ${MANROPE}`, { spacing: 1.5 * u, alpha: 0.72 })
+    text(ctx, value, cx, y + 44 * u, `400 ${fit(ctx, value, BEBAS, 400, 28 * u, col - 14 * u)}px ${BEBAS}`, { color })
+  })
+}
+
+/** 12. Relatório da sessão: o pico enorme, seu nome e uma faixa com tempo, altura, vento e nota. */
+const report: StoryLayout = {
+  id: 'relatorio',
+  name: 'Relatório',
+  draw(ctx, d, a, crop) {
+    photo(ctx, a.photo, FULL, crop)
+    shade(ctx, [[0, 'rgba(2,11,20,0.45)'], [0.18, 'rgba(2,11,20,0)'], [0.42, 'rgba(2,11,20,0)'], [0.7, 'rgba(2,11,20,0.9)'], [1, '#020b14']])
+    logo(ctx, a.logo, 22 * u, 22 * u, 36 * u)
+    text(ctx, 'SESSÃO', STORY_W - 22 * u, 36 * u, `800 ${11 * u}px ${MANROPE}`, { align: 'right', spacing: 2 * u, alpha: 0.85 })
+    text(ctx, `${d.date} · ${d.hour.toUpperCase()}`, STORY_W - 22 * u, 52 * u, `800 ${11 * u}px ${MANROPE}`, { align: 'right', spacing: 2 * u, alpha: 0.85 })
+
+    const left = 22 * u
+    const width = STORY_W - 44 * u
+    text(ctx, 'SÁ SURF WAVES · SESSION REPORT', left, STORY_H - 196 * u, `800 ${10 * u}px ${MANROPE}`, { color: SKY, spacing: 1.6 * u })
+    const spot = d.spot.toUpperCase()
+    text(ctx, spot, left, STORY_H - 128 * u, `400 ${fit(ctx, spot, BEBAS, 400, 84 * u, width)}px ${BEBAS}`)
+    const name = `${d.firstName} ${d.lastName}`.trim().toUpperCase()
+    text(ctx, name, left, STORY_H - 98 * u, `400 ${fit(ctx, name, BEBAS, 400, 30 * u, width)}px ${BEBAS}`, { alpha: 0.92 })
+    statsRow(ctx, [['TEMPO', dash(d.duration)], ['ALTURA', d.height ? `${d.height} M` : '—'], ['VENTO', upper(d.wind)], ['NOTA', dash(d.score), SKY]], left, STORY_H - 80 * u, width)
+  },
+}
+
+/** 12c. Números grandes empilhados na lateral direita, como um placar; pico e nome embaixo. */
+const scoreboard: StoryLayout = {
+  id: 'placar',
+  name: 'Placar',
+  draw(ctx, d, a, crop) {
+    photo(ctx, a.photo, FULL, crop)
+    shade(ctx, [[0.5, 'rgba(2,11,20,0)'], [1, 'rgba(2,11,20,0.75)']], FULL, true)
+    shade(ctx, [[0, 'rgba(2,11,20,0.4)'], [0.2, 'rgba(2,11,20,0)'], [0.55, 'rgba(2,11,20,0)'], [1, 'rgba(2,11,20,0.9)']])
+    logo(ctx, a.logo, 22 * u, 22 * u, 36 * u)
+
+    const right = STORY_W - 22 * u
+    const stats: [string, string, string?][] = [
+      ['TEMPO', dash(d.duration)],
+      ['ALTURA', d.height ? `${d.height} M` : '—'],
+      ['VENTO', upper(d.wind)],
+      ['NOTA', dash(d.score), SKY],
+    ]
+    stats.forEach(([label, value, color], i) => {
+      const y = 120 * u + i * 66 * u
+      text(ctx, label, right, y, `800 ${10 * u}px ${MANROPE}`, { align: 'right', spacing: 1.6 * u, alpha: 0.72 })
+      text(ctx, value, right, y + 38 * u, `400 ${40 * u}px ${BEBAS}`, { align: 'right', color })
+    })
+
+    const left = 22 * u
+    const width = STORY_W - 44 * u
+    text(ctx, `SESSION REPORT · ${d.date}`, left, STORY_H - 128 * u, `800 ${10 * u}px ${MANROPE}`, { color: SKY, spacing: 1.6 * u })
+    const spot = d.spot.toUpperCase()
+    text(ctx, spot, left, STORY_H - 58 * u, `400 ${fit(ctx, spot, BEBAS, 400, 84 * u, width)}px ${BEBAS}`)
+    const name = `${d.firstName} ${d.lastName}`.trim().toUpperCase()
+    text(ctx, name, left, STORY_H - 28 * u, `400 ${fit(ctx, name, BEBAS, 400, 28 * u, width)}px ${BEBAS}`, { alpha: 0.9 })
+  },
+}
+
+/** Na ordem em que aparecem para escolher. */
+export const STORY_LAYOUTS: StoryLayout[] = [scoreboard, report, seaCard, magazine, polaroid, minimal]
+
+/** As fontes precisam estar carregadas antes de desenhar no canvas (senão sai na fonte padrão). */
+export function loadStoryFonts() {
+  return Promise.all([
+    document.fonts.load(`400 40px ${BEBAS}`),
+    document.fonts.load(`700 40px ${OUTFIT}`),
+    document.fonts.load(`900 40px ${OUTFIT}`),
+    document.fonts.load(`800 40px ${MANROPE}`),
+  ])
+}
