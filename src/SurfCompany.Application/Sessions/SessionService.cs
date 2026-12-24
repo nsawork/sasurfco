@@ -19,6 +19,7 @@ public sealed class SessionService(
     IImageStorage imageStorage,
     IForecastService forecasts,
     IWaveCalibrationService calibration,
+    IAchievementService achievements,
     TimeProvider clock,
     ILogger<SessionService> logger) : ISessionService
 {
@@ -38,6 +39,7 @@ public sealed class SessionService(
 
         var spot = await FindSpotAsync(request.SpotSlug, cancellationToken);
         var now = clock.GetUtcNow().UtcDateTime;
+        var unlockedBefore = await achievements.UnlockedIdsAsync(userId, cancellationToken);
         var details = new SessionDetails(request.StartedAtUtc, request.DurationMinutes, request.WaveHeightM, request.Caption, request.Visibility);
         var session = new SurfSession(userId, spot.Id, details, await ConditionsAtAsync(spot, UtcTime.Normalize(request.StartedAtUtc), cancellationToken), now);
 
@@ -61,6 +63,15 @@ public sealed class SessionService(
         }
 
         logger.LogInformation("Sessão {SessionId} criada com {Photos} foto(s)", session.Id, uploaded.Count);
+        try
+        {
+            await achievements.GrantNewAsync(userId, session.Id, unlockedBefore, cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // A sessão já está salva: falhar aqui só deixa de avisar a conquista (ela continua aparecendo no resumo).
+            logger.LogWarning(ex, "Não foi possível avisar as conquistas da sessão {SessionId}", session.Id);
+        }
         return await SessionQueries.GetVisibleAsync(db, session.Id, userId, cancellationToken);
     }
 
@@ -193,6 +204,7 @@ public static class SessionsModule
     public static IServiceCollection AddSessionsModule(this IServiceCollection services)
     {
         services.AddScoped<ISessionService, SessionService>();
+        services.AddScoped<IAchievementService, AchievementService>();
         services.AddScoped<ISurfSummaryService, SurfSummaryService>();
         return services;
     }

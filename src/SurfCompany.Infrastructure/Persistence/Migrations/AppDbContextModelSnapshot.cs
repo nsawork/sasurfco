@@ -303,6 +303,10 @@ namespace SurfCompany.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<string>("AchievementId")
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)");
+
                     b.Property<Guid?>("ActorId")
                         .HasColumnType("uuid");
 

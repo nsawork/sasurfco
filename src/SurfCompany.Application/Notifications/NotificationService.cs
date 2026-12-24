@@ -23,11 +23,15 @@ public sealed record NotificationDto(
     string? CommentText,
     decimal? Score,
     SeaAlertDto? SeaAlert,
+    AchievementNoticeDto? Achievement,
     DateTime CreatedAtUtc,
     bool IsRead);
 
 public sealed record SeaAlertDto(string SpotSlug, string SpotName, DateTime TimeUtc, double WaveHeightM, WindKind? WindKind,
     SeaAlertKind Kind = SeaAlertKind.BestOfDay, double? WindSpeedKmh = null);
+
+/// <summary>Nova conquista: qual (id) e o nome para mostrar ("10 sessões", "1ª vez em São Pedro").</summary>
+public sealed record AchievementNoticeDto(string Id, string Title);
 
 public sealed record NotificationListDto(IReadOnlyList<NotificationDto> Items, int UnreadCount);
 
@@ -57,7 +61,7 @@ public sealed class NotificationService(IAppDbContext db, ICurrentUser currentUs
             orderby n.CreatedAtUtc descending
             select new
             {
-                n.Id, n.Type, n.SessionId, n.CommentId, n.Score, n.SpotSlug, n.TargetTimeUtc, n.WaveHeightM, n.WindKind, n.AlertKind, n.WindSpeedKmh,
+                n.Id, n.Type, n.SessionId, n.CommentId, n.Score, n.SpotSlug, n.TargetTimeUtc, n.WaveHeightM, n.WindKind, n.AlertKind, n.WindSpeedKmh, n.AchievementId,
                 n.CreatedAtUtc, IsRead = n.ReadAtUtc != null,
                 Actor = db.UserProfiles.Where(p => p.UserId == n.ActorId)
                     .Select(p => new SessionAuthorDto(p.Username, p.DisplayName, p.AvatarUrl)).FirstOrDefault(),
@@ -86,8 +90,11 @@ public sealed class NotificationService(IAppDbContext db, ICurrentUser currentUs
             var alert = r.Type == NotificationType.SeaAlert && r.SpotSlug is { } slug && r.TargetTimeUtc is { } time
                 ? new SeaAlertDto(slug, r.AlertSpot ?? slug, time, r.WaveHeightM ?? 0, r.WindKind, r.AlertKind, r.WindSpeedKmh)
                 : null;
+            var achievement = r.Type == NotificationType.Achievement && r.AchievementId is { } aid
+                ? new AchievementNoticeDto(aid, AchievementCalculator.TitleOf(aid, r.SessionSpot))
+                : null;
             items.Add(new NotificationDto(r.Id, r.Type, r.Actor, 0, r.SessionId, r.SessionSpot, r.Photo, r.CommentId, r.Comment,
-                r.Score, alert, r.CreatedAtUtc, r.IsRead));
+                r.Score, alert, achievement, r.CreatedAtUtc, r.IsRead));
         }
 
         return new NotificationListDto(items.Take(PageSize).ToList(), await CountAsync(me, cancellationToken));

@@ -4,6 +4,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using SurfCompany.Application.Auth;
 using SurfCompany.Application.Notifications;
+using SurfCompany.Domain.Notifications;
 using SurfCompany.Application.Sessions;
 using SurfCompany.Application.Social;
 
@@ -101,6 +102,7 @@ public sealed class AccountDeletionTests(ApiFactory factory) : IClassFixture<Api
         Assert.Equal(0, stats.Following);
         Assert.Empty((await stays.GetFromJsonAsync<List<FriendRequestDto>>("/api/me/friend-requests", ApiJson.Options))!);
         var notifications = await stays.GetFromJsonAsync<NotificationListDto>("/api/me/notifications", ApiJson.Options);
-        Assert.Empty(notifications!.Items); // avisos que a conta apagada tinha gerado também saíram
+        // Avisos que a conta apagada tinha gerado também saíram (sobram só as conquistas da própria sessão).
+        Assert.All(notifications!.Items, n => Assert.Equal(NotificationType.Achievement, n.Type));
     }
 }

@@ -25,7 +25,8 @@ public sealed record SurfSummaryDto(
     IdealSeaDto? IdealSea,
     SummaryRecordsDto Records,
     IReadOnlyList<SummaryMonthDto> Months,
-    NextGoodDayDto? NextGoodDay);
+    NextGoodDayDto? NextGoodDay,
+    IReadOnlyList<AchievementDto>? Achievements = null);
 
 /// <summary>Um dia com sessão (data no horário de Brasília, "2026-12-18").</summary>
 public sealed record SummaryDayDto(DateOnly Date, int Sessions);
@@ -214,6 +215,13 @@ public sealed class SurfSummaryService(
         var starts = await visible.Select(s => s.StartedAtUtc).ToListAsync(cancellationToken);
         var years = starts.Select(s => SurfSummaryCalculator.LocalDate(s).Year).Distinct().OrderDescending().ToList();
 
+        // Conquistas são de sempre (não mudam com o ano escolhido).
+        var allForAchievements = (await visible
+                .Join(db.SurfSpots, s => s.SpotId, spot => spot.Id, (s, spot) => new { s.Id, spot.Slug, spot.Name, s.StartedAtUtc, s.DurationMinutes, s.Conditions })
+                .ToListAsync(cancellationToken))
+            .Select(r => new SummarySession(r.Id, r.Slug, r.Name, r.StartedAtUtc, r.DurationMinutes, r.Conditions, []))
+            .ToList();
+
         if (year is { } y)
         {
             var fromUtc = new DateTime(y, 1, 1, 0, 0, 0, DateTimeKind.Utc) - SurfSummaryCalculator.BrazilOffset;
@@ -234,7 +242,11 @@ public sealed class SurfSummaryService(
             .ToList();
 
         var summary = SurfSummaryCalculator.Build(sessions, year, years);
-        return summary with { NextGoodDay = await NextGoodDayAsync(ownerId, summary, cancellationToken) };
+        return summary with
+        {
+            NextGoodDay = await NextGoodDayAsync(ownerId, summary, cancellationToken),
+            Achievements = AchievementCalculator.Compute(allForAchievements),
+        };
     }
 
     /// <summary>Só para o próprio surfista e olhando o ano atual (ou tudo): é uma dica para ele, não um dado do passado.</summary>

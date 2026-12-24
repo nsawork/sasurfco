@@ -16,7 +16,10 @@ public enum NotificationType
     FriendAccepted,
 
     /// <summary>Aviso automático sobre o mar numa praia favorita (qual aviso: <see cref="SeaAlertKind"/>).</summary>
-    SeaAlert
+    SeaAlert,
+
+    /// <summary>Nova conquista ao publicar uma sessão (qual: AchievementId; a sessão que deu: SessionId).</summary>
+    Achievement
 }
 
 /// <summary>Qual alerta do mar é.</summary>
@@ -62,6 +65,9 @@ public class Notification : Entity
     public double? WindSpeedKmh { get; private set; }
     public SeaAlertKind AlertKind { get; private set; }
 
+    /// <summary>Qual conquista (só em Achievement), ex.: "sessoes-10", "pico-sao-pedro".</summary>
+    public string? AchievementId { get; private set; }
+
     public DateTime? ReadAtUtc { get; private set; }
 
     private Notification() { }
@@ -70,7 +76,7 @@ public class Notification : Entity
     public static Notification Social(Guid recipientId, Guid actorId, NotificationType type, DateTime nowUtc,
         Guid? sessionId = null, Guid? commentId = null, decimal? score = null)
     {
-        if (type == NotificationType.SeaAlert) throw new DomainException("Alerta do mar não tem autor.");
+        if (type is NotificationType.SeaAlert or NotificationType.Achievement) throw new DomainException("Aviso do próprio app não tem autor.");
         if (recipientId == actorId) throw new DomainException("Ninguém recebe aviso de si mesmo.");
         return new Notification
         {
@@ -85,6 +91,12 @@ public class Notification : Entity
         RecipientId = recipientId, Type = NotificationType.SeaAlert, CreatedAtUtc = nowUtc,
         SpotSlug = spotSlug, TargetTimeUtc = targetTimeUtc, WaveHeightM = Math.Round(waveHeightM, 1), WindKind = windKind,
         AlertKind = kind, WindSpeedKmh = windSpeedKmh is { } w ? Math.Round(w, 1) : null
+    };
+
+    public static Notification Achievement(Guid recipientId, Guid sessionId, string achievementId, DateTime nowUtc) => new()
+    {
+        RecipientId = recipientId, Type = NotificationType.Achievement, CreatedAtUtc = nowUtc,
+        SessionId = sessionId, AchievementId = achievementId
     };
 
     /// <summary>A pessoa mudou a nota: o mesmo aviso passa a mostrar a nota nova e volta a ser "novo".</summary>

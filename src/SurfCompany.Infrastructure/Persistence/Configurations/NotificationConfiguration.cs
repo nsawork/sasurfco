@@ -17,6 +17,7 @@ public sealed class NotificationConfiguration : IEntityTypeConfiguration<Notific
         builder.Property(n => n.AlertKind).HasConversion<string>().HasMaxLength(16);
         builder.Property(n => n.Score).HasPrecision(3, 1);
         builder.Property(n => n.SpotSlug).HasMaxLength(140);
+        builder.Property(n => n.AchievementId).HasMaxLength(160);
 
         builder.HasIndex(n => new { n.RecipientId, n.CreatedAtUtc }); // "meus avisos, dos mais novos"
         builder.HasIndex(n => new { n.RecipientId, n.ReadAtUtc });    // contador de não lidos
