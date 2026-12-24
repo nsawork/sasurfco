@@ -31,7 +31,7 @@ public static class SeaAlertRules
             .OrderByDescending(x => x.Hour.WaveHeightM).ThenBy(x => x.Hour.TimeUtc)
             .FirstOrDefault();
         return best.Slug is null ? null
-            : new NextGoodDayDto(best.Slug, best.Name, best.Hour.TimeUtc, best.Hour.WaveHeightM!.Value, best.Hour.WindKind);
+            : new NextGoodDayDto(best.Slug, best.Name, best.Hour.TimeUtc, best.Hour.WaveHeightM!.Value, best.Hour.WindKind, best.Hour.WindSpeedKmh);
     }
 
     /// <summary>

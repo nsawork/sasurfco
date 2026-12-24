@@ -56,7 +56,8 @@ public sealed record SummaryRecordsDto(
 public sealed record SummaryMonthDto(int Year, int Month, int Sessions);
 
 /// <summary>Melhor horário dos próximos dias nas praias que a pessoa mais surfa, perto do "mar ideal" dela.</summary>
-public sealed record NextGoodDayDto(string SpotSlug, string SpotName, DateTime TimeUtc, double WaveHeightM, WindKind? WindKind);
+public sealed record NextGoodDayDto(string SpotSlug, string SpotName, DateTime TimeUtc, double WaveHeightM, WindKind? WindKind,
+    double? WindSpeedKmh = null);
 
 public interface ISurfSummaryService
 {
@@ -183,7 +184,7 @@ public static class SurfSummaryCalculator
             .OrderBy(x => x.Penalty).ThenBy(x => x.Hour.TimeUtc)
             .FirstOrDefault();
         return best.Slug is null ? null
-            : new NextGoodDayDto(best.Slug, best.Name, best.Hour.TimeUtc, best.Hour.WaveHeightM!.Value, best.Hour.WindKind);
+            : new NextGoodDayDto(best.Slug, best.Name, best.Hour.TimeUtc, best.Hour.WaveHeightM!.Value, best.Hour.WindKind, best.Hour.WindSpeedKmh);
     }
 
     private static double WindPenalty(ForecastHourDto hour) =>

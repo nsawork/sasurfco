@@ -35,6 +35,7 @@ export interface AppNotification {
     timeUtc: string
     waveHeightM: number
     windKind: WindKind | null
+    windSpeedKmh: number | null
     /** Qual alerta: o diário (melhor hora de amanhã), "Passou de 1 metrão!" ou os de Uaradei. */
     kind: SeaAlertKind
   } | null

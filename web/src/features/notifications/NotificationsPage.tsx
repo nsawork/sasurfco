@@ -115,6 +115,8 @@ export function NotificationsPage() {
 
 /** Com 0,4 m ou menos (como aparece no app), o alerta avisa que o mar pode estar flat (igual à notificação no celular). */
 const isFlat = (heightM: number) => Math.round(heightM * 10) / 10 <= 0.4
+/** Vento abaixo de 5 km/h: "vento fraco" no lugar do tipo; com mar flat, nem fala do vento. */
+const isWeakWind = (kmh: number | null | undefined) => kmh != null && kmh < 5
 
 /** Título e ícone dos alertas especiais (o diário não tem título: é a frase "parecido com os seus dias preferidos"). */
 const ALERT: Record<Exclude<SeaAlertKind, 'bestOfDay'>, { title: string; icon: LucideIcon }> = {
@@ -125,7 +127,10 @@ const ALERT: Record<Exclude<SeaAlertKind, 'bestOfDay'>, { title: string; icon: L
 
 function SeaAlertCard({ n }: { n: AppNotification }) {
   const alert = n.seaAlert!
-  const wind = alert.windKind ? WIND_KINDS[alert.windKind] : null
+  const weak = isWeakWind(alert.windSpeedKmh)
+  const wind = weak
+    ? isFlat(alert.waveHeightM) ? null : { label: 'fraco', className: 'text-white' }
+    : alert.windKind ? WIND_KINDS[alert.windKind] : null
   const special = alert.kind && alert.kind !== 'bestOfDay' ? ALERT[alert.kind] : null
   const Icon = special?.icon ?? Waves
   const sunny = alert.kind === 'uaradeiComing' || alert.kind === 'uaradeiToday'

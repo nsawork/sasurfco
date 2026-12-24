@@ -59,6 +59,7 @@ public class Notification : Entity
     public DateTime? TargetTimeUtc { get; private set; }
     public double? WaveHeightM { get; private set; }
     public WindKind? WindKind { get; private set; }
+    public double? WindSpeedKmh { get; private set; }
     public SeaAlertKind AlertKind { get; private set; }
 
     public DateTime? ReadAtUtc { get; private set; }
@@ -79,11 +80,11 @@ public class Notification : Entity
     }
 
     public static Notification SeaAlert(Guid recipientId, string spotSlug, DateTime targetTimeUtc, double waveHeightM,
-        WindKind? windKind, DateTime nowUtc, SeaAlertKind kind = SeaAlertKind.BestOfDay) => new()
+        WindKind? windKind, DateTime nowUtc, SeaAlertKind kind = SeaAlertKind.BestOfDay, double? windSpeedKmh = null) => new()
     {
         RecipientId = recipientId, Type = NotificationType.SeaAlert, CreatedAtUtc = nowUtc,
         SpotSlug = spotSlug, TargetTimeUtc = targetTimeUtc, WaveHeightM = Math.Round(waveHeightM, 1), WindKind = windKind,
-        AlertKind = kind
+        AlertKind = kind, WindSpeedKmh = windSpeedKmh is { } w ? Math.Round(w, 1) : null
     };
 
     /// <summary>A pessoa mudou a nota: o mesmo aviso passa a mostrar a nota nova e volta a ser "novo".</summary>

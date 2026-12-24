@@ -103,7 +103,8 @@ public sealed class SeaAlertService(IAppDbContext db, IForecastService forecasts
             void Add(SeaAlertKind kind, NextGoodDayDto? pick)
             {
                 if (pick is null || !given.Add((user.Key, kind, SurfSummaryCalculator.LocalDate(pick.TimeUtc)))) return;
-                db.Notifications.Add(Notification.SeaAlert(user.Key, pick.SpotSlug, pick.TimeUtc, pick.WaveHeightM, pick.WindKind, now, kind));
+                db.Notifications.Add(Notification.SeaAlert(user.Key, pick.SpotSlug, pick.TimeUtc, pick.WaveHeightM, pick.WindKind, now, kind,
+                    pick.WindSpeedKmh));
                 created++;
                 if (!createdByUser.TryGetValue(user.Key, out var mine)) createdByUser[user.Key] = mine = [];
                 mine.Add((kind, pick));
@@ -178,7 +179,7 @@ public sealed class SeaAlertService(IAppDbContext db, IForecastService forecasts
         var pick = SurfSummaryCalculator.PickNextGoodDay(ideal, hours)
             ?? hours.Where(x => x.Hour.WaveHeightM is not null && (x.Hour.TimeUtc + SurfSummaryCalculator.BrazilOffset).Hour is >= 6 and <= 17)
                 .OrderByDescending(x => x.Hour.WaveHeightM).ThenBy(x => x.Hour.TimeUtc)
-                .Select(x => new NextGoodDayDto(x.Slug, x.Name, x.Hour.TimeUtc, x.Hour.WaveHeightM!.Value, x.Hour.WindKind))
+                .Select(x => new NextGoodDayDto(x.Slug, x.Name, x.Hour.TimeUtc, x.Hour.WaveHeightM!.Value, x.Hour.WindKind, x.Hour.WindSpeedKmh))
                 .FirstOrDefault();
         if (pick is null) return new PushTestResultDto(0, "Sem previsão de amanhã para as suas favoritas agora. Tente de novo mais tarde.");
 

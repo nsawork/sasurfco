@@ -11,8 +11,9 @@ public sealed class SeaAlertPushTests
     // Agora: qua 23/12, 18h em Brasília (21h UTC).
     private static readonly DateTime Now = new(2026, 12, 23, 21, 0, 0, DateTimeKind.Utc);
 
-    private static NextGoodDayDto Pick(string spot, int dayOffset, int localHour, double height, WindKind? wind = WindKind.Terral) =>
-        new(spot.ToLowerInvariant(), spot, new DateTime(2026, 12, 23 + dayOffset, localHour + 3, 0, 0, DateTimeKind.Utc), height, wind);
+    private static NextGoodDayDto Pick(string spot, int dayOffset, int localHour, double height, WindKind? wind = WindKind.Terral,
+        double windKmh = 12) =>
+        new(spot.ToLowerInvariant(), spot, new DateTime(2026, 12, 23 + dayOffset, localHour + 3, 0, 0, DateTimeKind.Utc), height, wind, windKmh);
 
     [Fact]
     public void Um_alerta_so_mostra_ele_e_abre_o_pico_naquela_hora()
@@ -61,6 +62,17 @@ public sealed class SeaAlertPushTests
         Assert.Equal("Amanhã às 8h Maresias deve ter 0,4 m e vento terral. O mar pode estar flat.", flat.Body);
         var notFlat = SeaAlertPush.Compose([(SeaAlertKind.BestOfDay, Pick("Maresias", 1, 8, 0.5))], Now)!;
         Assert.DoesNotContain("flat", notFlat.Body);
+    }
+
+    [Fact]
+    public void Vento_abaixo_de_5_vira_vento_fraco_e_com_mar_flat_fala_so_do_flat()
+    {
+        var weak = SeaAlertPush.Compose([(SeaAlertKind.BestOfDay, Pick("Maresias", 1, 8, 0.8, windKmh: 4))], Now)!;
+        Assert.Equal("Amanhã às 8h Maresias deve ter 0,8 m e vento fraco.", weak.Body);
+        var flatWeak = SeaAlertPush.Compose([(SeaAlertKind.BestOfDay, Pick("Maresias", 1, 8, 0.3, windKmh: 4))], Now)!;
+        Assert.Equal("Amanhã às 8h Maresias deve ter 0,3 m. O mar pode estar flat.", flatWeak.Body);
+        var flatWindy = SeaAlertPush.Compose([(SeaAlertKind.BestOfDay, Pick("Maresias", 1, 8, 0.3, WindKind.Maral, 15))], Now)!;
+        Assert.Equal("Amanhã às 8h Maresias deve ter 0,3 m e vento maral. O mar pode estar flat.", flatWindy.Body);
     }
 
     [Fact]

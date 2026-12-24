@@ -114,6 +114,11 @@ public static class SeaAlertPush
 
     public static bool IsFlat(double waveHeightM) => Math.Round(waveHeightM, 1) <= FlatM;
 
+    /// <summary>Abaixo disso o alerta diz "vento fraco" no lugar de terral/cruzado/maral (a direção quase não importa).</summary>
+    public const double WeakWindKmh = 5;
+
+    public static bool IsWeakWind(double? windSpeedKmh) => windSpeedKmh is < WeakWindKmh;
+
     public static PushMessageDto? Compose(IReadOnlyList<(SeaAlertKind Kind, NextGoodDayDto Pick)> alerts, DateTime nowUtc)
     {
         if (alerts.Count == 0) return null;
@@ -126,7 +131,9 @@ public static class SeaAlertPush
             SeaAlertKind.UaradeiComing => "Uaradei chegando! ☀️",
             _ => "Alerta do mar 🌊",
         };
-        var wind = pick.WindKind switch
+        var flatSea = IsFlat(pick.WaveHeightM);
+        // Mar flat com vento fraco: fala só do flat. Vento fraco com onda: "vento fraco". Senão, o tipo do vento.
+        var wind = IsWeakWind(pick.WindSpeedKmh) ? (flatSea ? "" : " e vento fraco") : pick.WindKind switch
         {
             WindKind.Terral => " e vento terral",
             WindKind.Cruzado => " e vento cruzado",
@@ -134,7 +141,7 @@ public static class SeaAlertPush
             _ => "",
         };
         var sunny = kind is SeaAlertKind.UaradeiToday or SeaAlertKind.UaradeiComing ? ", com muito sol" : "";
-        var flat = IsFlat(pick.WaveHeightM) ? " O mar pode estar flat." : "";
+        var flat = flatSea ? " O mar pode estar flat." : "";
         var more = alerts.Count > 1 ? $" + {alerts.Count - 1} {(alerts.Count == 2 ? "alerta" : "alertas")}" : "";
         var body = $"{When(pick.TimeUtc, nowUtc)} {pick.SpotName} deve ter {pick.WaveHeightM.ToString("0.0", PtBr)} m{wind}{sunny}.{flat}{more}";
 
