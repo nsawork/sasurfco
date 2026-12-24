@@ -1,5 +1,5 @@
 import '@fontsource/bebas-neue/400.css'
-import { Check, ChevronLeft, Download, Share } from 'lucide-react'
+import { Check, CheckCircle2, ChevronLeft, Download, Share } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
 import { Button } from '../../../components/ui'
@@ -55,6 +55,10 @@ export function StoryPage() {
   /** Story (9:16) ou post do feed (4:5): muda o quadro do ajuste e o tamanho da imagem. */
   const [format, setFormat] = useState<StoryFormat>('story')
   const [ready, setReady] = useState<{ key: string; file: File } | null>(null)
+  /** Imagem já enviada: mostra a tela de concluído (e, ao trocar a tela inteira, some a sobra do menu do iPhone). */
+  const [done, setDone] = useState(false)
+  /** Muda a cada cancelamento do menu de compartilhar: redesenha a tela para a sobra cinza do iPhone sumir. */
+  const [repaint, setRepaint] = useState(0)
   const assets = loaded && loaded.url === photoUrl ? loaded.assets : null
   const fileKey = `${photoUrl}|${format}|${layout}|${crop.zoom}|${crop.dx}|${crop.dy}`
   const file = ready && ready.key === fileKey ? ready.file : null
@@ -100,7 +104,12 @@ export function StoryPage() {
   async function share() {
     if (!file) return
     if (navigator.canShare?.({ files: [file] })) {
-      await navigator.share({ files: [file] }).catch(() => {})
+      try {
+        await navigator.share({ files: [file] })
+        setDone(true)
+      } catch {
+        setRepaint((n) => n + 1) // cancelou: fica no passo 3, só redesenha
+      }
       return
     }
     // Computador (ou navegador sem compartilhar arquivo): baixa a imagem.
@@ -110,6 +119,7 @@ export function StoryPage() {
     a.download = file.name
     a.click()
     URL.revokeObjectURL(url)
+    setDone(true)
   }
 
   // Sair sem postar: volta pela história do navegador (assim o "voltar" da sessão leva ao feed, e não de novo ao
@@ -120,7 +130,16 @@ export function StoryPage() {
   }
 
   return (
-    <main className="page-in relative min-h-full">
+    <main key={repaint} className="page-in relative min-h-full">
+      {done ? (
+        <DoneScreen
+          onAnother={() => {
+            setDone(false)
+            setStep(3)
+          }}
+          onLeave={leave}
+        />
+      ) : (
       <div className="mx-auto max-w-[520px] px-4 pt-[max(1.25rem,env(safe-area-inset-top))] pb-32 lg:pt-10">
         {/* Igual ao "nova sessão": barra dos 3 passos em cima. */}
         <div className="flex gap-1.5" aria-hidden="true">
@@ -231,7 +250,29 @@ export function StoryPage() {
           </div>
         )}
       </div>
+      )}
     </main>
+  )
+}
+
+/** Depois de enviar: confirmação, lembrete de marcar o @sa.surf e os caminhos para fazer outra ou sair. */
+function DoneScreen({ onAnother, onLeave }: { onAnother(): void; onLeave(): void }) {
+  return (
+    <div className="mx-auto flex min-h-[70dvh] max-w-[520px] flex-col items-center justify-center px-6 pt-[max(1.25rem,env(safe-area-inset-top))] pb-32 text-center">
+      <CheckCircle2 className="size-16 text-emerald-300 drop-shadow-[0_0_18px_rgb(110_231_183/0.5)]" />
+      <h1 className="mt-4 font-display text-3xl font-semibold">Imagem enviada!</h1>
+      <p className="mt-2 text-sm text-white/70">
+        Agora é só postar. Não esquece de marcar o <span className="font-extrabold text-sky-300">@sa.surf</span> 🤙
+      </p>
+      <div className="mt-8 flex w-full gap-3">
+        <button type="button" onClick={onLeave} className="flex-1 rounded-full bg-white/10 py-3 text-sm font-bold hover:bg-white/15">
+          Voltar para a sessão
+        </button>
+        <Button type="button" className="flex-1" onClick={onAnother}>
+          Criar outra
+        </Button>
+      </div>
+    </div>
   )
 }
 
