@@ -6,7 +6,7 @@ import { Button } from '../../../components/ui'
 import { useAuth } from '../../auth/authContext'
 import { cloudinaryResized, type Session } from '../sessionApi'
 import { clampCrop, coverPlacement, START_CROP, type Crop } from './crop'
-import { loadStoryFonts, STORY_H, STORY_LAYOUTS, STORY_W, type StoryAssets } from './layouts'
+import { FORMAT_HEIGHT, loadStoryFonts, STORY_LAYOUTS, STORY_W, type StoryAssets, type StoryFormat } from './layouts'
 import { storyData, type StoryData } from './storyData'
 
 /** Os 3 passos, na ordem (1 = foto, 2 = ajuste, 3 = layout). */
@@ -25,12 +25,13 @@ function loadImage(src: string) {
   })
 }
 
-function render(canvas: HTMLCanvasElement, layoutIndex: number, data: StoryData, assets: StoryAssets, crop: Crop) {
+function render(canvas: HTMLCanvasElement, layoutIndex: number, data: StoryData, assets: StoryAssets, crop: Crop, format: StoryFormat) {
   const ctx = canvas.getContext('2d')
   if (!ctx) return
-  ctx.setTransform(canvas.width / STORY_W, 0, 0, canvas.height / STORY_H, 0, 0)
-  ctx.clearRect(0, 0, STORY_W, STORY_H)
-  STORY_LAYOUTS[layoutIndex].draw(ctx, data, assets, crop)
+  const H = FORMAT_HEIGHT[format]
+  ctx.setTransform(canvas.width / STORY_W, 0, 0, canvas.height / H, 0, 0)
+  ctx.clearRect(0, 0, STORY_W, H)
+  STORY_LAYOUTS[layoutIndex].draw(ctx, data, assets, crop, H)
 }
 
 /**
@@ -51,9 +52,11 @@ export function StoryPage() {
   const [loaded, setLoaded] = useState<{ url: string; assets: StoryAssets } | null>(null)
   const [crop, setCrop] = useState<Crop>(START_CROP)
   const [layout, setLayout] = useState(0)
+  /** Story (9:16) ou post do feed (4:5): muda o quadro do ajuste e o tamanho da imagem. */
+  const [format, setFormat] = useState<StoryFormat>('story')
   const [ready, setReady] = useState<{ key: string; file: File } | null>(null)
   const assets = loaded && loaded.url === photoUrl ? loaded.assets : null
-  const fileKey = `${photoUrl}|${layout}|${crop.zoom}|${crop.dx}|${crop.dy}`
+  const fileKey = `${photoUrl}|${format}|${layout}|${crop.zoom}|${crop.dx}|${crop.dy}`
   const file = ready && ready.key === fileKey ? ready.file : null
 
   useEffect(() => {
@@ -88,11 +91,11 @@ export function StoryPage() {
     if (step !== 3 || !assets || !data || !session) return
     const canvas = document.createElement('canvas')
     canvas.width = STORY_W
-    canvas.height = STORY_H
-    render(canvas, layout, data, assets, crop)
-    const name = `sa-surf-waves-${session.spot.slug}.png`
+    canvas.height = FORMAT_HEIGHT[format]
+    render(canvas, layout, data, assets, crop, format)
+    const name = `sa-surf-waves-${session.spot.slug}-${format}.png`
     canvas.toBlob((blob) => blob && setReady({ key: fileKey, file: new File([blob], name, { type: 'image/png' }) }), 'image/png')
-  }, [step, assets, data, session, layout, crop, fileKey])
+  }, [step, assets, data, session, layout, crop, format, fileKey])
 
   async function share() {
     if (!file) return
@@ -160,30 +163,34 @@ export function StoryPage() {
 
         {!error && session && step === 2 && (
           <section className="mt-1">
-            <p className="text-sm text-white/55">Arraste para escolher a parte que aparece. Dois dedos (ou a barra) para zoom.</p>
+            <FormatSwitch format={format} onChange={setFormat} />
+            <p className="mt-3 text-sm text-white/55">Arraste para escolher a parte que aparece. Dois dedos (ou a barra) para zoom.</p>
             {assets && data ? (
-              <AdjustFrame assets={assets} crop={crop} onChange={setCrop} />
+              <AdjustFrame assets={assets} crop={crop} format={format} onChange={setCrop} />
             ) : (
-              <div className="mx-auto mt-4 aspect-[9/16] w-full max-w-[340px] animate-pulse rounded-3xl bg-white/10" />
+              <div className={`mx-auto mt-4 w-full max-w-[340px] animate-pulse rounded-3xl bg-white/10 ${format === 'story' ? 'aspect-[9/16]' : 'aspect-[4/5]'}`} />
             )}
           </section>
         )}
 
         {!error && session && step === 3 && assets && data && (
           <section className="mt-1">
-            <p className="text-sm text-white/55">Deslize para ver os {STORY_LAYOUTS.length} e toque no que mais gostar.</p>
+            <FormatSwitch format={format} onChange={setFormat} />
+            <p className="mt-3 text-sm text-white/55">Deslize para ver os {STORY_LAYOUTS.length} e toque no que mais gostar.</p>
             {/* py-2: espaço para o contorno azul do escolhido não ser cortado pela rolagem. */}
             <div className="no-scrollbar -mx-4 mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 py-2">
               {STORY_LAYOUTS.map((l, i) => (
                 <button key={l.id} type="button" onClick={() => setLayout(i)} className="shrink-0 snap-center text-center" aria-pressed={layout === i}>
-                  <LayoutPreview index={i} data={data} assets={assets} crop={crop} selected={layout === i} />
+                  <LayoutPreview index={i} data={data} assets={assets} crop={crop} format={format} selected={layout === i} />
                   <span className={`mt-2 inline-flex items-center gap-1 text-sm font-bold ${layout === i ? 'text-sky-300' : 'text-white/70'}`}>
                     {layout === i && <Check className="size-4" />} {l.name}
                   </span>
                 </button>
               ))}
             </div>
-            <p className="mt-1 text-center text-xs text-white/55">No iPhone: escolha Instagram → Stories, ou Salvar Imagem.</p>
+            <p className="mt-1 text-center text-xs text-white/55">
+              No iPhone: escolha {format === 'story' ? 'Instagram → Stories' : 'Instagram → Feed'}, ou Salvar Imagem.
+            </p>
           </section>
         )}
 
@@ -215,28 +222,57 @@ export function StoryPage() {
 }
 
 /** Prévia de um layout (desenhada em tamanho menor, mas com a mesma conta da imagem final). */
-function LayoutPreview({ index, data, assets, crop, selected }: { index: number; data: StoryData; assets: StoryAssets; crop: Crop; selected: boolean }) {
+function LayoutPreview({ index, data, assets, crop, format, selected }: {
+  index: number
+  data: StoryData
+  assets: StoryAssets
+  crop: Crop
+  format: StoryFormat
+  selected: boolean
+}) {
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
-    if (ref.current) render(ref.current, index, data, assets, crop)
-  }, [index, data, assets, crop])
+    if (ref.current) render(ref.current, index, data, assets, crop, format)
+  }, [index, data, assets, crop, format])
   return (
     <canvas
+      key={format}
       ref={ref}
       width={STORY_W / 2}
-      height={STORY_H / 2}
-      className={`block h-[400px] w-[225px] rounded-2xl transition ${selected ? 'ring-3 ring-sky-400' : 'opacity-80'}`}
+      height={FORMAT_HEIGHT[format] / 2}
+      className={`block w-[225px] rounded-2xl transition ${format === 'story' ? 'h-[400px]' : 'h-[281px]'} ${selected ? 'ring-3 ring-sky-400' : 'opacity-80'}`}
     />
   )
 }
 
 /** Quadro em pé com a foto: arrastar move, pinça (dois dedos), roda do mouse ou a barra dão zoom. */
-function AdjustFrame({ assets, crop, onChange }: { assets: StoryAssets; crop: Crop; onChange(c: Crop): void }) {
+/** Story (9:16) ou Feed (4:5). */
+function FormatSwitch({ format, onChange }: { format: StoryFormat; onChange(f: StoryFormat): void }) {
+  const option = (value: StoryFormat, label: string) => (
+    <button
+      type="button"
+      onClick={() => onChange(value)}
+      aria-pressed={format === value}
+      className={`flex-1 rounded-full py-1.5 text-sm font-bold transition ${format === value ? 'bg-sky-500 text-white' : 'text-white/70 hover:text-white'}`}
+    >
+      {label}
+    </button>
+  )
+  return (
+    <div className="mt-3 flex rounded-full bg-white/10 p-1">
+      {option('story', 'Story')}
+      {option('feed', 'Feed (4:5)')}
+    </div>
+  )
+}
+
+function AdjustFrame({ assets, crop, format, onChange }: { assets: StoryAssets; crop: Crop; format: StoryFormat; onChange(c: Crop): void }) {
   const ref = useRef<HTMLCanvasElement>(null)
   const pointers = useRef(new Map<number, { x: number; y: number }>())
   const pinch = useRef<{ distance: number; zoom: number } | null>(null)
   const { photo } = assets
-  const set = (c: Crop) => onChange(clampCrop(photo.naturalWidth, photo.naturalHeight, 9, 16, c))
+  const [frameW, frameH] = format === 'story' ? [9, 16] : [4, 5]
+  const set = (c: Crop) => onChange(clampCrop(photo.naturalWidth, photo.naturalHeight, frameW, frameH, c))
 
   useEffect(() => {
     const canvas = ref.current
@@ -279,14 +315,15 @@ function AdjustFrame({ assets, crop, onChange }: { assets: StoryAssets; crop: Cr
     <div className="mt-4">
       <canvas
         ref={ref}
+        key={format}
         width={720}
-        height={1280}
+        height={format === 'story' ? 1280 : 900}
         onPointerDown={down}
         onPointerMove={move}
         onPointerUp={up}
         onPointerCancel={up}
         onWheel={(e) => set({ ...crop, zoom: crop.zoom * (e.deltaY < 0 ? 1.08 : 1 / 1.08) })}
-        className="mx-auto block aspect-[9/16] w-full max-w-[340px] cursor-grab touch-none rounded-3xl ring-1 ring-white/20 active:cursor-grabbing"
+        className={`mx-auto block w-full max-w-[340px] cursor-grab touch-none rounded-3xl ring-1 ring-white/20 active:cursor-grabbing ${format === 'story' ? 'aspect-[9/16]' : 'aspect-[4/5]'}`}
         aria-label="Foto do story: arraste para ajustar"
       />
       <label className="mx-auto mt-3 flex max-w-[340px] items-center gap-3 text-xs font-semibold text-white/60">

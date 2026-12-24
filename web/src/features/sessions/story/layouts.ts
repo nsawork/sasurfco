@@ -1,9 +1,15 @@
 import { coverPlacement, type Crop, type Rect } from './crop'
 import type { StoryData } from './storyData'
 
-/** Tamanho do story do Instagram (9:16). As medidas dos layouts foram pensadas numa tela de 360 × 640: u = 3. */
+/**
+ * Tamanhos do Instagram: story 9:16 (1080 × 1920) e feed 4:5 (1080 × 1350). A largura é sempre 1080; as medidas dos
+ * layouts foram pensadas numa tela de 360 de largura: u = 3. Quem fica embaixo conta a partir da altura (H).
+ */
 export const STORY_W = 1080
 export const STORY_H = 1920
+export const FEED_H = 1350
+export type StoryFormat = 'story' | 'feed'
+export const FORMAT_HEIGHT: Record<StoryFormat, number> = { story: STORY_H, feed: FEED_H }
 const u = STORY_W / 360
 
 const SKY = '#38bdf8'
@@ -20,10 +26,11 @@ export interface StoryAssets {
 export interface StoryLayout {
   id: string
   name: string
-  draw(ctx: CanvasRenderingContext2D, data: StoryData, assets: StoryAssets, crop: Crop): void
+  /** H = altura da imagem (story ou feed). */
+  draw(ctx: CanvasRenderingContext2D, data: StoryData, assets: StoryAssets, crop: Crop, H: number): void
 }
 
-const FULL: Rect = { x: 0, y: 0, w: STORY_W, h: STORY_H }
+const full = (H: number): Rect => ({ x: 0, y: 0, w: STORY_W, h: H })
 
 // ---------- ajudantes de desenho ----------
 
@@ -38,7 +45,7 @@ function photo(ctx: CanvasRenderingContext2D, img: HTMLImageElement, rect: Rect,
 }
 
 /** Degradê vertical com paradas [posição 0–1, cor]. */
-function shade(ctx: CanvasRenderingContext2D, stops: [number, string][], rect: Rect = FULL, horizontal = false) {
+function shade(ctx: CanvasRenderingContext2D, stops: [number, string][], rect: Rect, horizontal = false) {
   const g = horizontal ? ctx.createLinearGradient(rect.x, 0, rect.x + rect.w, 0) : ctx.createLinearGradient(0, rect.y, 0, rect.y + rect.h)
   for (const [at, color] of stops) g.addColorStop(at, color)
   ctx.fillStyle = g
@@ -108,19 +115,19 @@ function roundRect(ctx: CanvasRenderingContext2D, r: Rect, radius: number) {
 const dash = (v: string | null) => v ?? '—'
 const upper = (v: string | null) => (v ? v.toUpperCase() : '—')
 
-// ---------- os 6 layouts aprovados ----------
+// ---------- os layouts aprovados ----------
 
 /** 2. Cartão "o mar naquela hora": foto cheia e um cartão escuro embaixo, igual ao do app. */
 const seaCard: StoryLayout = {
   id: 'cartao',
   name: 'Cartão do mar',
-  draw(ctx, d, a, crop) {
-    photo(ctx, a.photo, FULL, crop)
-    shade(ctx, [[0, 'rgba(2,11,20,0.7)'], [0.3, 'rgba(2,11,20,0)'], [0.55, 'rgba(2,11,20,0)'], [1, 'rgba(2,11,20,0.85)']])
+  draw(ctx, d, a, crop, H) {
+    photo(ctx, a.photo, full(H), crop)
+    shade(ctx, [[0, 'rgba(2,11,20,0.7)'], [0.3, 'rgba(2,11,20,0)'], [0.55, 'rgba(2,11,20,0)'], [1, 'rgba(2,11,20,0.85)']], full(H))
     logo(ctx, a.logo, 14 * u, 16 * u, 30 * u)
     text(ctx, 'Sá Surf Waves', 50 * u, 36 * u, `800 ${12 * u}px ${MANROPE}`)
 
-    const card = { x: 12 * u, y: STORY_H - 150 * u, w: STORY_W - 24 * u, h: 136 * u }
+    const card = { x: 12 * u, y: H - 150 * u, w: STORY_W - 24 * u, h: 136 * u }
     roundRect(ctx, card, 18 * u)
     ctx.fillStyle = 'rgba(4,18,31,0.85)'
     ctx.fill()
@@ -146,15 +153,15 @@ const seaCard: StoryLayout = {
 const polaroid: StoryLayout = {
   id: 'polaroid',
   name: 'Polaroid',
-  draw(ctx, d, a, crop) {
-    shade(ctx, [[0, SKY], [0.55, '#0369a1'], [1, NAVY]])
+  draw(ctx, d, a, crop, H) {
+    shade(ctx, [[0, SKY], [0.55, '#0369a1'], [1, NAVY]], full(H))
     const brand = 'Sá Surf Waves'
     ctx.font = `800 ${13 * u}px ${MANROPE}`
     const bw = 30 * u + 8 * u + ctx.measureText(brand).width
     logo(ctx, a.logo, (STORY_W - bw) / 2, 22 * u, 30 * u)
     text(ctx, brand, (STORY_W - bw) / 2 + 38 * u, 42 * u, `800 ${13 * u}px ${MANROPE}`)
 
-    const frame = { x: 22 * u, y: 72 * u, w: STORY_W - 44 * u, h: 440 * u }
+    const frame = { x: 22 * u, y: 72 * u, w: STORY_W - 44 * u, h: H - 200 * u }
     ctx.save()
     ctx.translate(frame.x + frame.w / 2, frame.y + frame.h / 2)
     ctx.rotate((-2 * Math.PI) / 180)
@@ -169,9 +176,9 @@ const polaroid: StoryLayout = {
     ctx.restore()
 
     const title = d.height ? `${d.spot} · ${d.height} m` : d.spot
-    text(ctx, title, STORY_W / 2, STORY_H - 70 * u, `700 ${fit(ctx, title, OUTFIT, 700, 28 * u, 320 * u)}px ${OUTFIT}`, { align: 'center' })
+    text(ctx, title, STORY_W / 2, H - 70 * u, `700 ${fit(ctx, title, OUTFIT, 700, 28 * u, 320 * u)}px ${OUTFIT}`, { align: 'center' })
     const line = [d.day, d.hour, d.wind, d.score && `nota ${d.score}`].filter(Boolean).join(' · ')
-    text(ctx, line, STORY_W / 2, STORY_H - 48 * u, `600 ${13 * u}px ${MANROPE}`, { align: 'center', alpha: 0.85 })
+    text(ctx, line, STORY_W / 2, H - 48 * u, `600 ${13 * u}px ${MANROPE}`, { align: 'center', alpha: 0.85 })
   },
 }
 
@@ -179,17 +186,18 @@ const polaroid: StoryLayout = {
 const minimal: StoryLayout = {
   id: 'minimalista',
   name: 'Minimalista',
-  draw(ctx, d, a, crop) {
-    photo(ctx, a.photo, FULL, crop)
-    shade(ctx, [[0.55, 'rgba(2,11,20,0)'], [1, 'rgba(2,11,20,0.85)']])
-    roundRect(ctx, { x: 10 * u, y: 10 * u, w: STORY_W - 20 * u, h: STORY_H - 20 * u }, 16 * u)
+  draw(ctx, d, a, crop, H) {
+    photo(ctx, a.photo, full(H), crop)
+    shade(ctx, [[0.55, 'rgba(2,11,20,0)'], [1, 'rgba(2,11,20,0.85)']], full(H))
+    roundRect(ctx, { x: 10 * u, y: 10 * u, w: STORY_W - 20 * u, h: H - 20 * u }, 16 * u)
     ctx.lineWidth = 2 * u
     ctx.strokeStyle = 'rgba(255,255,255,0.85)'
     ctx.stroke()
-    if (d.height) text(ctx, `${d.height} m`, 24 * u, STORY_H - 50 * u, `700 ${44 * u}px ${OUTFIT}`)
+    if (d.height) text(ctx, `${d.height} m`, 24 * u, H - 50 * u, `700 ${44 * u}px ${OUTFIT}`)
     const line = [d.spot, d.day, d.hour, d.wind].filter(Boolean).join(' · ')
-    text(ctx, line, 24 * u, STORY_H - 28 * u, `700 ${14 * u}px ${MANROPE}`)
-    logo(ctx, a.logo, STORY_W - 60 * u, STORY_H - 62 * u, 32 * u)
+    // Até antes da logo: pico de nome comprido diminui a letra em vez de passar por baixo dela.
+    text(ctx, line, 24 * u, H - 28 * u, `700 ${fit(ctx, line, MANROPE, 700, 14 * u, STORY_W - 100 * u)}px ${MANROPE}`)
+    logo(ctx, a.logo, STORY_W - 60 * u, H - 62 * u, 32 * u)
   },
 }
 
@@ -197,16 +205,16 @@ const minimal: StoryLayout = {
 const magazine: StoryLayout = {
   id: 'revista',
   name: 'Revista',
-  draw(ctx, d, a, crop) {
-    photo(ctx, a.photo, FULL, crop)
-    shade(ctx, [[0, 'rgba(2,11,20,0.55)'], [0.4, 'rgba(2,11,20,0)'], [1, 'rgba(2,11,20,0.65)']])
+  draw(ctx, d, a, crop, H) {
+    photo(ctx, a.photo, full(H), crop)
+    shade(ctx, [[0, 'rgba(2,11,20,0.55)'], [0.4, 'rgba(2,11,20,0)'], [1, 'rgba(2,11,20,0.65)']], full(H))
     const top = `${d.spot} · ${d.date.slice(0, 5)}`.toUpperCase()
     text(ctx, top, 18 * u, 36 * u, `600 ${fit(ctx, top, OUTFIT, 600, 14 * u, 250 * u)}px ${OUTFIT}`, { spacing: 4 * u })
-    text(ctx, d.height ?? '—', 10 * u, STORY_H - 76 * u, `900 ${150 * u}px ${OUTFIT}`, { stroke: 2.5 * u })
+    text(ctx, d.height ?? '—', 10 * u, H - 76 * u, `900 ${150 * u}px ${OUTFIT}`, { stroke: 2.5 * u })
     const line = ['METROS', upper(d.wind), d.period?.toUpperCase()].filter((v) => v && v !== '—').join(' · ')
-    text(ctx, line, 18 * u, STORY_H - 46 * u, `700 ${15 * u}px ${OUTFIT}`, { spacing: 3 * u })
-    if (d.duration) text(ctx, `${d.duration} NA ÁGUA`, 18 * u, STORY_H - 24 * u, `700 ${12 * u}px ${OUTFIT}`, { spacing: 3 * u, alpha: 0.8 })
-    logo(ctx, a.logo, STORY_W - 52 * u, STORY_H - 56 * u, 32 * u)
+    text(ctx, line, 18 * u, H - 46 * u, `700 ${15 * u}px ${OUTFIT}`, { spacing: 3 * u })
+    if (d.duration) text(ctx, `${d.duration} NA ÁGUA`, 18 * u, H - 24 * u, `700 ${12 * u}px ${OUTFIT}`, { spacing: 3 * u, alpha: 0.8 })
+    logo(ctx, a.logo, STORY_W - 52 * u, H - 56 * u, 32 * u)
   },
 }
 
@@ -228,21 +236,21 @@ function statsRow(ctx: CanvasRenderingContext2D, items: [string, string, string?
 const report: StoryLayout = {
   id: 'relatorio',
   name: 'Relatório',
-  draw(ctx, d, a, crop) {
-    photo(ctx, a.photo, FULL, crop)
-    shade(ctx, [[0, 'rgba(2,11,20,0.45)'], [0.18, 'rgba(2,11,20,0)'], [0.42, 'rgba(2,11,20,0)'], [0.7, 'rgba(2,11,20,0.9)'], [1, '#020b14']])
+  draw(ctx, d, a, crop, H) {
+    photo(ctx, a.photo, full(H), crop)
+    shade(ctx, [[0, 'rgba(2,11,20,0.45)'], [0.18, 'rgba(2,11,20,0)'], [0.42, 'rgba(2,11,20,0)'], [0.7, 'rgba(2,11,20,0.9)'], [1, '#020b14']], full(H))
     logo(ctx, a.logo, 22 * u, 22 * u, 36 * u)
     text(ctx, 'SESSÃO', STORY_W - 22 * u, 36 * u, `800 ${11 * u}px ${MANROPE}`, { align: 'right', spacing: 2 * u, alpha: 0.85 })
     text(ctx, `${d.date} · ${d.hour.toUpperCase()}`, STORY_W - 22 * u, 52 * u, `800 ${11 * u}px ${MANROPE}`, { align: 'right', spacing: 2 * u, alpha: 0.85 })
 
     const left = 22 * u
     const width = STORY_W - 44 * u
-    text(ctx, 'SÁ SURF WAVES · SESSION REPORT', left, STORY_H - 196 * u, `800 ${10 * u}px ${MANROPE}`, { color: SKY, spacing: 1.6 * u })
+    text(ctx, 'SÁ SURF WAVES · SESSION REPORT', left, H - 196 * u, `800 ${10 * u}px ${MANROPE}`, { color: SKY, spacing: 1.6 * u })
     const spot = d.spot.toUpperCase()
-    text(ctx, spot, left, STORY_H - 128 * u, `400 ${fit(ctx, spot, BEBAS, 400, 84 * u, width)}px ${BEBAS}`)
+    text(ctx, spot, left, H - 128 * u, `400 ${fit(ctx, spot, BEBAS, 400, 84 * u, width)}px ${BEBAS}`)
     const name = `${d.firstName} ${d.lastName}`.trim().toUpperCase()
-    text(ctx, name, left, STORY_H - 98 * u, `400 ${fit(ctx, name, BEBAS, 400, 30 * u, width)}px ${BEBAS}`, { alpha: 0.92 })
-    statsRow(ctx, [['TEMPO', dash(d.duration)], ['ALTURA', d.height ? `${d.height} M` : '—'], ['VENTO', upper(d.wind)], ['NOTA', dash(d.score), SKY]], left, STORY_H - 80 * u, width)
+    text(ctx, name, left, H - 98 * u, `400 ${fit(ctx, name, BEBAS, 400, 30 * u, width)}px ${BEBAS}`, { alpha: 0.92 })
+    statsRow(ctx, [['TEMPO', dash(d.duration)], ['ALTURA', d.height ? `${d.height} M` : '—'], ['VENTO', upper(d.wind)], ['NOTA', dash(d.score), SKY]], left, H - 80 * u, width)
   },
 }
 
@@ -250,10 +258,10 @@ const report: StoryLayout = {
 const scoreboard: StoryLayout = {
   id: 'placar',
   name: 'Placar',
-  draw(ctx, d, a, crop) {
-    photo(ctx, a.photo, FULL, crop)
-    shade(ctx, [[0.5, 'rgba(2,11,20,0)'], [1, 'rgba(2,11,20,0.75)']], FULL, true)
-    shade(ctx, [[0, 'rgba(2,11,20,0.4)'], [0.2, 'rgba(2,11,20,0)'], [0.55, 'rgba(2,11,20,0)'], [1, 'rgba(2,11,20,0.9)']])
+  draw(ctx, d, a, crop, H) {
+    photo(ctx, a.photo, full(H), crop)
+    shade(ctx, [[0.5, 'rgba(2,11,20,0)'], [1, 'rgba(2,11,20,0.75)']], full(H), true)
+    shade(ctx, [[0, 'rgba(2,11,20,0.4)'], [0.2, 'rgba(2,11,20,0)'], [0.55, 'rgba(2,11,20,0)'], [1, 'rgba(2,11,20,0.9)']], full(H))
     logo(ctx, a.logo, 22 * u, 22 * u, 36 * u)
 
     const right = STORY_W - 22 * u
@@ -263,19 +271,20 @@ const scoreboard: StoryLayout = {
       ['VENTO', upper(d.wind)],
       ['NOTA', dash(d.score), SKY],
     ]
+    const compact = H < STORY_H
     stats.forEach(([label, value, color], i) => {
-      const y = 120 * u + i * 66 * u
+      const y = (compact ? 34 : 120) * u + i * (compact ? 52 : 66) * u
       text(ctx, label, right, y, `800 ${10 * u}px ${MANROPE}`, { align: 'right', spacing: 1.6 * u, alpha: 0.72 })
-      text(ctx, value, right, y + 38 * u, `400 ${40 * u}px ${BEBAS}`, { align: 'right', color })
+      text(ctx, value, right, y + (compact ? 31 : 38) * u, `400 ${(compact ? 32 : 40) * u}px ${BEBAS}`, { align: 'right', color })
     })
 
     const left = 22 * u
     const width = STORY_W - 44 * u
-    text(ctx, `SESSION REPORT · ${d.date}`, left, STORY_H - 128 * u, `800 ${10 * u}px ${MANROPE}`, { color: SKY, spacing: 1.6 * u })
+    text(ctx, `SESSION REPORT · ${d.date}`, left, H - 128 * u, `800 ${10 * u}px ${MANROPE}`, { color: SKY, spacing: 1.6 * u })
     const spot = d.spot.toUpperCase()
-    text(ctx, spot, left, STORY_H - 58 * u, `400 ${fit(ctx, spot, BEBAS, 400, 84 * u, width)}px ${BEBAS}`)
+    text(ctx, spot, left, H - 58 * u, `400 ${fit(ctx, spot, BEBAS, 400, 84 * u, width)}px ${BEBAS}`)
     const name = `${d.firstName} ${d.lastName}`.trim().toUpperCase()
-    text(ctx, name, left, STORY_H - 28 * u, `400 ${fit(ctx, name, BEBAS, 400, 28 * u, width)}px ${BEBAS}`, { alpha: 0.9 })
+    text(ctx, name, left, H - 28 * u, `400 ${fit(ctx, name, BEBAS, 400, 28 * u, width)}px ${BEBAS}`, { alpha: 0.9 })
   },
 }
 
@@ -283,16 +292,16 @@ const scoreboard: StoryLayout = {
 const thanks: StoryLayout = {
   id: 'valeu',
   name: 'Valeu a queda',
-  draw(ctx, d, a, crop) {
-    photo(ctx, a.photo, FULL, crop)
+  draw(ctx, d, a, crop, H) {
+    photo(ctx, a.photo, full(H), crop)
     // Escurece a foto por igual (mais no meio, onde fica o texto) para ler em qualquer foto.
     ctx.fillStyle = 'rgba(2,11,20,0.35)'
-    ctx.fillRect(0, 0, STORY_W, STORY_H)
-    const glow = ctx.createRadialGradient(STORY_W / 2, STORY_H / 2, 0, STORY_W / 2, STORY_H / 2, 260 * u)
+    ctx.fillRect(0, 0, STORY_W, H)
+    const glow = ctx.createRadialGradient(STORY_W / 2, H / 2, 0, STORY_W / 2, H / 2, 260 * u)
     glow.addColorStop(0, 'rgba(2,11,20,0.45)')
     glow.addColorStop(1, 'rgba(2,11,20,0)')
     ctx.fillStyle = glow
-    ctx.fillRect(0, 0, STORY_W, STORY_H)
+    ctx.fillRect(0, 0, STORY_W, H)
 
     ctx.save()
     ctx.shadowColor = 'rgba(0,0,0,0.45)'
@@ -303,7 +312,7 @@ const thanks: StoryLayout = {
       ['Tempo na água', dash(d.durationLong)],
       ['Mar', d.height ? `${d.height} m` : '—'],
     ]
-    let y = STORY_H / 2 - 150 * u
+    let y = H / 2 - 150 * u
     for (const [label, value] of items) {
       text(ctx, label, cx, y, `700 ${13 * u}px ${MANROPE}`, { align: 'center', alpha: 0.85 })
       text(ctx, value, cx, y + 36 * u, `700 ${fit(ctx, value, OUTFIT, 700, 34 * u, 300 * u)}px ${OUTFIT}`, { align: 'center' })
