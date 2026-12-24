@@ -14,6 +14,8 @@ export type NotificationType =
   | 'friendAccepted'
   | 'seaAlert'
 
+export type SeaAlertKind = 'bestOfDay' | 'overOneMeter' | 'uaradeiComing' | 'uaradeiToday'
+
 /** Espelha o NotificationDto da API. */
 export interface AppNotification {
   id: string
@@ -27,7 +29,15 @@ export interface AppNotification {
   commentId: string | null
   commentText: string | null
   score: number | null
-  seaAlert: { spotSlug: string; spotName: string; timeUtc: string; waveHeightM: number; windKind: WindKind | null } | null
+  seaAlert: {
+    spotSlug: string
+    spotName: string
+    timeUtc: string
+    waveHeightM: number
+    windKind: WindKind | null
+    /** Qual alerta: o diário (melhor hora de amanhã), "Passou de 1 metrão!" ou os de Uaradei. */
+    kind: SeaAlertKind
+  } | null
   createdAtUtc: string
   isRead: boolean
 }

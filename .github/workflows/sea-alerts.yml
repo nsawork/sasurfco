@@ -1,10 +1,12 @@
-# Alerta do mar: todo dia às 18h de Brasília (21:00 UTC) chama a API para criar os avisos de amanhã.
+# Alerta do mar: todo dia às 6h de Brasília (09:00 UTC) chama a API para os avisos de hoje ("Hoje é dia de Uaradei!",
+# 1 metrão) e às 18h (21:00 UTC) para os de amanhã e dos próximos dias (melhor hora, 1 metrão, "Uaradei chegando!").
 # Em produção a API "dorme" sem visitas, então o relógio interno dela não basta; este agendamento a acorda.
 # A chamada repete algumas vezes porque o primeiro pedido pode pegar a API e o banco ainda acordando.
 name: Alerta do mar
 
 on:
   schedule:
+    - cron: '0 9 * * *'
     - cron: '0 21 * * *'
   workflow_dispatch: # botão "Run workflow" no GitHub, para rodar à mão
 
@@ -19,6 +21,8 @@ jobs:
         env:
           API_URL: ${{ vars.API_URL }}
           KEY: ${{ secrets.SEA_ALERT_KEY }}
+          # A rodada das 9h UTC é a da manhã; a das 21h e o botão manual são a da noite.
+          RUN: ${{ github.event.schedule == '0 9 * * *' && 'morning' || 'evening' }}
         run: |
           curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 20 --max-time 120 \
-            -X POST "$API_URL/internal/sea-alerts" -H "X-Internal-Key: $KEY"
+            -X POST "$API_URL/internal/sea-alerts?run=$RUN" -H "X-Internal-Key: $KEY"

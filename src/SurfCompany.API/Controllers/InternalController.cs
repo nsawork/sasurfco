@@ -15,14 +15,17 @@ public sealed class InternalController(ISeaAlertService seaAlerts, IConfiguratio
 {
     /// <summary>
     /// Alerta do mar de amanhã + limpeza dos avisos velhos. Em produção a API "dorme" sem visitas, então em vez do
-    /// relógio interno (SeaAlertWorker) quem chama é o agendamento diário do GitHub Actions, às 18h de Brasília.
+    /// relógio interno (SeaAlertWorker) quem chama é o agendamento do GitHub Actions: às 18h de Brasília (rodada da noite,
+    /// avisos de amanhã e dos próximos dias) e às 6h com ?run=morning (avisos de hoje).
     /// Pode ser chamada de novo no mesmo dia sem duplicar avisos.
     /// </summary>
     [HttpPost("internal/sea-alerts")]
-    public async Task<IActionResult> RunSeaAlerts([FromHeader(Name = "X-Internal-Key")] string? key, CancellationToken cancellationToken)
+    public async Task<IActionResult> RunSeaAlerts([FromHeader(Name = "X-Internal-Key")] string? key, [FromQuery] string? run,
+        CancellationToken cancellationToken)
     {
         if (!KeyMatches(key, configuration["Internal:SeaAlertKey"])) return Unauthorized();
-        var created = await seaAlerts.RunAsync(cancellationToken);
+        var which = string.Equals(run, "morning", StringComparison.OrdinalIgnoreCase) ? SeaAlertRun.Morning : SeaAlertRun.Evening;
+        var created = await seaAlerts.RunAsync(cancellationToken, which);
         return Ok(new { created });
     }
 

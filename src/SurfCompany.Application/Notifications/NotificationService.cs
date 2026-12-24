@@ -26,7 +26,8 @@ public sealed record NotificationDto(
     DateTime CreatedAtUtc,
     bool IsRead);
 
-public sealed record SeaAlertDto(string SpotSlug, string SpotName, DateTime TimeUtc, double WaveHeightM, WindKind? WindKind);
+public sealed record SeaAlertDto(string SpotSlug, string SpotName, DateTime TimeUtc, double WaveHeightM, WindKind? WindKind,
+    SeaAlertKind Kind = SeaAlertKind.BestOfDay);
 
 public sealed record NotificationListDto(IReadOnlyList<NotificationDto> Items, int UnreadCount);
 
@@ -56,7 +57,7 @@ public sealed class NotificationService(IAppDbContext db, ICurrentUser currentUs
             orderby n.CreatedAtUtc descending
             select new
             {
-                n.Id, n.Type, n.SessionId, n.CommentId, n.Score, n.SpotSlug, n.TargetTimeUtc, n.WaveHeightM, n.WindKind,
+                n.Id, n.Type, n.SessionId, n.CommentId, n.Score, n.SpotSlug, n.TargetTimeUtc, n.WaveHeightM, n.WindKind, n.AlertKind,
                 n.CreatedAtUtc, IsRead = n.ReadAtUtc != null,
                 Actor = db.UserProfiles.Where(p => p.UserId == n.ActorId)
                     .Select(p => new SessionAuthorDto(p.Username, p.DisplayName, p.AvatarUrl)).FirstOrDefault(),
@@ -83,7 +84,7 @@ public sealed class NotificationService(IAppDbContext db, ICurrentUser currentUs
             if (r.Type == NotificationType.SessionLiked && r.SessionId is { } first) likeGroups[first] = items.Count;
 
             var alert = r.Type == NotificationType.SeaAlert && r.SpotSlug is { } slug && r.TargetTimeUtc is { } time
-                ? new SeaAlertDto(slug, r.AlertSpot ?? slug, time, r.WaveHeightM ?? 0, r.WindKind)
+                ? new SeaAlertDto(slug, r.AlertSpot ?? slug, time, r.WaveHeightM ?? 0, r.WindKind, r.AlertKind)
                 : null;
             items.Add(new NotificationDto(r.Id, r.Type, r.Actor, 0, r.SessionId, r.SessionSpot, r.Photo, r.CommentId, r.Comment,
                 r.Score, alert, r.CreatedAtUtc, r.IsRead));

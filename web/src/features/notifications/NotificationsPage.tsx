@@ -1,4 +1,4 @@
-import { ArrowLeft, BellOff, Heart, MessageCircle, Reply, Sparkles, ThumbsUp, Trophy, UserPlus, Users, Waves, type LucideIcon } from 'lucide-react'
+import { ArrowLeft, BellOff, Heart, MessageCircle, Reply, Sparkles, Sun, ThumbsUp, Trophy, UserPlus, Users, Waves, type LucideIcon } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { Avatar } from '../../components/ui'
@@ -6,7 +6,7 @@ import { useAuth } from '../auth/authContext'
 import { formatNumber, WIND_KINDS } from '../forecast/forecastFormat'
 import { cloudinaryResized } from '../sessions/sessionApi'
 import { localDay, timeAgo, whenLabel } from './notificationTime'
-import { NOTIFICATIONS_CHANGED, type AppNotification, type NotificationList, type NotificationType } from './notificationsApi'
+import { NOTIFICATIONS_CHANGED, type AppNotification, type NotificationList, type NotificationType, type SeaAlertKind } from './notificationsApi'
 
 
 /** Ícone e cor de cada tipo (o selinho no canto do avatar). */
@@ -52,9 +52,9 @@ export function NotificationsPage() {
 
   const list = loaded?.list
   const now = loaded?.now ?? 0
-  // Alerta do mar ainda por vir: em destaque no topo (e fora da lista).
-  const highlight = list?.items.find((n) => n.type === 'seaAlert' && n.seaAlert && Date.parse(n.seaAlert.timeUtc) > now) ?? null
-  const rest = list?.items.filter((n) => n !== highlight) ?? []
+  // Alertas do mar ainda por vir: em destaque no topo (e fora da lista).
+  const highlights = list?.items.filter((n) => n.type === 'seaAlert' && n.seaAlert && Date.parse(n.seaAlert.timeUtc) > now) ?? []
+  const rest = list?.items.filter((n) => !highlights.includes(n)) ?? []
   const today = localDay(now)
   const yesterday = localDay(now - 24 * 60 * 60 * 1000)
   const groups: [string, AppNotification[]][] = [
@@ -80,9 +80,11 @@ export function NotificationsPage() {
               {list.unreadCount === 0 ? 'Tudo em dia' : `${list.unreadCount} ${list.unreadCount === 1 ? 'nova' : 'novas'}`}
             </h1>
 
-            {highlight?.seaAlert && <SeaAlertCard n={highlight} />}
+            {highlights.map((n) => (
+              <SeaAlertCard key={n.id} n={n} />
+            ))}
 
-            {rest.length === 0 && !highlight ? (
+            {rest.length === 0 && highlights.length === 0 ? (
               <div className="flex flex-col items-center py-16 text-center">
                 <BellOff className="size-9 text-swell/80" />
                 <p className="mt-3 text-sm text-white/80">Nenhum aviso ainda. Curtidas, comentários, notas e o alerta do mar aparecem aqui.</p>
@@ -108,23 +110,34 @@ export function NotificationsPage() {
   )
 }
 
+/** Título e ícone dos alertas especiais (o diário não tem título: é a frase "parecido com os seus dias preferidos"). */
+const ALERT: Record<Exclude<SeaAlertKind, 'bestOfDay'>, { title: string; icon: LucideIcon }> = {
+  overOneMeter: { title: 'Passou de 1 metrão!', icon: Waves },
+  uaradeiComing: { title: 'Uaradei chegando!', icon: Sun },
+  uaradeiToday: { title: 'Hoje é dia de Uaradei!', icon: Sun },
+}
+
 function SeaAlertCard({ n }: { n: AppNotification }) {
   const alert = n.seaAlert!
   const wind = alert.windKind ? WIND_KINDS[alert.windKind] : null
+  const special = alert.kind && alert.kind !== 'bestOfDay' ? ALERT[alert.kind] : null
+  const Icon = special?.icon ?? Waves
+  const sunny = alert.kind === 'uaradeiComing' || alert.kind === 'uaradeiToday'
   return (
     <Link
       to={`/?spot=${encodeURIComponent(alert.spotSlug)}&hora=${encodeURIComponent(alert.timeUtc)}`}
       className="mt-5 flex items-center gap-3 rounded-2xl border border-emerald-300/40 bg-linear-to-br from-emerald-500/25 to-sky-500/20 p-3.5 [text-shadow:none] hover:border-emerald-300/70"
     >
-      <Waves className="size-7 shrink-0 text-emerald-300" />
+      <Icon className={`size-7 shrink-0 ${sunny ? 'text-amber-300' : 'text-emerald-300'}`} />
       <span className="text-sm leading-snug">
+        {special && <b className={`block font-display text-lg ${sunny ? 'text-amber-300' : 'text-emerald-300'}`}>{special.title}</b>}
         <b className="text-emerald-300">{whenLabel(alert.timeUtc)}</b> {alert.spotName} deve ter <b>{formatNumber(alert.waveHeightM)} m</b>
         {wind && (
           <>
             {' '}e vento <b className={wind.className}>{wind.label}</b>
           </>
         )}
-        , parecido com os seus dias preferidos.
+        {special ? (sunny ? ', com muito sol.' : '.') : ', parecido com os seus dias preferidos.'}
         <span className="mt-0.5 block text-[11px] text-white/55">Alerta do mar · {timeAgo(n.createdAtUtc)}</span>
       </span>
       {!n.isRead && <UnreadDot />}
@@ -139,7 +152,7 @@ function NotificationRow({ n }: { n: AppNotification }) {
       <Row to={alert ? `/?spot=${encodeURIComponent(alert.spotSlug)}&hora=${encodeURIComponent(alert.timeUtc)}` : '/'} unread={!n.isRead} when={n.createdAtUtc}
         avatar={<span className="grid size-10 shrink-0 place-items-center rounded-full bg-emerald-500/25 text-emerald-300"><Sparkles className="size-5" /></span>}
       >
-        {alert ? <>Alerta do mar: {alert.spotName} com <b>{formatNumber(alert.waveHeightM)} m</b> ({whenLabel(alert.timeUtc).toLowerCase()})</> : 'Alerta do mar'}
+        {alert ? <>{alert.kind && alert.kind !== 'bestOfDay' ? ALERT[alert.kind].title : 'Alerta do mar:'} {alert.spotName} com <b>{formatNumber(alert.waveHeightM)} m</b> ({whenLabel(alert.timeUtc).toLowerCase()})</> : 'Alerta do mar'}
       </Row>
     )
   }

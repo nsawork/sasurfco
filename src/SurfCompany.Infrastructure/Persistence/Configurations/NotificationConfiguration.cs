@@ -14,6 +14,7 @@ public sealed class NotificationConfiguration : IEntityTypeConfiguration<Notific
         builder.HasKey(n => n.Id);
         builder.Property(n => n.Type).HasConversion<string>().HasMaxLength(24);
         builder.Property(n => n.WindKind).HasConversion<string>().HasMaxLength(16);
+        builder.Property(n => n.AlertKind).HasConversion<string>().HasMaxLength(16);
         builder.Property(n => n.Score).HasPrecision(3, 1);
         builder.Property(n => n.SpotSlug).HasMaxLength(140);
 

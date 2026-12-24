@@ -15,8 +15,24 @@ public enum NotificationType
     FriendRequest,
     FriendAccepted,
 
-    /// <summary>Aviso automático: uma praia favorita vai estar boa amanhã.</summary>
+    /// <summary>Aviso automático sobre o mar numa praia favorita (qual aviso: <see cref="SeaAlertKind"/>).</summary>
     SeaAlert
+}
+
+/// <summary>Qual alerta do mar é.</summary>
+public enum SeaAlertKind
+{
+    /// <summary>A melhor hora de amanhã, pelo mar ideal da pessoa (o alerta diário das 18h).</summary>
+    BestOfDay,
+
+    /// <summary>"Passou de 1 metrão!": uma favorita passa de 1 m de dia, hoje ou amanhã.</summary>
+    OverOneMeter,
+
+    /// <summary>"Uaradei chegando!": daqui a 2 ou 3 dias, muito sol e ondas boas.</summary>
+    UaradeiComing,
+
+    /// <summary>"Hoje é dia de Uaradei!": hoje, muito sol e ondas boas (aviso das 6h).</summary>
+    UaradeiToday
 }
 
 /// <summary>
@@ -43,6 +59,7 @@ public class Notification : Entity
     public DateTime? TargetTimeUtc { get; private set; }
     public double? WaveHeightM { get; private set; }
     public WindKind? WindKind { get; private set; }
+    public SeaAlertKind AlertKind { get; private set; }
 
     public DateTime? ReadAtUtc { get; private set; }
 
@@ -62,10 +79,11 @@ public class Notification : Entity
     }
 
     public static Notification SeaAlert(Guid recipientId, string spotSlug, DateTime targetTimeUtc, double waveHeightM,
-        WindKind? windKind, DateTime nowUtc) => new()
+        WindKind? windKind, DateTime nowUtc, SeaAlertKind kind = SeaAlertKind.BestOfDay) => new()
     {
         RecipientId = recipientId, Type = NotificationType.SeaAlert, CreatedAtUtc = nowUtc,
-        SpotSlug = spotSlug, TargetTimeUtc = targetTimeUtc, WaveHeightM = Math.Round(waveHeightM, 1), WindKind = windKind
+        SpotSlug = spotSlug, TargetTimeUtc = targetTimeUtc, WaveHeightM = Math.Round(waveHeightM, 1), WindKind = windKind,
+        AlertKind = kind
     };
 
     /// <summary>A pessoa mudou a nota: o mesmo aviso passa a mostrar a nota nova e volta a ser "novo".</summary>

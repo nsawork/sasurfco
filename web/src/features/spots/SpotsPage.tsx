@@ -26,7 +26,7 @@ export function SpotsPage() {
     <main className="relative isolate min-h-full">
 
       <div className="mx-auto max-w-2xl px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-32 lg:pt-12">
-        <p className="text-xs font-bold tracking-widest text-swell uppercase">SaSurf Waves</p>
+        <p className="text-xs font-bold tracking-widest text-swell uppercase">Sá Surf Waves</p>
         <div className="mt-1 flex items-center justify-between gap-3">
           <h1 className="text-3xl font-bold tracking-tight">Picos</h1>
           <button
