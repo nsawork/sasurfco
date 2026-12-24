@@ -6,7 +6,7 @@ namespace SurfCompany.API.Controllers;
 
 /// <summary>Alertas do mar no celular: ativar e desativar num aparelho (sempre da conta logada).</summary>
 [ApiController]
-public sealed class PushController(IPushService push) : ControllerBase
+public sealed class PushController(IPushService push, ISeaAlertService seaAlerts) : ControllerBase
 {
     /// <summary>Chave pública que o navegador usa para ativar. publicKey null = notificações no celular desligadas no servidor.</summary>
     [HttpGet("api/push/public-key")]
@@ -22,6 +22,12 @@ public sealed class PushController(IPushService push) : ControllerBase
         await push.SubscribeAsync(request, cancellationToken);
         return NoContent();
     }
+
+    /// <summary>Manda agora, só para os meus aparelhos, um alerta de teste com a previsão real de amanhã.</summary>
+    [Authorize]
+    [HttpPost("api/me/push-devices/test")]
+    [ProducesResponseType<PushTestResultDto>(StatusCodes.Status200OK)]
+    public Task<PushTestResultDto> Test(CancellationToken cancellationToken) => seaAlerts.SendTestAsync(cancellationToken);
 
     /// <summary>Este aparelho para de receber.</summary>
     [Authorize]

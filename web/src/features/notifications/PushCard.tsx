@@ -16,6 +16,8 @@ export function PushCard() {
   const { authRequest } = useAuth()
   const [state, setState] = useState<State>({ kind: 'loading' })
   const [publicKey, setPublicKey] = useState<string | null>(null)
+  // "Enviar teste": null = parado; 'sending' = mandando; texto = o que aconteceu.
+  const [test, setTest] = useState<string | null>(null)
 
   useEffect(() => {
     let alive = true
@@ -45,6 +47,16 @@ export function PushCard() {
       setState({ kind: 'on', sub })
     } catch {
       setState({ kind: 'off' })
+    }
+  }
+
+  async function sendTest() {
+    setTest('sending')
+    try {
+      const result = await authRequest<{ sent: number; problem: string | null }>('/api/me/push-devices/test', { method: 'POST' })
+      setTest(result.problem ?? 'Enviado! Deve chegar em alguns segundos.')
+    } catch {
+      setTest('Não foi possível enviar agora. Tente de novo.')
     }
   }
 
@@ -102,14 +114,28 @@ export function PushCard() {
       )}
 
       {state.kind === 'on' && (
-        <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
-          <p className="flex items-center gap-1.5 text-emerald-200">
-            <Check className="size-4" /> Ligado neste celular.
-          </p>
-          <button type="button" onClick={() => turnOff(state.sub)} className="text-xs font-semibold text-white/60 underline hover:text-white">
-            Desativar
-          </button>
-        </div>
+        <>
+          <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
+            <p className="flex items-center gap-1.5 text-emerald-200">
+              <Check className="size-4" /> Ligado neste celular.
+            </p>
+            <span className="flex items-center gap-3">
+              {/* Teste com a previsão real de amanhã, só para os aparelhos desta conta (não cria aviso no sino). */}
+              <button
+                type="button"
+                onClick={sendTest}
+                disabled={test === 'sending'}
+                className="rounded-full border border-sky-300/50 px-3 py-1 text-xs font-bold text-sky-200 hover:bg-sky-500/20 disabled:opacity-60"
+              >
+                {test === 'sending' ? 'Enviando…' : 'Enviar teste'}
+              </button>
+              <button type="button" onClick={() => turnOff(state.sub)} className="text-xs font-semibold text-white/60 underline hover:text-white">
+                Desativar
+              </button>
+            </span>
+          </div>
+          {test && test !== 'sending' && <p className="mt-1.5 text-xs text-white/70">{test}</p>}
+        </>
       )}
     </section>
   )

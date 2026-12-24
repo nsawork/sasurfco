@@ -18,6 +18,12 @@ public interface ISeaAlertService
 {
     /// <summary>Cria os alertas do mar da rodada e limpa avisos velhos. Devolve quantos alertas foram criados.</summary>
     Task<int> RunAsync(CancellationToken cancellationToken, SeaAlertRun run = SeaAlertRun.Evening);
+
+    /// <summary>
+    /// "Enviar teste": manda para os aparelhos de quem está logado um alerta com a previsão real de amanhã (a melhor
+    /// hora nas favoritas, mesmo que o mar não passe nas regras). Não cria aviso no sino.
+    /// </summary>
+    Task<PushTestResultDto> SendTestAsync(CancellationToken cancellationToken);
 }
 
 /// <summary>
@@ -30,8 +36,8 @@ public interface ISeaAlertService
 /// Sem hora que se encaixe, aquele aviso não sai. Cada aviso sai no máximo uma vez para o mesmo dia de mar, então
 /// rodar de novo (ou o 1 metrão de amanhã visto de novo na manhã seguinte) não duplica.
 /// </summary>
-public sealed class SeaAlertService(IAppDbContext db, IForecastService forecasts, IPushService push, TimeProvider clock,
-    ILogger<SeaAlertService> logger) : ISeaAlertService
+public sealed class SeaAlertService(IAppDbContext db, IForecastService forecasts, IPushService push, ICurrentUser currentUser,
+    TimeProvider clock, ILogger<SeaAlertService> logger) : ISeaAlertService
 {
     /// <summary>Avisos mais velhos que isso são apagados.</summary>
     public const int RetentionDays = 90;
@@ -137,6 +143,48 @@ public sealed class SeaAlertService(IAppDbContext db, IForecastService forecasts
             }
         }
         return created;
+    }
+
+    public async Task<PushTestResultDto> SendTestAsync(CancellationToken cancellationToken)
+    {
+        var me = currentUser.RequireUserId();
+        var now = clock.GetUtcNow().UtcDateTime;
+        if (!await db.PushDevices.AnyAsync(d => d.UserId == me, cancellationToken))
+            return new PushTestResultDto(0, "Ative as notificações neste celular primeiro.");
+
+        var spots = await db.FavoriteSpots.AsNoTracking().Where(f => f.UserId == me)
+            .Join(db.SurfSpots, f => f.SpotId, s => s.Id, (f, s) => new { s.Slug, s.Name })
+            .ToListAsync(cancellationToken);
+        if (spots.Count == 0) return new PushTestResultDto(0, "Marque uma praia favorita (★) para o teste usar a previsão dela.");
+
+        var tomorrow = SurfSummaryCalculator.LocalDate(now).AddDays(1);
+        var hours = new List<(string Slug, string Name, ForecastHourDto Hour)>();
+        foreach (var spot in spots)
+        {
+            try
+            {
+                hours.AddRange((await forecasts.GetSpotForecastAsync(spot.Slug, 2, cancellationToken)).Hours
+                    .Where(h => SurfSummaryCalculator.LocalDate(h.TimeUtc) == tomorrow)
+                    .Select(h => (spot.Slug, spot.Name, h)));
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                logger.LogWarning(ex, "Teste de notificação: sem previsão para {Spot}", spot.Slug);
+            }
+        }
+
+        // A hora que o alerta de verdade escolheria; se o mar não passa na regra, a maior onda de dia (6h às 17h).
+        var ideal = await IdealSeaAsync(me, cancellationToken) ?? DefaultIdeal;
+        var pick = SurfSummaryCalculator.PickNextGoodDay(ideal, hours)
+            ?? hours.Where(x => x.Hour.WaveHeightM is not null && (x.Hour.TimeUtc + SurfSummaryCalculator.BrazilOffset).Hour is >= 6 and <= 17)
+                .OrderByDescending(x => x.Hour.WaveHeightM).ThenBy(x => x.Hour.TimeUtc)
+                .Select(x => new NextGoodDayDto(x.Slug, x.Name, x.Hour.TimeUtc, x.Hour.WaveHeightM!.Value, x.Hour.WindKind))
+                .FirstOrDefault();
+        if (pick is null) return new PushTestResultDto(0, "Sem previsão de amanhã para as suas favoritas agora. Tente de novo mais tarde.");
+
+        var message = SeaAlertPush.Compose([(SeaAlertKind.BestOfDay, pick)], now)!;
+        var sent = await push.SendToUserAsync(me, message with { Title = $"{message.Title} (teste)" }, cancellationToken);
+        return sent > 0 ? new PushTestResultDto(sent, null) : new PushTestResultDto(0, "Não foi possível entregar. Desative e ative de novo neste celular.");
     }
 
     /// <summary>O mar ideal da pessoa, pelas condições guardadas nas sessões dela (null se ainda não dá para saber).</summary>

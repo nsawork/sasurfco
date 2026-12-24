@@ -41,9 +41,15 @@ public interface IPushService
     Task SubscribeAsync(PushSubscribeRequest request, CancellationToken cancellationToken);
     Task UnsubscribeAsync(string endpoint, CancellationToken cancellationToken);
 
-    /// <summary>Manda uma notificação para todos os aparelhos da pessoa (os que desativaram são apagados).</summary>
-    Task SendToUserAsync(Guid userId, PushMessageDto message, CancellationToken cancellationToken);
+    /// <summary>
+    /// Manda uma notificação para todos os aparelhos da pessoa (os que desativaram são apagados).
+    /// Devolve em quantos aparelhos foi entregue.
+    /// </summary>
+    Task<int> SendToUserAsync(Guid userId, PushMessageDto message, CancellationToken cancellationToken);
 }
+
+/// <summary>Resultado do "Enviar teste": em quantos aparelhos chegou, ou por que não deu.</summary>
+public sealed record PushTestResultDto(int Sent, string? Problem);
 
 public sealed class PushService(IAppDbContext db, ICurrentUser currentUser, IPushSender sender, TimeProvider clock,
     ILogger<PushService> logger) : IPushService
@@ -75,17 +81,20 @@ public sealed class PushService(IAppDbContext db, ICurrentUser currentUser, IPus
         await db.PushDevices.Where(d => d.UserId == me && d.Endpoint == endpoint).ExecuteDeleteAsync(cancellationToken);
     }
 
-    public async Task SendToUserAsync(Guid userId, PushMessageDto message, CancellationToken cancellationToken)
+    public async Task<int> SendToUserAsync(Guid userId, PushMessageDto message, CancellationToken cancellationToken)
     {
-        if (sender.PublicKey is null) return;
+        if (sender.PublicKey is null) return 0;
         var devices = await db.PushDevices.Where(d => d.UserId == userId).ToListAsync(cancellationToken);
+        var sent = 0;
         foreach (var device in devices)
         {
             var result = await sender.SendAsync(device, message, cancellationToken);
-            if (result == PushResult.Gone) db.PushDevices.Remove(device);
-            else if (result == PushResult.Failed) logger.LogWarning("Notificação não entregue para um aparelho de {User}", userId);
+            if (result == PushResult.Sent) sent++;
+            else if (result == PushResult.Gone) db.PushDevices.Remove(device);
+            else logger.LogWarning("Notificação não entregue para um aparelho de {User}", userId);
         }
         await db.SaveChangesAsync(cancellationToken);
+        return sent;
     }
 }
 
