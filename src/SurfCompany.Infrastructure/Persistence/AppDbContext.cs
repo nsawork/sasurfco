@@ -35,6 +35,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Follow> Follows => Set<Follow>();
     public DbSet<Friendship> Friendships => Set<Friendship>();
     public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<PushDevice> PushDevices => Set<PushDevice>();
 
     /// <summary>
     /// Todas as datas são guardadas em UTC. Ao ler, o banco não sabe o fuso; aqui elas voltam marcadas como UTC,

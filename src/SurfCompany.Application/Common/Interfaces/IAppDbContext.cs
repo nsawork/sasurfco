@@ -31,6 +31,7 @@ public interface IAppDbContext
     DbSet<Follow> Follows { get; }
     DbSet<Friendship> Friendships { get; }
     DbSet<Notification> Notifications { get; }
+    DbSet<PushDevice> PushDevices { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

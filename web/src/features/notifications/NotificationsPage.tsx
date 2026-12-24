@@ -6,6 +6,7 @@ import { useAuth } from '../auth/authContext'
 import { formatNumber, WIND_KINDS } from '../forecast/forecastFormat'
 import { cloudinaryResized } from '../sessions/sessionApi'
 import { localDay, timeAgo, whenLabel } from './notificationTime'
+import { PushCard } from './PushCard'
 import { NOTIFICATIONS_CHANGED, type AppNotification, type NotificationList, type NotificationType, type SeaAlertKind } from './notificationsApi'
 
 
@@ -79,6 +80,8 @@ export function NotificationsPage() {
             <h1 className="mt-1 font-display text-4xl leading-tight font-semibold">
               {list.unreadCount === 0 ? 'Tudo em dia' : `${list.unreadCount} ${list.unreadCount === 1 ? 'nova' : 'novas'}`}
             </h1>
+
+            <PushCard />
 
             {highlights.map((n) => (
               <SeaAlertCard key={n.id} n={n} />

@@ -30,8 +30,8 @@ public interface ISeaAlertService
 /// Sem hora que se encaixe, aquele aviso não sai. Cada aviso sai no máximo uma vez para o mesmo dia de mar, então
 /// rodar de novo (ou o 1 metrão de amanhã visto de novo na manhã seguinte) não duplica.
 /// </summary>
-public sealed class SeaAlertService(IAppDbContext db, IForecastService forecasts, TimeProvider clock, ILogger<SeaAlertService> logger)
-    : ISeaAlertService
+public sealed class SeaAlertService(IAppDbContext db, IForecastService forecasts, IPushService push, TimeProvider clock,
+    ILogger<SeaAlertService> logger) : ISeaAlertService
 {
     /// <summary>Avisos mais velhos que isso são apagados.</summary>
     public const int RetentionDays = 90;
@@ -83,6 +83,7 @@ public sealed class SeaAlertService(IAppDbContext db, IForecastService forecasts
         }
 
         var created = 0;
+        var createdByUser = new Dictionary<Guid, List<(SeaAlertKind, NextGoodDayDto)>>();
         foreach (var user in favorites.GroupBy(f => f.UserId))
         {
             var all = new List<(string Slug, string Name, ForecastHourDto Hour)>();
@@ -98,6 +99,8 @@ public sealed class SeaAlertService(IAppDbContext db, IForecastService forecasts
                 if (pick is null || !given.Add((user.Key, kind, SurfSummaryCalculator.LocalDate(pick.TimeUtc)))) return;
                 db.Notifications.Add(Notification.SeaAlert(user.Key, pick.SpotSlug, pick.TimeUtc, pick.WaveHeightM, pick.WindKind, now, kind));
                 created++;
+                if (!createdByUser.TryGetValue(user.Key, out var mine)) createdByUser[user.Key] = mine = [];
+                mine.Add((kind, pick));
             }
 
             if (run == SeaAlertRun.Morning)
@@ -119,6 +122,20 @@ public sealed class SeaAlertService(IAppDbContext db, IForecastService forecasts
 
         await db.SaveChangesAsync(cancellationToken);
         logger.LogInformation("Alerta do mar ({Run}): {Count} aviso(s)", run, created);
+
+        // Uma notificação no celular por pessoa por rodada, juntando os alertas dela. Falha aqui não desfaz os avisos.
+        foreach (var (userId, alerts) in createdByUser)
+        {
+            if (SeaAlertPush.Compose(alerts, now) is not { } message) continue;
+            try
+            {
+                await push.SendToUserAsync(userId, message, cancellationToken);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                logger.LogWarning(ex, "Alerta do mar: notificação no celular falhou para {User}", userId);
+            }
+        }
         return created;
     }
 

@@ -30,3 +30,19 @@ public sealed class NotificationConfiguration : IEntityTypeConfiguration<Notific
         builder.HasOne<AppUser>().WithMany().HasForeignKey(n => n.ActorId).OnDelete(DeleteBehavior.NoAction);
     }
 }
+
+public sealed class PushDeviceConfiguration : IEntityTypeConfiguration<PushDevice>
+{
+    public void Configure(EntityTypeBuilder<PushDevice> builder)
+    {
+        builder.ToTable("PushDevices");
+        builder.HasKey(d => d.Id);
+        builder.Property(d => d.Endpoint).HasMaxLength(1024);
+        builder.Property(d => d.P256dh).HasMaxLength(256);
+        builder.Property(d => d.Auth).HasMaxLength(64);
+        builder.HasIndex(d => d.Endpoint).IsUnique(); // cada aparelho uma vez só
+        builder.HasIndex(d => d.UserId);
+        // Conta apagada leva junto os aparelhos dela.
+        builder.HasOne<AppUser>().WithMany().HasForeignKey(d => d.UserId).OnDelete(DeleteBehavior.Cascade);
+    }
+}

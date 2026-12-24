@@ -158,6 +158,7 @@ public static class NotificationsModule
     {
         services.AddScoped<INotificationService, NotificationService>();
         services.AddScoped<ISeaAlertService, SeaAlertService>();
+        services.AddScoped<IPushService, PushService>();
         return services;
     }
 }

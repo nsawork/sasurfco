@@ -7,6 +7,7 @@ using SurfCompany.Application.Auth;
 using SurfCompany.Application.Common.Interfaces;
 using SurfCompany.Infrastructure.Auth;
 using SurfCompany.Application.Forecasts;
+using SurfCompany.Application.Notifications;
 using SurfCompany.Infrastructure.Email;
 using SurfCompany.Infrastructure.Forecasts;
 using SurfCompany.Infrastructure.Identity;
@@ -99,6 +100,13 @@ public static class DependencyInjection
         // Alerta do mar diário (desligado nos testes com SeaAlerts:Enabled=false).
         if (configuration.GetValue("SeaAlerts:Enabled", true))
             services.AddHostedService<SeaAlertWorker>();
+
+        // Alerta do mar no celular (Web Push). Sem as chaves VAPID, não manda nada.
+        services.Configure<PushOptions>(configuration.GetSection(PushOptions.SectionName));
+        if (configuration.GetSection(PushOptions.SectionName).Get<PushOptions>() is { IsConfigured: true })
+            services.AddHttpClient<IPushSender, WebPushSender>(client => client.Timeout = TimeSpan.FromSeconds(30));
+        else
+            services.AddSingleton<IPushSender, UnconfiguredPushSender>();
 
         return services;
     }
