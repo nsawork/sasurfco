@@ -1,14 +1,18 @@
 import '@fontsource/bebas-neue/400.css'
 import { Check, ChevronLeft, Download, Share } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
-import { Link, useParams } from 'react-router'
+import { useLocation, useNavigate, useParams } from 'react-router'
+import { Button } from '../../../components/ui'
 import { useAuth } from '../../auth/authContext'
 import { cloudinaryResized, type Session } from '../sessionApi'
 import { clampCrop, coverPlacement, START_CROP, type Crop } from './crop'
 import { loadStoryFonts, STORY_H, STORY_LAYOUTS, STORY_W, type StoryAssets } from './layouts'
 import { storyData, type StoryData } from './storyData'
 
-type Step = 'photo' | 'adjust' | 'layout'
+/** Os 3 passos, na ordem (1 = foto, 2 = ajuste, 3 = layout). */
+type Step = 1 | 2 | 3
+
+const STEP_TITLE: Record<Step, string> = { 1: 'Escolha a foto', 2: 'Ajuste a foto', 3: 'Escolha o layout' }
 
 /** Carrega uma imagem que vai para o canvas (o Cloudinary libera para outros sites, então o canvas pode exportar). */
 function loadImage(src: string) {
@@ -37,9 +41,11 @@ function render(canvas: HTMLCanvasElement, layoutIndex: number, data: StoryData,
 export function StoryPage() {
   const { id = '' } = useParams()
   const { authRequest } = useAuth()
+  const navigate = useNavigate()
+  const location = useLocation()
   const [session, setSession] = useState<Session | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [step, setStep] = useState<Step>('photo')
+  const [step, setStep] = useState<Step>(1)
   const [photoUrl, setPhotoUrl] = useState<string | null>(null)
   // Guardados junto com "de quê" são: trocar de foto (ou de ajuste/layout) já invalida sem precisar limpar o estado.
   const [loaded, setLoaded] = useState<{ url: string; assets: StoryAssets } | null>(null)
@@ -55,10 +61,8 @@ export function StoryPage() {
       (s) => {
         if (!s.isMine) return setError('Só dá para criar story das suas sessões.')
         setSession(s)
-        if (s.photoUrls.length === 1) {
-          setPhotoUrl(s.photoUrls[0])
-          setStep('adjust')
-        }
+        setPhotoUrl(s.photoUrls[0] ?? null) // a primeira já vem marcada; com uma foto só, é só tocar em "Próximo"
+
       },
       () => setError('Não foi possível abrir a sessão.'),
     )
@@ -81,7 +85,7 @@ export function StoryPage() {
 
   // A imagem final fica pronta antes do toque em "Compartilhar": no iPhone o menu só abre logo depois do toque.
   useEffect(() => {
-    if (step !== 'layout' || !assets || !data || !session) return
+    if (step !== 3 || !assets || !data || !session) return
     const canvas = document.createElement('canvas')
     canvas.width = STORY_W
     canvas.height = STORY_H
@@ -105,92 +109,107 @@ export function StoryPage() {
     URL.revokeObjectURL(url)
   }
 
+  // Sair sem postar: volta pela história do navegador (assim o "voltar" da sessão leva ao feed, e não de novo ao
+  // story). Se a página foi aberta direto pelo endereço, não há para onde voltar: vai para a sessão, trocando esta.
+  function leave() {
+    if (location.key !== 'default') navigate(-1)
+    else navigate(`/sessoes/${id}`, { replace: true })
+  }
+
   return (
-    <main className="page-in mx-auto min-h-full max-w-lg px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-32">
-      <div className="flex items-center justify-between">
-        {step === 'photo' || (step === 'adjust' && session?.photoUrls.length === 1) ? (
-          <Link to={`/sessoes/${id}`} className="inline-flex items-center gap-1 text-sm font-semibold text-white/70 hover:text-white">
-            <ChevronLeft className="size-4" /> Sessão
-          </Link>
-        ) : (
-          <button type="button" onClick={() => setStep(step === 'layout' ? 'adjust' : 'photo')} className="inline-flex items-center gap-1 text-sm font-semibold text-white/70 hover:text-white">
-            <ChevronLeft className="size-4" /> Voltar
-          </button>
+    <main className="page-in relative min-h-full">
+      <div className="mx-auto max-w-[520px] px-4 pt-[max(1.25rem,env(safe-area-inset-top))] pb-32 lg:pt-10">
+        {/* Igual ao "nova sessão": barra dos 3 passos em cima. */}
+        <div className="flex gap-1.5" aria-hidden="true">
+          {([1, 2, 3] as const).map((n) => (
+            <span key={n} className={`h-1 flex-1 rounded-full ${n <= step ? 'bg-sky-400 shadow-[0_0_8px_#38bdf8]' : 'bg-white/15'}`} />
+          ))}
+        </div>
+        <p className="mt-3 text-[11px] font-extrabold tracking-[0.14em] text-white/55 uppercase">Criar story · Passo {step} de 3</p>
+        <h1 className="mt-1 text-2xl font-bold tracking-tight">{STEP_TITLE[step]}</h1>
+
+        {error && <p className="mt-10 text-center text-sm text-white/75">{error}</p>}
+        {!error && !session && <div className="h-80" aria-busy="true" />}
+
+        {!error && session && step === 1 && (
+          <section className="mt-4">
+            <p className="text-sm text-white/55">Toque na foto que vai no story.</p>
+            <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+              {session.photoUrls.map((url) => (
+                <button
+                  key={url}
+                  type="button"
+                  onClick={() => {
+                    if (url !== photoUrl) setCrop(START_CROP)
+                    setPhotoUrl(url)
+                  }}
+                  aria-pressed={url === photoUrl}
+                  className={`relative aspect-[4/5] overflow-hidden rounded-2xl transition ${url === photoUrl ? 'ring-3 ring-sky-400' : 'opacity-75 hover:opacity-100'}`}
+                >
+                  <img src={cloudinaryResized(url, 400)} alt="" className="size-full object-cover" />
+                  {url === photoUrl && (
+                    <span className="absolute top-2 right-2 grid size-6 place-items-center rounded-full bg-sky-500 text-white">
+                      <Check className="size-4" />
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
+          </section>
         )}
-        <p className="text-xs font-extrabold tracking-[0.14em] text-swell uppercase">Criar story</p>
+
+        {!error && session && step === 2 && (
+          <section className="mt-1">
+            <p className="text-sm text-white/55">Arraste para escolher a parte que aparece. Dois dedos (ou a barra) para zoom.</p>
+            {assets && data ? (
+              <AdjustFrame assets={assets} crop={crop} onChange={setCrop} />
+            ) : (
+              <div className="mx-auto mt-4 aspect-[9/16] w-full max-w-[340px] animate-pulse rounded-3xl bg-white/10" />
+            )}
+          </section>
+        )}
+
+        {!error && session && step === 3 && assets && data && (
+          <section className="mt-1">
+            <p className="text-sm text-white/55">Deslize para ver os {STORY_LAYOUTS.length} e toque no que mais gostar.</p>
+            {/* py-2: espaço para o contorno azul do escolhido não ser cortado pela rolagem. */}
+            <div className="no-scrollbar -mx-4 mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 py-2">
+              {STORY_LAYOUTS.map((l, i) => (
+                <button key={l.id} type="button" onClick={() => setLayout(i)} className="shrink-0 snap-center text-center" aria-pressed={layout === i}>
+                  <LayoutPreview index={i} data={data} assets={assets} crop={crop} selected={layout === i} />
+                  <span className={`mt-2 inline-flex items-center gap-1 text-sm font-bold ${layout === i ? 'text-sky-300' : 'text-white/70'}`}>
+                    {layout === i && <Check className="size-4" />} {l.name}
+                  </span>
+                </button>
+              ))}
+            </div>
+            <p className="mt-1 text-center text-xs text-white/55">No iPhone: escolha Instagram → Stories, ou Salvar Imagem.</p>
+          </section>
+        )}
+
+        {/* Botões embaixo, como no "nova sessão": Cancelar/Voltar e Próximo/Compartilhar. */}
+        {!error && session && (
+          <div className="mt-6 flex gap-3">
+            <button
+              type="button"
+              onClick={() => (step === 1 ? leave() : setStep((step - 1) as Step))}
+              className="flex flex-1 items-center justify-center gap-1 rounded-full bg-white/10 py-3 text-sm font-bold hover:bg-white/15"
+            >
+              <ChevronLeft className="size-4" /> {step === 1 ? 'Cancelar' : 'Voltar'}
+            </button>
+            {step < 3 ? (
+              <Button type="button" className="flex-[2]" disabled={!photoUrl || (step === 2 && !assets)} onClick={() => setStep((step + 1) as Step)}>
+                Próximo
+              </Button>
+            ) : (
+              <Button type="button" className="flex-[2] inline-flex items-center justify-center gap-2" disabled={!file} onClick={share}>
+                {typeof navigator.canShare === 'function' ? <Share className="size-4.5" /> : <Download className="size-4.5" />}
+                {file ? 'Compartilhar' : 'Preparando…'}
+              </Button>
+            )}
+          </div>
+        )}
       </div>
-
-      {error && <p className="mt-10 text-center text-sm text-white/75">{error}</p>}
-      {!error && !session && <div className="h-80" aria-busy="true" />}
-
-      {!error && session && step === 'photo' && (
-        <section className="mt-5">
-          <h1 className="font-display text-2xl font-semibold">Escolha a foto</h1>
-          <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-            {session.photoUrls.map((url) => (
-              <button
-                key={url}
-                type="button"
-                onClick={() => {
-                  if (url !== photoUrl) setCrop(START_CROP)
-                  setPhotoUrl(url)
-                  setStep('adjust')
-                }}
-                className="aspect-[4/5] overflow-hidden rounded-2xl ring-sky-400 hover:ring-2"
-              >
-                <img src={cloudinaryResized(url, 400)} alt="" className="size-full object-cover" />
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {!error && session && step === 'adjust' && (
-        <section className="mt-5">
-          <h1 className="font-display text-2xl font-semibold">Ajuste a foto</h1>
-          <p className="mt-1 text-sm text-white/65">Arraste para escolher a parte que aparece. Dois dedos (ou a barra) para zoom.</p>
-          {assets && data ? (
-            <AdjustFrame assets={assets} crop={crop} onChange={setCrop} />
-          ) : (
-            <div className="mx-auto mt-4 aspect-[9/16] w-full max-w-[340px] animate-pulse rounded-3xl bg-white/10" />
-          )}
-          <button
-            type="button"
-            disabled={!assets}
-            onClick={() => setStep('layout')}
-            className="mx-auto mt-5 block rounded-full bg-sky-500 px-8 py-2.5 font-bold text-white hover:bg-sky-400 disabled:opacity-50"
-          >
-            Escolher o layout
-          </button>
-        </section>
-      )}
-
-      {!error && session && step === 'layout' && assets && data && (
-        <section className="mt-5">
-          <h1 className="font-display text-2xl font-semibold">Escolha o layout</h1>
-          <p className="mt-1 text-sm text-white/65">Deslize para ver os {STORY_LAYOUTS.length} e toque no que mais gostar.</p>
-          <div className="no-scrollbar -mx-4 mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2">
-            {STORY_LAYOUTS.map((l, i) => (
-              <button key={l.id} type="button" onClick={() => setLayout(i)} className="shrink-0 snap-center text-center" aria-pressed={layout === i}>
-                <LayoutPreview index={i} data={data} assets={assets} crop={crop} selected={layout === i} />
-                <span className={`mt-1.5 inline-flex items-center gap-1 text-sm font-bold ${layout === i ? 'text-sky-300' : 'text-white/70'}`}>
-                  {layout === i && <Check className="size-4" />} {l.name}
-                </span>
-              </button>
-            ))}
-          </div>
-          <button
-            type="button"
-            onClick={share}
-            disabled={!file}
-            className="mx-auto mt-5 flex items-center gap-2 rounded-full bg-sky-500 px-8 py-2.5 font-bold text-white hover:bg-sky-400 disabled:opacity-50"
-          >
-            {typeof navigator.canShare === 'function' ? <Share className="size-4.5" /> : <Download className="size-4.5" />}
-            {file ? 'Compartilhar' : 'Preparando…'}
-          </button>
-          <p className="mt-2 text-center text-xs text-white/55">No iPhone: escolha Instagram → Stories, ou Salvar Imagem.</p>
-        </section>
-      )}
     </main>
   )
 }
