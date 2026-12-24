@@ -157,9 +157,10 @@ export function NewSessionPage() {
                     ))}
                 </select>
               </Field>
-              <div className="grid grid-cols-2 gap-3">
+              {/* No celular, um embaixo do outro: a data por extenso não cabe na metade da tela (no iPhone passava por cima da duração). */}
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <Field label="Quando começou">
-                  <input type="datetime-local" value={when} max={localInputValue(new Date(openedAt))} onChange={(e) => setWhen(e.target.value)} className={input} />
+                  <input type="datetime-local" value={when} max={localInputValue(new Date(openedAt))} onChange={(e) => setWhen(e.target.value)} className={`${input} min-w-0 appearance-none`} />
                 </Field>
                 <Field label="Duração">
                   <select value={duration} onChange={(e) => setDuration(Number(e.target.value))} className={input}>
