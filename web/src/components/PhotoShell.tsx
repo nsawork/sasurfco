@@ -24,7 +24,8 @@ export function PhotoShell({ children, overPhoto, withNav = false }: {
       <section
         className={`relative z-10 flex min-h-full flex-col px-5 lg:ml-auto lg:min-h-dvh lg:w-[30rem] lg:justify-center lg:px-12 lg:pt-10 ${
           // Com o menu de baixo, a foto ocupa menos espaço no celular para o conteúdo caber sem rolar.
-          withNav ? 'pt-32 pb-32 sm:pt-56 lg:pb-28' : 'pt-60 pb-10 sm:pt-80'
+          // Sem o menu (login e cadastro): no celular o formulário sobe para caber na tela sem rolar.
+          withNav ? 'pt-32 pb-32 sm:pt-56 lg:pb-28' : 'pt-24 pb-8 sm:pt-80 sm:pb-10'
         }`}
       >
         <div className="mx-auto w-full max-w-sm">{children}</div>
