@@ -5,6 +5,7 @@ import { Avatar } from '../../components/ui'
 import { useAuth } from '../auth/authContext'
 import { formatNumber } from '../forecast/forecastFormat'
 import { CaptionTicker } from './CaptionTicker'
+import { FeedCommentBox } from './FeedCommentBox'
 import { LockedOverlay } from './LockedOverlay'
 import { ScorePlacard } from './ScorePlacard'
 import { SessionPhotos } from './SessionPhotos'
@@ -135,6 +136,9 @@ export function SessionCard({ session, onChange, rotateComments = true, showSea 
             </Link>
           )}
         </div>
+
+        {/* No feed: comentar sem abrir a sessão (na página da sessão os comentários já ficam logo abaixo). */}
+        {!inDetail && <FeedCommentBox session={session} onChange={onChange} />}
       </footer>
     </article>
   )
