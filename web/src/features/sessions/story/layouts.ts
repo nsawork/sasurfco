@@ -10,13 +10,13 @@ export const STORY_H = 1920
 export const FEED_H = 1350
 export type StoryFormat = 'story' | 'feed'
 export const FORMAT_HEIGHT: Record<StoryFormat, number> = { story: STORY_H, feed: FEED_H }
-const u = STORY_W / 360
+export const u = STORY_W / 360
 
-const SKY = '#38bdf8'
-const NAVY = '#04121f'
-const BEBAS = '"Bebas Neue", "Outfit Variable", sans-serif'
-const OUTFIT = '"Outfit Variable", "Manrope Variable", sans-serif'
-const MANROPE = '"Manrope Variable", system-ui, sans-serif'
+export const SKY = '#38bdf8'
+export const NAVY = '#04121f'
+export const BEBAS = '"Bebas Neue", "Outfit Variable", sans-serif'
+export const OUTFIT = '"Outfit Variable", "Manrope Variable", sans-serif'
+export const MANROPE = '"Manrope Variable", system-ui, sans-serif'
 
 export interface StoryAssets {
   /** null = sessão sem foto (só a imagem de conquista aceita: o fundo vira o escuro com brilho neon). */
@@ -31,11 +31,11 @@ export interface StoryLayout {
   draw(ctx: CanvasRenderingContext2D, data: StoryData, assets: StoryAssets, crop: Crop, H: number): void
 }
 
-const full = (H: number): Rect => ({ x: 0, y: 0, w: STORY_W, h: H })
+export const full = (H: number): Rect => ({ x: 0, y: 0, w: STORY_W, h: H })
 
 // ---------- ajudantes de desenho ----------
 
-function photo(ctx: CanvasRenderingContext2D, img: HTMLImageElement | null, rect: Rect, crop: Crop) {
+export function photo(ctx: CanvasRenderingContext2D, img: HTMLImageElement | null, rect: Rect, crop: Crop) {
   if (!img) {
     // Sem foto: escuro com um brilho azul no meio, como letreiro neon.
     const g = ctx.createRadialGradient(rect.x + rect.w / 2, rect.y + rect.h * 0.4, 0, rect.x + rect.w / 2, rect.y + rect.h * 0.4, rect.h * 0.6)
@@ -55,14 +55,14 @@ function photo(ctx: CanvasRenderingContext2D, img: HTMLImageElement | null, rect
 }
 
 /** Degradê vertical com paradas [posição 0–1, cor]. */
-function shade(ctx: CanvasRenderingContext2D, stops: [number, string][], rect: Rect, horizontal = false) {
+export function shade(ctx: CanvasRenderingContext2D, stops: [number, string][], rect: Rect, horizontal = false) {
   const g = horizontal ? ctx.createLinearGradient(rect.x, 0, rect.x + rect.w, 0) : ctx.createLinearGradient(0, rect.y, 0, rect.y + rect.h)
   for (const [at, color] of stops) g.addColorStop(at, color)
   ctx.fillStyle = g
   ctx.fillRect(rect.x, rect.y, rect.w, rect.h)
 }
 
-function logo(ctx: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y: number, size: number) {
+export function logo(ctx: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y: number, size: number) {
   ctx.save()
   ctx.beginPath()
   ctx.arc(x + size / 2, y + size / 2, size / 2, 0, Math.PI * 2)
@@ -79,7 +79,7 @@ function logo(ctx: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y
 }
 
 /** Texto com espaço entre as letras (feito à mão: nem todo navegador tem letterSpacing no canvas). */
-function text(
+export function text(
   ctx: CanvasRenderingContext2D,
   value: string,
   x: number,
@@ -111,7 +111,7 @@ function text(
 }
 
 /** Maior tamanho de fonte (até max) em que o texto cabe na largura: nomes de pico compridos não estouram. */
-function fit(ctx: CanvasRenderingContext2D, value: string, family: string, weight: number, max: number, width: number) {
+export function fit(ctx: CanvasRenderingContext2D, value: string, family: string, weight: number, max: number, width: number) {
   ctx.font = `${weight} ${max}px ${family}`
   const measured = ctx.measureText(value).width
   return measured <= width ? max : Math.floor((max * width) / measured)
@@ -122,8 +122,8 @@ function roundRect(ctx: CanvasRenderingContext2D, r: Rect, radius: number) {
   ctx.roundRect(r.x, r.y, r.w, r.h, radius)
 }
 
-const dash = (v: string | null) => v ?? '—'
-const upper = (v: string | null) => (v ? v.toUpperCase() : '—')
+export const dash = (v: string | null) => v ?? '—'
+export const upper = (v: string | null) => (v ? v.toUpperCase() : '—')
 
 // ---------- os layouts aprovados ----------
 

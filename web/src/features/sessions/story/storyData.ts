@@ -21,6 +21,8 @@ export interface StoryData {
   duration: string | null
   /** "2h 15min", "45min"; null sem duração. */
   durationLong: string | null
+  /** Duração em minutos (o vídeo conta até ela); null sem duração. */
+  minutes: number | null
   /** "0,8" (sem o "m"); null sem altura. */
   height: string | null
   /** "9 s" */
@@ -87,6 +89,7 @@ export function storyData(session: Session): StoryData {
     hour: minutes === 0 ? `${started.getHours()}h` : `${started.getHours()}h${String(minutes).padStart(2, '0')}`,
     duration: formatDuration(session.durationMinutes),
     durationLong: formatDurationLong(session.durationMinutes),
+    minutes: session.durationMinutes,
     height: height == null ? null : formatNumber(height),
     period: c?.wavePeriodS == null ? null : `${formatNumber(c.wavePeriodS, 0)} s`,
     wind: weak ? 'fraco' : c?.windKind ? WIND_KINDS[c.windKind].label : null,

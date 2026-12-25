@@ -6,6 +6,7 @@ import { Button } from '../../../components/ui'
 import { badgeStyle, badgeText, type Achievement } from '../../achievements/achievements'
 import { useAuth } from '../../auth/authContext'
 import { cloudinaryResized, type Session } from '../sessionApi'
+import { ANIMATED_LAYOUTS, canRecordVideo, drawFrame, recordVideo, VIDEO_SECONDS, type AnimatedLayout } from './animated'
 import { clampCrop, coverPlacement, START_CROP, type Crop } from './crop'
 import { ACHIEVEMENT_LAYOUT, FORMAT_HEIGHT, loadStoryFonts, STORY_LAYOUTS, STORY_W, type StoryAssets, type StoryFormat, type StoryLayout } from './layouts'
 import { storyData, type StoryData } from './storyData'
@@ -67,6 +68,16 @@ export function StoryPage() {
   const assets = loaded && loaded.url === (photoUrl ?? '') ? loaded.assets : null
   const fileKey = `${photoUrl}|${format}|${layout}|${crop.zoom}|${crop.dx}|${crop.dy}`
   const file = ready && ready.key === fileKey ? ready.file : null
+  /** Passo 3: imagem parada ou story animado (vídeo de 6 s, sempre em pé). Só nas sessões, não na conquista. */
+  const [mode, setMode] = useState<'foto' | 'video'>('foto')
+  const [anim, setAnim] = useState(0)
+  const videoKey = `${photoUrl}|${anim}|${crop.zoom}|${crop.dx}|${crop.dy}`
+  const [video, setVideo] = useState<{ key: string; file: File } | null>(null)
+  const videoFile = video && video.key === videoKey ? video.file : null
+  /** Gravando: de 0 a 1 (null = parado). */
+  const [recording, setRecording] = useState<number | null>(null)
+  const showVideo = mode === 'video' && !conquistaId
+  const shareFile = showVideo ? videoFile : file
 
   useEffect(() => {
     authRequest<Session>(`/api/sessions/${id}`).then(
@@ -126,7 +137,22 @@ export function StoryPage() {
     canvas.toBlob((blob) => blob && setReady({ key: fileKey, file: new File([blob], name, { type: 'image/png' }) }), 'image/png')
   }, [step, assets, data, session, layout, layouts, crop, format, fileKey, conquistaId])
 
+  async function generateVideo() {
+    if (!assets || !data || recording !== null) return
+    setRecording(0)
+    setError(null)
+    try {
+      const recorded = await recordVideo(ANIMATED_LAYOUTS[anim], data, assets, crop, setRecording)
+      setVideo({ key: videoKey, file: recorded })
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Não foi possível gravar o vídeo.')
+    } finally {
+      setRecording(null)
+    }
+  }
+
   async function share() {
+    const file = shareFile
     if (!file) return
     if (navigator.canShare?.({ files: [file] })) {
       try {
@@ -158,8 +184,8 @@ export function StoryPage() {
     <main key={repaint} className="page-in relative min-h-full">
       {done ? (
         <DoneScreen
-          file={file}
-          format={format}
+          file={shareFile}
+          format={showVideo ? 'story' : format}
           onAnother={() => {
             setDone(false)
             setStep(3)
@@ -224,6 +250,11 @@ export function StoryPage() {
 
         {!error && session && step === 3 && assets && data && (
           <section className="mt-1">
+            {!conquistaId && <ModeSwitch mode={mode} onChange={setMode} />}
+            {showVideo ? (
+              <AnimatedPicker index={anim} onChange={setAnim} data={data} assets={assets} crop={crop} />
+            ) : (
+            <>
             <FormatSwitch format={format} onChange={setFormat} />
             {layouts.length > 1 && <p className="mt-3 text-sm text-white/55">Deslize para ver os {layouts.length} e toque no que mais gostar.</p>}
             {/* py-2: espaço para o contorno azul do escolhido não ser cortado pela rolagem. */}
@@ -237,8 +268,10 @@ export function StoryPage() {
                 </button>
               ))}
             </div>
+            </>
+            )}
             <p className="mt-1 text-center text-xs text-white/55">
-              No iPhone: escolha {format === 'story' ? 'Instagram → Stories' : 'Instagram → Feed'}, ou Salvar Imagem.
+              No iPhone: escolha {showVideo || format === 'story' ? 'Instagram → Stories' : 'Instagram → Feed'}, ou {showVideo ? 'Salvar Vídeo' : 'Salvar Imagem'}.
             </p>
             {/* Lembrete para marcar o perfil do Sá Surf na postagem (o Instagram não deixa marcar por fora). */}
             <div className="mt-4 text-center leading-snug">
@@ -272,10 +305,17 @@ export function StoryPage() {
                 Próximo
               </Button>
             ) : (
-              <Button type="button" className="flex-[2] inline-flex items-center justify-center gap-2" disabled={!file} onClick={share}>
-                {typeof navigator.canShare === 'function' ? <Share className="size-4.5" /> : <Download className="size-4.5" />}
-                {file ? 'Compartilhar' : 'Preparando…'}
-              </Button>
+              showVideo && !videoFile ? (
+                // O vídeo é gravado na hora (leva os 6 s); depois o botão vira "Compartilhar".
+                <Button type="button" className="flex-[2]" disabled={recording !== null || !canRecordVideo()} onClick={generateVideo}>
+                  {recording !== null ? `Gerando vídeo… ${Math.round(recording * 100)}%` : 'Gerar vídeo'}
+                </Button>
+              ) : (
+                <Button type="button" className="flex-[2] inline-flex items-center justify-center gap-2" disabled={!shareFile} onClick={share}>
+                  {typeof navigator.canShare === 'function' ? <Share className="size-4.5" /> : <Download className="size-4.5" />}
+                  {shareFile ? (showVideo ? 'Compartilhar vídeo' : 'Compartilhar') : 'Preparando…'}
+                </Button>
+              )
             )}
           </div>
         )}
@@ -305,7 +345,12 @@ export function DoneScreen({ file, format, onAnother, onLeave }: {
     <div className="mx-auto flex min-h-[70dvh] max-w-[520px] flex-col items-center justify-center px-6 pt-[max(1.25rem,env(safe-area-inset-top))] pb-32 text-center">
       <div className="relative">
         <div className={`done-pop -rotate-4 overflow-hidden rounded-2xl bg-white/10 shadow-[0_14px_30px_rgb(0_0_0/0.6)] ${format === 'story' ? 'h-[266px] w-[150px]' : 'h-[212px] w-[170px]'}`}>
-          {url && <img src={url} alt="A imagem enviada" className="size-full object-cover" />}
+          {url &&
+            (file?.type.startsWith('video') ? (
+              <video src={url} autoPlay muted loop playsInline className="size-full object-cover" aria-label="O vídeo enviado" />
+            ) : (
+              <img src={url} alt="A imagem enviada" className="size-full object-cover" />
+            ))}
         </div>
         <span className="done-pop absolute -right-3.5 -bottom-3.5 grid size-11 place-items-center rounded-full bg-emerald-400 text-abyss [animation-delay:0.3s]">
           <Check className="size-6" strokeWidth={3.5} />
@@ -352,6 +397,67 @@ function LayoutPreview({ layout, data, assets, crop, format, selected }: {
 }
 
 /** Quadro em pé com a foto: arrastar move, pinça (dois dedos), roda do mouse ou a barra dão zoom. */
+/** Foto (imagem parada) ou vídeo animado. */
+function ModeSwitch({ mode, onChange }: { mode: 'foto' | 'video'; onChange(m: 'foto' | 'video'): void }) {
+  const option = (value: 'foto' | 'video', label: string) => (
+    <button
+      type="button"
+      onClick={() => onChange(value)}
+      aria-pressed={mode === value}
+      className={`flex-1 rounded-full py-1.5 text-sm font-bold transition ${mode === value ? 'bg-white text-abyss' : 'text-white/70 hover:text-white'}`}
+    >
+      {label}
+    </button>
+  )
+  return (
+    <div className="mt-3 flex rounded-full border border-white/15 p-1">
+      {option('foto', 'Foto')}
+      {option('video', 'Vídeo animado')}
+    </div>
+  )
+}
+
+/** As 4 animações lado a lado: a escolhida fica animando; as outras mostram o quadro final. */
+function AnimatedPicker({ index, onChange, data, assets, crop }: { index: number; onChange(i: number): void; data: StoryData; assets: StoryAssets; crop: Crop }) {
+  if (!canRecordVideo())
+    return <p className="mt-4 rounded-xl bg-white/5 px-3 py-2.5 text-sm text-white/70">Este navegador não consegue gravar vídeo. No iPhone, use o app instalado ou o Safari atualizado.</p>
+  return (
+    <>
+      <p className="mt-3 text-sm text-white/55">Vídeo de {VIDEO_SECONDS} segundos, em formato de story. Toque para escolher e depois em "Gerar vídeo".</p>
+      <div className="no-scrollbar -mx-4 mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 py-2">
+        {ANIMATED_LAYOUTS.map((l, i) => (
+          <button key={l.id} type="button" onClick={() => onChange(i)} className="shrink-0 snap-center text-center" aria-pressed={index === i}>
+            <AnimatedPreview layout={l} playing={index === i} data={data} assets={assets} crop={crop} />
+            <span className={`mt-2 inline-flex items-center gap-1 text-sm font-bold ${index === i ? 'text-sky-300' : 'text-white/70'}`}>
+              {index === i && <Check className="size-4" />} {l.name}
+            </span>
+          </button>
+        ))}
+      </div>
+    </>
+  )
+}
+
+function AnimatedPreview({ layout, playing, data, assets, crop }: { layout: AnimatedLayout; playing: boolean; data: StoryData; assets: StoryAssets; crop: Crop }) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const canvas = ref.current
+    if (!canvas) return
+    if (!playing) return drawFrame(canvas, layout, 1, data, assets, crop)
+    let raf = 0
+    const started = performance.now()
+    const tick = (now: number) => {
+      // Repete os 6 s com uma pausinha no fim.
+      const cycle = ((now - started) / 1000) % (VIDEO_SECONDS + 1)
+      drawFrame(canvas, layout, Math.min(1, cycle / VIDEO_SECONDS), data, assets, crop)
+      raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [layout, playing, data, assets, crop])
+  return <canvas ref={ref} width={360} height={640} className={`block h-[400px] w-[225px] rounded-2xl transition ${playing ? 'ring-3 ring-sky-400' : 'opacity-80'}`} />
+}
+
 /** Story (9:16) ou Feed (4:5). */
 export function FormatSwitch({ format, onChange }: { format: StoryFormat; onChange(f: StoryFormat): void }) {
   const option = (value: StoryFormat, label: string) => (
